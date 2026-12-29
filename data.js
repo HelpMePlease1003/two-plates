@@ -1,0 +1,134 @@
+// Built-in foods: name | kcal, protein, carbs, fat per 100 g | serving label | grams per serving
+// Approximate values for generic foods; always editable in the app.
+const FOODS = `Chicken breast, cooked|165|31|0|3.6|breast|170
+Chicken thigh, cooked|209|26|0|10.9|thigh|115
+Ground beef 90% lean, cooked|217|26|0|12|patty|85
+Ground beef 80% lean, cooked|270|26|0|18|patty|85
+Sirloin steak, cooked|206|29|0|9|steak|200
+Ground turkey 93% lean, cooked|213|27|0|11.6|portion|113
+Turkey breast, deli|104|17|4|2|3 slices|85
+Pork loin, cooked|209|27|0|10|chop|145
+Bacon, cooked|541|37|1.4|42|2 slices|16
+Ham, sliced|145|21|1.5|6|3 slices|85
+Salmon, cooked|206|22|0|12|fillet|170
+Tuna, canned in water|116|26|0|0.8|can, drained|140
+Cod, cooked|105|23|0|0.9|fillet|180
+Shrimp, cooked|99|24|0.2|0.3|portion|85
+Tofu, firm|144|17|3|9|portion|100
+Tempeh|192|20|8|11|portion|100
+Egg, whole|143|12.6|0.7|9.5|large egg|50
+Egg whites|52|11|0.7|0.2|large white|33
+Milk, whole|61|3.2|4.8|3.3|cup|244
+Milk, 2%|50|3.3|4.8|2|cup|244
+Milk, skim|34|3.4|5|0.1|cup|245
+Almond milk, unsweetened|15|0.6|0.6|1.2|cup|240
+Oat milk|48|0.8|6.7|2.1|cup|240
+Greek yogurt, nonfat|59|10|3.6|0.4|cup|227
+Greek yogurt, whole|97|9|4|5|cup|227
+Cottage cheese, 2%|81|10.4|4.8|2.3|half cup|113
+Cheddar cheese|403|23|3|33|slice|28
+Mozzarella, part skim|254|24|2.8|16|portion|28
+Parmesan, grated|420|29|14|28|tablespoon|5
+Cream cheese|350|6|5.5|34|tablespoon|14.5
+Butter|717|0.9|0.1|81|tablespoon|14
+Whey protein powder|400|80|8|6|scoop|30
+White rice, cooked|130|2.7|28|0.3|cup|158
+Brown rice, cooked|123|2.7|25.6|1|cup|195
+Pasta, cooked|158|5.8|31|0.9|cup|140
+Quinoa, cooked|120|4.4|21.3|1.9|cup|185
+Oats, dry|379|13|68|6.5|half cup|40
+Bread, white|266|8.9|49|3.3|slice|28
+Bread, whole wheat|252|12.5|43|3.5|slice|32
+Bagel, plain|264|10.6|52|1.3|bagel|105
+Tortilla, flour|304|8|50|7.6|8-inch tortilla|49
+Tortilla, corn|218|5.7|45|2.9|tortilla|26
+Potato, baked|93|2.5|21|0.1|medium potato|173
+Sweet potato, baked|90|2|21|0.2|medium potato|114
+French fries|312|3.4|41|15|medium serving|117
+Granola|471|10|64|20|half cup|55
+Corn flakes|357|7.5|84|0.4|cup|28
+Rice cakes|387|8|82|2.8|cake|9
+Popcorn, air-popped|387|13|78|4.5|cup|8
+Black beans, cooked|132|8.9|23.7|0.5|half cup|86
+Chickpeas, cooked|164|8.9|27.4|2.6|half cup|82
+Lentils, cooked|116|9|20|0.4|half cup|99
+Kidney beans, cooked|127|8.7|22.8|0.5|half cup|89
+Edamame, shelled|121|12|8.9|5.2|half cup|78
+Hummus|166|8|14|9.6|2 tablespoons|30
+Peanut butter|588|25|20|50|2 tablespoons|32
+Almond butter|614|21|19|56|2 tablespoons|32
+Almonds|579|21|22|50|handful|28
+Peanuts|567|26|16|49|handful|28
+Walnuts|654|15|14|65|handful|28
+Cashews|553|18|30|44|handful|28
+Mixed nuts|607|20|21|54|handful|28
+Chia seeds|486|17|42|31|tablespoon|12
+Olive oil|884|0|0|100|tablespoon|13.5
+Avocado|160|2|8.5|14.7|half avocado|75
+Banana|89|1.1|22.8|0.3|medium banana|118
+Apple|52|0.3|13.8|0.2|medium apple|182
+Orange|47|0.9|11.8|0.1|orange|131
+Strawberries|32|0.7|7.7|0.3|cup|152
+Blueberries|57|0.7|14.5|0.3|cup|148
+Raspberries|52|1.2|11.9|0.7|cup|123
+Grapes|69|0.7|18|0.2|cup|151
+Mango|60|0.8|15|0.4|cup|165
+Pineapple|50|0.5|13|0.1|cup|165
+Watermelon|30|0.6|7.6|0.2|cup|152
+Dates, medjool|277|1.8|75|0.2|date|24
+Raisins|299|3.1|79|0.5|small box|43
+Broccoli, cooked|35|2.4|7.2|0.4|cup|156
+Spinach, raw|23|2.9|3.6|0.4|cup|30
+Green beans, cooked|35|1.9|7.9|0.3|cup|125
+Carrots, raw|41|0.9|9.6|0.2|medium carrot|61
+Bell pepper|31|1|6|0.3|pepper|119
+Tomato|18|0.9|3.9|0.2|medium tomato|123
+Cucumber|15|0.7|3.6|0.1|half cup|52
+Lettuce, romaine|17|1.2|3.3|0.3|cup|47
+Onion|40|1.1|9.3|0.1|medium onion|110
+Mushrooms|22|3.1|3.3|0.3|cup|70
+Zucchini, cooked|15|1.1|2.7|0.4|cup|180
+Asparagus, cooked|22|2.4|4.1|0.2|half cup|90
+Cauliflower|25|1.9|5|0.3|cup|107
+Corn, cooked|96|3.4|21|1.5|ear|103
+Peas, cooked|84|5.4|15.6|0.2|half cup|80
+Pizza, cheese|266|11|33|10|slice|107
+Hamburger, plain with bun|270|14|28|11|burger|100
+Ketchup|101|1|27|0.1|tablespoon|17
+Mayonnaise|680|1|0.6|75|tablespoon|14
+Ranch dressing|430|1.3|6|45|2 tablespoons|30
+Salsa|29|1.5|6.6|0.2|2 tablespoons|32
+Honey|304|0.3|82|0|tablespoon|21
+Maple syrup|260|0|67|0.1|tablespoon|20
+Sugar|387|0|100|0|teaspoon|4
+Jam|278|0.4|69|0.1|tablespoon|20
+Dark chocolate 70%|598|7.8|46|43|3 squares|30
+Milk chocolate|535|7.7|59|30|portion|40
+Ice cream, vanilla|207|3.5|24|11|half cup|66
+Potato chips|536|7|53|35|small bag|28
+Cola|42|0|10.6|0|can|355
+Orange juice|45|0.7|10.4|0.2|cup|248
+Coffee, black|1|0.1|0|0|cup|237
+Beer|43|0.5|3.6|0|can|355
+Red wine|85|0.1|2.6|0|glass|147`.split('\n').map((l, i) => {
+  const [n, k, p, c, f, s, g] = l.split('|');
+  return { id: 'b' + i, n, k: +k, p: +p, c: +c, f: +f, s, g: +g };
+});
+const EXERCISES = {
+  Chest: ['Barbell bench press', 'Incline barbell press', 'Dumbbell bench press', 'Incline dumbbell press', 'Machine chest press', 'Cable fly', 'Pec deck', 'Push-up', 'Dip'],
+  Back: ['Deadlift', 'Barbell row', 'Dumbbell row', 'Chest-supported row', 'Seated cable row', 'Lat pulldown', 'Pull-up', 'Chin-up', 'Straight-arm pulldown'],
+  Shoulders: ['Overhead press', 'Seated dumbbell press', 'Machine shoulder press', 'Lateral raise', 'Cable lateral raise', 'Rear delt fly', 'Face pull', 'Shrug'],
+  Legs: ['Back squat', 'Front squat', 'Hack squat', 'Leg press', 'Bulgarian split squat', 'Walking lunge', 'Leg extension', 'Romanian deadlift', 'Lying leg curl', 'Seated leg curl', 'Standing calf raise', 'Seated calf raise', 'Goblet squat'],
+  Glutes: ['Hip thrust', 'Glute bridge', 'Cable kickback', 'Hip abduction'],
+  Arms: ['Barbell curl', 'Dumbbell curl', 'Hammer curl', 'Incline curl', 'Preacher curl', 'Triceps pushdown', 'Overhead triceps extension', 'Skull crusher', 'Close-grip bench press'],
+  Core: ['Plank', 'Hanging leg raise', 'Cable crunch', 'Ab wheel rollout']
+};
+const PROGRAMS = [
+  ['Full body A', [['Back squat', 3, 6], ['Dumbbell bench press', 3, 10], ['Lat pulldown', 3, 10], ['Romanian deadlift', 2, 10], ['Lateral raise', 2, 15]]],
+  ['Full body B', [['Leg press', 3, 10], ['Overhead press', 3, 8], ['Seated cable row', 3, 10], ['Lying leg curl', 2, 12], ['Dumbbell curl', 2, 12], ['Triceps pushdown', 2, 12]]],
+  ['Upper', [['Incline dumbbell press', 3, 8], ['Chest-supported row', 3, 10], ['Machine shoulder press', 3, 10], ['Lat pulldown', 3, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
+  ['Lower', [['Back squat', 3, 6], ['Romanian deadlift', 3, 8], ['Bulgarian split squat', 2, 10], ['Seated leg curl', 3, 12], ['Standing calf raise', 3, 12], ['Hanging leg raise', 3, 10]]],
+  ['Push', [['Barbell bench press', 3, 6], ['Seated dumbbell press', 3, 10], ['Cable fly', 3, 12], ['Lateral raise', 3, 15], ['Triceps pushdown', 3, 12]]],
+  ['Pull', [['Barbell row', 3, 8], ['Pull-up', 3, 8], ['Seated cable row', 3, 12], ['Face pull', 3, 15], ['Barbell curl', 3, 10]]],
+  ['Legs', [['Hack squat', 3, 8], ['Hip thrust', 3, 10], ['Leg extension', 3, 12], ['Lying leg curl', 3, 12], ['Seated calf raise', 3, 15]]]
+].map(([n, x], i) => ({ id: 'p' + i, n, x, built: 1 }));
