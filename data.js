@@ -207,7 +207,7 @@ const ALIAS = { capsicum: 'pepper', coriander: 'cilantro', rocket: 'arugula', pr
 // Weekly plans: each day is a ready-made workout from PROGRAMS, or '' for rest.
 const PLANS = [
   ['ppl', 'Push, Pull, Legs', ['p4', 'p5', 'p6', '', 'p4', 'p5', 'p6']],
-  ['ul', 'Upper and Lower', ['p2', 'p3', '', 'p2', 'p3', '', '']],
+  ['ul', 'Upper, Lower', ['p2', 'p3', '', 'p2', 'p3', '', '']],
   ['fb', 'Full Body', ['p0', '', 'p1', '', 'p0', '', '']]
 ];
 // Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
