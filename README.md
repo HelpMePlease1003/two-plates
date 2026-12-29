@@ -4,6 +4,7 @@ A calorie and workout tracker for your phone. No account needed, no build step: 
 
 - Food log with calories and macros, barcode scanner, quick add, your own foods
 - Workout log with routines, last-time numbers, rest timer, personal bests
+- Runs and swims with a stopwatch, pace and weekly distance
 - Body weight, one-rep-max and weekly charts
 - Works offline once opened; data stays on the phone, with backup and restore in Settings
 

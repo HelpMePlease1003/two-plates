@@ -23,13 +23,13 @@ const I = {
 
 /* ---------- saved data (this device only) ---------- */
 const KEY = 'twoplates.v1';
-const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], active: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
+const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], cardio: [], move: null, active: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
   const o = JSON.parse(raw), b = blank();
   if (!isObj(o) || o.v !== 1 || !isObj(o.days) || !Array.isArray(o.workouts)) throw Error('Not a Two Plates backup');
   const out = { ...b, ...o, set: { ...b.set, ...(isObj(o.set) ? o.set : {}) } };
-  for (const k of ['workouts', 'foods', 'routines', 'exercises']) if (!Array.isArray(out[k])) out[k] = [];
+  for (const k of ['workouts', 'foods', 'routines', 'exercises', 'cardio']) if (!Array.isArray(out[k])) out[k] = [];
   out.social = isObj(o.social) && isObj(o.social.sent) && typeof o.social.uid === 'string' ? o.social : null;
   for (const d of Object.values(out.days)) if (!Array.isArray(d.e)) d.e = [];
   return out;
@@ -119,19 +119,65 @@ function viewTrain() {
   <div class="card span"><h3>Add an exercise</h3><p class="dim">Pick one, then set your sets, reps and weight.</p><button class="sec" data-a="addex">Add exercise</button><button class="pri" data-a="finish">Finish workout</button><button class="link" data-a="discard">Discard workout</button>
   <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up) or D (drop set).</p></div></div>`;
   const card = r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span>${r.built ? '' : `<button class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button>`}<button class="pri" data-a="start" data-v="${esc(r.id)}" aria-label="Start ${esc(r.n)}">Start</button></div>`;
-  return head('Train', '<button class="wide" style="background:#fff;color:#141414;font-weight:600;margin-top:14px" data-a="empty">Start an empty workout</button>') + `<div class="wrap cols">
+  return head('Train', '<button class="wide" style="background:#fff;color:#141414;font-weight:600;margin-top:14px" data-a="empty">Start an empty workout</button>') + `<div class="wrap cols">${moveCard()}
   <section class="card"><div class="bar"><h2>My routines</h2><button class="link" data-a="routine" data-v="">New</button></div>${S.routines.length ? `<div class="list">${S.routines.map(card).join('')}</div>` : '<p class="dim">Build a routine with your own exercises and it will show up here.</p>'}</section>
   <section class="card"><h2>Ready-made</h2><div class="list">${PROGRAMS.map(card).join('')}</div></section>
   <section class="card span"><h2>History</h2>${S.workouts.length ? `<div class="list">${S.workouts.slice(0, 60).map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'}</section></div>`;
 }
-function line(pts, unit) {
-  if (pts.length < 2) return `<p class="dim">${pts.length ? `${pts[0][1]} ${unit} so far. One more entry draws the line.` : 'Nothing logged yet.'}</p>`;
+function line(pts, unit, f = x => x) {
+  if (pts.length < 2) return `<p class="dim">${pts.length ? `${f(pts[0][1])} ${unit} so far. One more entry draws the line.` : 'Nothing logged yet.'}</p>`;
   const W = 360, H = 170, v = pts.map(p => p[1]), t = pts.map(p => +toDate(p[0])), lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1, ts = t.at(-1) - t[0] || 1;
   const xy = pts.map((p, i) => [12 + (t[i] - t[0]) / ts * (W - 24), 28 + (hi - p[1]) / sp * (H - 66)]);
-  return `<p><b class="num" style="font-size:32px">${v.at(-1)} ${unit}</b> <span class="dim">${v.at(-1) - v[0] > 0 ? '+' : ''}${r1(v.at(-1) - v[0])} since ${short(pts[0][0])}</span></p>
-  <svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="From ${v[0]} to ${v.at(-1)} ${unit}"><path d="M12 28H348M12 ${H - 38}H348" stroke="var(--line)"/><text x="12" y="20">${hi}</text><text x="12" y="${H - 22}">${lo === hi ? '' : lo}</text>
+  return `<p><b class="num" style="font-size:32px">${f(v.at(-1))} ${unit}</b> <span class="dim">${v.at(-1) > v[0] ? '+' : v.at(-1) < v[0] ? '−' : ''}${f(r1(Math.abs(v.at(-1) - v[0])))} since ${short(pts[0][0])}</span></p>
+  <svg class="line" viewBox="0 0 ${W} ${H}" role="img" aria-label="From ${f(v[0])} to ${f(v.at(-1))} ${unit}"><path d="M12 28H348M12 ${H - 38}H348" stroke="var(--line)"/><text x="12" y="20">${f(hi)}</text><text x="12" y="${H - 22}">${lo === hi ? '' : f(lo)}</text>
   <polyline points="${xy.map(p => p.map(r1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>${xy.length < 40 ? xy.map(p => `<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="4" fill="var(--ink)"/>`).join('') : ''}
   <text x="12" y="${H - 4}">${short(pts[0][0])}</text><text x="348" y="${H - 4}" text-anchor="end">${short(pts.at(-1)[0])}</text></svg>`;
+}
+/* ---------- running and swimming. Distance is stored in metres, time in seconds ---------- */
+const MOVES = { run: ['Run', 'Running', ['Easy', 'Long', 'Tempo', 'Intervals', 'Race', 'Treadmill']], swim: ['Swim', 'Swimming', ['Freestyle', 'Breaststroke', 'Backstroke', 'Butterfly', 'Mixed', 'Open water']] };
+let sport = 'run';
+const per = k => k === 'swim' ? 100 : S.set.miles ? 1609.344 : 1000; // metres in one pace unit
+const paceUnit = k => k === 'swim' ? '/100 m' : S.set.miles ? '/mi' : '/km';
+const pace = c => c.m > 0 && c.s > 0 ? c.s / c.m * per(c.k) : 0;
+const long = s => { s = Math.round(s); return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : clock(s); };
+const far = (m, k) => k === 'swim' ? `${r0(m)} m` : `${+(m / per('run')).toFixed(2)} ${S.set.miles ? 'mi' : 'km'}`;
+const moveRow = c => `<button class="row" data-a="cardio" data-v="${esc(c.id)}"><span><b>${MOVES[c.k][0]}: ${far(c.m, c.k)}</b><small>${short(c.d)} · ${esc(c.type)} · ${long(c.s)}${pace(c) ? ` · ${clock(Math.round(pace(c)))} ${paceUnit(c.k)}` : ''}</small></span></button>`;
+const moveTime = () => S.move ? (S.move.held + (S.move.at ? Date.now() - S.move.at : 0)) / 1000 : 0;
+function moveCard() {
+  const m = S.move;
+  return `<section class="card span"><h2>Run and swim</h2>${m ? `<div class="bar"><b>${MOVES[m.k][0]}${m.at ? '' : ', paused'}</b><b class="num" id="mt" style="font-size:44px">${long(moveTime())}</b></div><div class="btns"><button class="sec" data-a="movehold">${m.at ? 'Pause' : 'Resume'}</button><button class="pri" data-a="movedone">Finish</button></div><button class="link" data-a="movedrop">Discard</button>`
+    : `<div class="g2"><button class="pri" data-a="movego" data-v="run">Start a run</button><button class="pri" data-a="movego" data-v="swim">Start a swim</button><button class="sec" data-a="movelog" data-v="run">Log a past run</button><button class="sec" data-a="movelog" data-v="swim">Log a past swim</button></div>`}
+  ${S.cardio.length ? `<div class="list">${S.cardio.slice(0, 20).map(moveRow).join('')}</div>` : ''}</section>`;
+}
+function moveSheet(k, c = {}, timed) {
+  const lastOne = S.cardio.find(x => x.k === k) || {}, t = Math.round(c.s || 0), pool = c.pool ?? (c.id ? 0 : lastOne.pool ?? 25);
+  openSheet(`${c.id ? 'Edit' : 'Log a'} ${MOVES[k][0].toLowerCase()}`, `${k === 'run' ? field('cd', `Distance, ${S.set.miles ? 'miles' : 'km'}`, c.m ? +(c.m / per('run')).toFixed(2) : '')
+    : `<label>Measure by<select id="cp"><option value="25">Laps of a 25 m pool</option><option value="50" ${pool === 50 ? 'selected' : ''}>Laps of a 50 m pool</option><option value="0" ${pool ? '' : 'selected'}>Metres</option></select></label>${field('cd', '<span id="cl">Laps</span>', c.m ? r1(c.m / (pool || 1)) : '')}`}
+  <div class="g3">${field('ch', 'Hours', t ? Math.floor(t / 3600) : '', 'inputmode="numeric" placeholder="0"')}${field('cm', 'Minutes', t ? Math.floor(t % 3600 / 60) : '', 'inputmode="numeric" placeholder="0"')}${field('cs', 'Seconds', t ? t % 60 : '', 'inputmode="numeric" placeholder="0"')}</div>
+  <div class="tot" style="grid-template-columns:1fr 1fr"><div><b class="num" id="cdist"></b><br><span>distance</span></div><div><b class="num" id="cpace"></b><br><span>pace ${paceUnit(k)}</span></div></div>
+  <div class="g2"><label>${k === 'run' ? 'Type' : 'Stroke'}<select id="ct">${MOVES[k][2].map(x => `<option ${x === (c.type || lastOne.type) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${field('cday', 'Date', c.d || key(), `type="date" max="${key()}"`)}</div>
+  ${field('cn', 'Notes (optional)', c.note, 'maxlength="300"')}<button class="pri">Save</button>${c.id ? `<button type="button" class="sec" data-a="movedel" data-v="${esc(c.id)}">Delete</button>` : ''}`);
+  const read = () => { const p = k === 'swim' ? num(F('cp')) : 0; return { k, m: num(F('cd')) * (k === 'run' ? per('run') : p || 1), s: num(F('ch')) * 3600 + num(F('cm')) * 60 + num(F('cs')), ...(k === 'swim' ? { pool: p } : {}) }; };
+  const show = () => { const x = read(); $('#cdist').textContent = far(x.m, k); $('#cpace').textContent = pace(x) ? clock(Math.round(pace(x))) : '–'; if ($('#cl')) $('#cl').textContent = x.pool ? 'Laps (one length each)' : 'Metres'; };
+  show(); for (const id of ['cd', 'ch', 'cm', 'cs']) $('#' + id).oninput = show;
+  if (k === 'swim') { let was = pool; $('#cp').onchange = () => { const m = num(F('cd')) * (was || 1); was = num(F('cp')); if (m) $('#cd').value = r1(m / (was || 1)); show(); }; }
+  sheet.onsub = () => {
+    const x = read(); if (!x.m) return toast('Enter the distance first'); if (!x.s) return toast('Enter the time first'); if (x.m > 5e5 || x.s > 172800) return toast('Check the distance and time');
+    const d = /^\d{4}-\d\d-\d\d$/.test(F('cday')) && F('cday') <= key() ? F('cday') : key();
+    const n = { id: c.id || uid(), ...x, d, at: c.id && c.d === d ? c.at : d === key() ? Date.now() : +toDate(d) + 432e5, type: F('ct'), note: F('cn').trim() };
+    S.cardio = [n, ...S.cardio.filter(o => o.id !== n.id)].sort((a, b) => b.at - a.at); if (timed) S.move = null; sport = k; closeSheet(); changed(); toast(`${MOVES[k][0]} saved: ${far(n.m, k)}`);
+  };
+}
+function cardioStats() {
+  const l = S.cardio.filter(c => c.k === sport), name = MOVES[sport][1], sum = (a, f) => a.reduce((t, c) => t + c[f], 0);
+  const now = toDate(key()), mon = shift(key(), -((now.getDay() + 6) % 7)), weeks = [...Array(8)].map((_, i) => { const a = shift(mon, (i - 7) * 7), b = shift(a, 7); return [a, sum(l.filter(c => c.d >= a && c.d < b), 'm')]; }), top = Math.max(1, ...weeks.map(w => w[1])), wk = l.filter(c => c.d >= mon);
+  const pts = [...l].reverse().filter(pace).slice(-40).map(c => [c.d, Math.round(pace(c))]), longest = l.reduce((a, c) => !a || c.m > a.m ? c : a, null), quick = l.filter(pace).reduce((a, c) => !a || pace(c) < pace(a) ? c : a, null), u = m => sport === 'swim' ? r0(m) : r1(m / per('run'));
+  return `<section class="card span"><h2>Running and swimming</h2><div class="seg" role="group" aria-label="Activity">${['run', 'swim'].map(k => `<button data-a="sport" data-v="${k}" aria-pressed="${k === sport}">${MOVES[k][1]}</button>`).join('')}</div>
+  ${sport === 'run' ? `<div class="seg" role="group" aria-label="Distance unit">${[['', 'Kilometres'], ['1', 'Miles']].map(([v, n]) => `<button data-a="miles" data-v="${v}" aria-pressed="${!!v === !!S.set.miles}">${n}</button>`).join('')}</div>` : ''}
+  ${l.length ? `<div class="tot" style="grid-template-columns:repeat(3,1fr)"><div><b class="num">${far(sum(wk, 'm'), sport)}</b><br><span>this week</span></div><div><b class="num">${long(sum(wk, 's'))}</b><br><span>time this week</span></div><div><b class="num">${far(sum(l, 'm'), sport)}</b><br><span>all time</span></div></div>
+  <h3>Distance each week, ${sport === 'swim' ? 'm' : S.set.miles ? 'mi' : 'km'}</h3><div class="week" style="grid-template-columns:repeat(8,1fr);gap:6px">${weeks.map(([a, m]) => `<div><span>${m ? u(m) : ''}</span><i style="height:${m / top * 70}%"></i><span class="dim">${fmt(a, { day: 'numeric', month: 'numeric' })}</span></div>`).join('')}</div>
+  <h3>Pace</h3><p class="dim">Lower is faster.</p><div>${line(pts, paceUnit(sport), clock)}</div>
+  <p>Longest: <b>${far(longest.m, sport)}</b> on ${short(longest.d)}.${quick ? ` Fastest pace: <b>${clock(Math.round(pace(quick)))} ${paceUnit(sport)}</b> on ${short(quick.d)}.` : ''}</p>` : `<p class="dim">Your ${name.toLowerCase()} totals and pace graph start with the first one you log in Train.</p>`}</section>`;
 }
 let range = 'all';
 function lifted() {
@@ -174,7 +220,7 @@ function viewStats() {
   const since = shift(key(), -6), wk = S.workouts.filter(w => w.d >= since), mus = {};
   wk.forEach(w => w.x.forEach(x => mus[muscle(x.n)] = (mus[muscle(x.n)] || 0) + x.s.filter(s => s.t !== 'W').length));
   const kg = Object.keys(S.days).filter(d => S.days[d].kg).sort().slice(-180).map(d => [d, out(S.days[d].kg)]);
-  return head('Progress', `<p>${wk.length} workout${wk.length === 1 ? '' : 's'} and ${logged.length} day${logged.length === 1 ? '' : 's'} of food logged in the last 7 days</p>`) + `<div class="wrap cols">${lifted()}${exerciseGraphs()}
+  return head('Progress', `<p>${wk.length} workout${wk.length === 1 ? '' : 's'} and ${logged.length} day${logged.length === 1 ? '' : 's'} of food logged in the last 7 days</p>`) + `<div class="wrap cols">${lifted()}${exerciseGraphs()}${cardioStats()}
   <section class="card"><h2>Calories, last 7 days</h2><p class="dim">${logged.length ? `Average ${r0(logged.reduce((a, b) => a + b, 0) / logged.length)} on days you logged, target ${r0(S.set.kcal)}` : 'Nothing logged yet.'}</p>
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section>
   <section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>
@@ -387,6 +433,7 @@ async function lookup(code) {
 let restEnd = 0, audio;
 function tick() {
   const el = $('#el'); if (el && S.active) { const s = (Date.now() - S.active.at) / 1000; el.textContent = s > 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : clock(s); }
+  if ($('#mt')) $('#mt').textContent = long(Math.floor(moveTime()));
   const b = $('#rest'), left = Math.ceil((restEnd - Date.now()) / 1000);
   if (restEnd && left <= 0) { restEnd = 0; toast('Rest over. Next set.'); navigator.vibrate?.([200, 100, 200]); try { const o = audio.createOscillator(); o.connect(audio.destination); o.start(); o.stop(audio.currentTime + .25); } catch {} }
   b.hidden = !restEnd; if (restEnd) { if (!b.innerHTML) b.innerHTML = '<span>Rest</span><button data-a="rest" data-v="-15">−15</button><b class="num" id="rl"></b><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button>'; $('#rl').textContent = clock(left); }
@@ -496,6 +543,12 @@ const A = {
     if (S.set.rest) { restEnd = Date.now() + S.set.rest * 1000; try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
   },
   fr: (v, b) => friends.act(v, b), frload: loadFriends,
+  sport: v => { sport = v; render(); }, miles: v => { S.set.miles = !!v; changed(); },
+  movego: v => { S.move = { k: v, at: Date.now(), held: 0 }; changed(); }, movelog: v => moveSheet(v), cardio: v => { const c = S.cardio.find(c => c.id === v); if (c) moveSheet(c.k, c); },
+  movehold: () => { const m = S.move; if (m.at) { m.held += Date.now() - m.at; m.at = 0; } else m.at = Date.now(); changed(); },
+  movedone: () => { const m = S.move; if (m.at) { m.held += Date.now() - m.at; m.at = 0; } changed(); moveSheet(m.k, { s: Math.max(1, Math.round(m.held / 1000)) }, true); },
+  movedrop: () => { const m = S.move; S.move = null; changed(); toast('Discarded', () => S.move ||= m); },
+  movedel: v => { const c = S.cardio.find(c => c.id === v); S.cardio = S.cardio.filter(x => x !== c); closeSheet(); changed(); toast(`${MOVES[c.k][0]} deleted`, () => { S.cardio.push(c); S.cardio.sort((a, b) => b.at - a.at); }); },
   unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
   range: v => { range = v; render(); },
   rest: v => { restEnd = +v ? restEnd + v * 1000 : 0; tick(); },
