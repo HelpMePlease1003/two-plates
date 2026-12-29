@@ -12,4 +12,4 @@ In this repository: Settings > Pages > Deploy from a branch > `main`, `/ (root)`
 Open the link on your phone, then Share > Add to Home Screen.
 
 ## Credits
-Product data: [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Barcode reader: zxing-wasm (MIT). Fonts: Barlow (OFL).
+`foods-au.txt` is a cleaned extract of [Open Food Facts](https://world.openfoodfacts.org), made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); barcode and online lookups use the same database. `foods-usda.txt` is from the USDA National Nutrient Database for Standard Reference, Release 28 (public domain). Barcode reader: zxing-wasm (MIT). Fonts: Barlow (OFL).

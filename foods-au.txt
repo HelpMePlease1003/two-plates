@@ -1,0 +1,456 @@
+9339687225392|White Corn Tortilla Strips|Woolworths|456|8.8|41.6|27.2|100 g|100|
+9339687165056|Turkish Bread Rolls|Woolworths|261|9.3|46|3.1|1 serving (100 g)|100|
+9300633636906|Soft multigrain|Woolworths|255|10.5|43.3|3|100 g|100|
+9300633391621|Australian canola oil|Woolworths|814|0.1|0.1|91.5|15 ml|15|1
+9339687212385|Extra Tasty cheese & crackers|Woolworths|410|19.7|23|26.7|1 portion (30 g)|30|
+9300633014988|Fruit and Nut Mix|Woolworths|400|7|50.3|17.7|1 portion (30 g)|30|
+9300633285562|Australian potato wedges|Woolworths|136|2.6|20.2|4.6|1 portion (100 g)|100|
+9339687265459|Mexican Style Salad|Woolworths|128.6|1.9|10.5|8.3|1 serving (220 g)|220|
+9300633963583|Full Cream Fresh Milk|Woolworths|63|3.3|4.8|3.4|100 g|100|
+9400597032179|Tartare Sauce|Woolworths|452|0|6.4|47.6|1 serving (25 ml)|25|1
+9300633503024|Coleslaw salad dressing|Woolworths|310|0|18|26|1 portion (20 ml)|20|1
+9339687216468|Singapore noodles|Woolworths|152.6|5.5|19.5|5.5|1 serving (350 g)|350|
+9339687404612|Passionflower CHEESECAKE|Woolworths|307.7|3.5|35.1|17|1 portion (80 g)|80|
+9339687105885|Creamy classic coleslaw kit|Woolworths|118.4|1.3|4.7|10.1|1 serving (125 g)|125|
+9339687354894|Beef Lasagna|Woolworths|133.8|5.3|14.6|5.8|1 portion (400 g)|400|
+9339687383467|Chicken Fettuccine with Arrabbiata Sauce|Woolworths|109.1|5.9|13.4|3.1|1 portion (350 g)|350|
+9300633631116|Pineapple in juice'|Woolworths|57.6|0.2|13.1|0.3|1 portion (125 g)|125|
+9339687104604|Prep Set Go Sweet Potato Chunks|Woolworths|70.7|1.9|14.1|1.3|1 portion (75 g)|75|
+9339687199006|Multigrain Bread Rolls|Woolworths|283.8|11.8|42.8|11.8|100 g|100|
+9339687301492|Caesar Salad Kit|Woolworths|123.2|4.6|4.9|9.3|100 g|100|
+0726436706834|Italian Beef Meatballs|Woolworths|120|12.7|8.4|3.5|1 portion (225 g)|225|
+9339687391486|Chocolate Pops|Woolworths|136.4|3.5|22.7|3.3|1 pop (66 g)|66|
+9339687406647|Jumbo crusty long sesami seed rolls|Woolworths|269.9|8.9|44.9|5.3|1 分量 (85 g)|85|
+9339687391196|Herring Fillets In Mango Pepper Sauce|Woolworths|201|12.3|5.3|14.4|1 portion (100 g)|100|
+9339687329939|Sliced Iced Fruit Cake|Woolworths|341.1|3.1|58.4|9.8|1 portion (90 g)|90|
+9339687325818|Choc Chip Cookies|Woolworths|499.5|5|68.5|22.5|2 cookies (20 g)|20|
+9300633421625|Tropical Juice|Woolworths|44.8|0.2|10.5|0.4|250 ml|250|1
+9339687442546|Free From Lactose Lite Milk|Woolworths|45.2|3.4|5.1|1.2|1 portion (250 g)|250|
+9339687216482|Bangers & mash|Woolworths|139.7|5.4|9.1|9.1|1 serving (350 g)|350|
+9339687407842|Chicken Bolognese With Spaghetti|Woolworths|135.9|7|18|3.5|1 portion (350 g)|350|
+9339687426737|Caramelised Biscuit Pudding|Woolworths|392|3.2|56.3|16.9|1 portion (75 g)|75|
+9339687320226|Wasabipeas|Woolworths|410|16.3|55.3|10.7|1 serve (30 g)|30|
+9339687405763|Sweet Chilli Chicken Tenders|Woolworths|202.8|13.4|23.7|5.4|1 portion (165 g)|165|
+9339687427796|Brioche Fruit Hot Cross Buns|Woolworths|290.3|8.7|49.7|5.1|1 portion (75 g)|75|
+1093396874246|Greek Style Chicken Breast Steaks|Woolworths|143.2|26.9|4|2|1 portion (100 g)|100|
+9339687428113|Mudcake Filled Hot Cross Buns|Woolworths|344.4|7.2|45.9|13.9|1 bun (90 g)|90|
+9339687285587|Yellowfin Tuna in Olive Oil with Red Chilli|Woolworths|165.7|28.7|0.2|5.5|0.5 can (60 g)|60|
+1093396873869|Souvlaki 4 Chicken Kebabs|Woolworths|136.7|16.1|2.1|6.6|1 kebab (150 g)|150|
+9339687438266|Carrot Cake Trifle|Woolworths|288.3|3.5|33.5|15.6|1 portion (78 g)|78|
+9339687411115|Australian Large Free Range Eggs|Woolworths|128.1|11|1.2|8.9|1 portion (100 g)|100|
+9300633450458|Australian brussel sprouts|Woolworths|37|4|2.2|1|75.0g|75|
+9339687392445|Coat & Cook Tennessee Style BBQ|Woolworths|265.3|5.6|54.3|2.4|1 serving (6.25 g)|6.2|
+9339687427536|Thin Beef Chipotle Sausages|Woolworths|261.8|15.6|3.8|20.5|1 sausage (55 g)|55|
+9300633616458|Stir fry|Woolworths|133|27.6|1|2.4|1 serving (100 g)|100|
+9339687363278|Cheese Thin & Crispy Rice Crackers|Woolworths|420|8.4|79.6|6.8|1 serve (25 g)|25|
+9339687397068|French Fries|Woolworths|127|2.1|21.5|3|1 portion (100 g)|100|
+9339687429189|Chocolate Muffin|Woolworths|368.8|4.9|47.2|17.3|1 muffin (105 g)|105|
+9361769000634|Chicken, Tomato & Pesto Pasta Bake|Woolworths|142.6|8.2|16.5|4.5|1 serving (300 g)|300|
+9339687398584|Apple Pie|Woolworths|267.7|3.1|37.6|11.1|1 portion (100 g)|100|
+0344643023157|Jumbo Crusty Long Rolls|Woolworths|272.5|8.6|52.5|2.2|1 本 (80 g)|80|
+0726436706810|Macaroni Cheese|Woolworths|215.1|9.9|24.3|8.7|1 portion (150 g)|150|
+9339687383016|Crusty Poppy Seed Baguette|Woolworths|274.9|8.7|52.1|2.5|1 portion (68 g)|68|
+9339687340477|Raw Prawns|Woolworths|58|13|0|0|1 portion (100 g)|100|
+9300633424091|Gourmet Tomato|Woolworths|17.7|1|2.4|0.1|1 tomato (80 g)|80|
+9339687316243|WoSlow Cooked Pork Shoulder With Smokey BBQ Sauce|Woolworths|172.9|15.7|5.2|9.9|1 serving (140 g)|140|
+9339687104758|Belgian dark chocolate cake|Woolworths|285.6|3.6|32|15.9|1 slice (125 g)|125|
+9317466312600|Bright & Crunchy Stir Fry Vegetable|Woolworths|23.3|1.6|2.7|0.7|1 portion (150 g)|150|
+9339687404759|Green Sunshine Juice|Woolworths|28.2|0.4|6.5|0|1 portion (300 ml)|300|1
+9339687430031|Caramelised Biscuit Ice cream|Woolworths|172.6|2.6|32.2|3.6|1 portion (50 g)|50|
+9339687426003|Ranch Pasta Salad|Woolworths|251.7|5.9|27.5|12.9|1 portion (116 g)|116|
+9300633461737|Chicken Breast Tempura Nuggets|Woolworths|225|16.4|11.2|12.7|100g|100|
+9339687387366|Smokey bbq chicken kebabs|Woolworths|150|17|6.1|6.3|1 kebab (62.5 g)|62.5|
+9300633450441|Australia baby beans|Woolworths|28|1.9|3.5|0.9|100 g|100|
+9339687363117|Sweet & sour chicken with basmati rice|Woolworths|113.4|4.5|19.8|1.5|1 portion (100 g)|100|
+9339687050659|Vegetable Spring Rolls|Woolworths|227.5|3.4|31.9|9.9|100 g|100|
+9339687314195|Pork and Beef Mince|Woolworths|211|18.3|0.9|15.4|1 portion (100 g)|100|
+9339687442195|Beef Lasagne|Woolworths|137.7|8.3|12.6|5.8|1 portion (375 g)|375|
+9339687367030|Sweet Chilli Cream Cheese|Woolworths|343.2|8.4|5.6|32.4|1 portion (25 g)|25|
+9339687405275|Lightly Sparkling Water - Pineapple Flavour|Woolworths|2.4|0|0|0|1 can (250 ml)|250|1
+9339687184460|Corned Beef|Woolworths|118.8|20.5|2.2|3|1 serv (100 g)|100|
+9339687411122|Extra Large Free Range Eggs Min.700g|Woolworths|148.2|12.7|1.4|10.3|1 portion (100 g)|100|
+9339687408184|Frozon Mango|Woolworths|58.6|0.7|13.4|0.7|1 cup (150 g)|150|
+9339687106073|Buffalo Style Chicken Salad|Woolworths|132.2|5.2|4.9|9.8|1 serving (180 g)|180|
+9339687407262|Frozen Cherries|Woolworths|52|0.8|10.9|0.7|150 g|150|
+9339687347377|RSPCA Approved Chicken Mince|Woolworths|135.5|19.2|1.1|6|1 portion (100 g)|100|
+2110126009011|Mango Ginger and Kaffir Lime Marinated Chicken Breast Steaks|Woolworths|104.2|19.8|2.6|1.2|1 portion (125 g)|125|
+9339687058518|Beetroot and feta salad - woolworths|Woolworths|173|6.1|5.7|14.1|1 serving (135 g)|135|
+9339687080137|Tuna & beans Mexican style|Woolworths|113|11.4|7.4|3.4|185.0g|185|
+9339687359370|Singapore Style Noodles With Vermicelli Noodles|Woolworths|120.7|2|21.5|2.5|300g|300|
+9339687359332|Tikka Masala Tuna|Woolworths|129.3|13.1|6.9|5.4|1 portion (95 g)|95|
+9300633682798|Cashews|Woolworths|606.7|20.7|21|48.3|1 portion (30 g)|30|
+9300633734503|Boysenberry ice cream cone|Woolworths|265.8|3.3|37.1|11.8|1 portion (76 g)|76|
+9339687340385|Fruit Swirled Blueberry Yoghurt|Woolworths|115.8|4.8|12.4|5.2|1 portion (120 g)|120|
+9339687425532|Korean BBQ Marinade|Woolworths|128|2.4|25|2|1 portion (50 g)|50|
+9339687157235|Sweet soy bbq chucken|Woolworths|116|21.5|3.5|1.6|1 portion (125 g)|125|
+9332956014444|Grilled Pepper Bells|Woolworths|294|0.7|16.8|24.2|1 serving (25 g)|25|
+0344646137424|Wholemeal Sandwich|Woolworths|239|9.5|39.2|3.4|1 portion (59 g)|59|
+9339687382170|Green Pesto Bulgur Wheat Salad|Woolworths|210.1|6|15.9|13.2|1 portion (190 g)|190|
+9339687218530|Beer Battered Steakhouse Chips|Woolworths|142|3|21.1|4.7|100 g|100|
+9339687408115|Chilli Tuna|Woolworths|169.5|15.8|0.5|11.7|1 portion (95 g)|95|
+9339687301461|Gourmet Leaf Mix|Woolworths|23.5|1.5|3.3|0.6|170.0g|170|
+9339687435692|Slow Cooked Beef And Ale With Mash|Woolworths|91.4|5.7|7.4|4.1|1 portion (400 g)|400|
+8850360039842|Boneless Chicken Drumstick Fillets (Paprika& Chilli)|Woolworths|160.9|17|3|9|1 portion (100 g)|100|
+9339687362691|Berry Crunch Yogurt snack pot|Woolworths|158.9|4.6|15.5|8.5|1 pack (180 g)|180|
+0344643582357|Stir Fry Mix - Superfood|Woolworths|23.2|1.3|2.8|0.8|1 portion (125 g)|125|
+9339687407248|Frozen Strawberries|Woolworths|25|1|3.9|1|100 g|100|
+93574143|Iberico Cheese|Woolworths|370|23|1|31|100 g|100|
+0933968722405|Garlic and Herb Schnitzel|Woolworths|202.4|11.9|13.3|10.8|1 portion (150 g)|150|
+1093396871843|Roast Chicken|Woolworths|207.1|21.6|3|12.1|1 portion (150 g)|150|
+9300633369552|sweet Chicken & corn soup|Woolworths|75.3|3.7|9.4|2.9|1 serving (300 g)|300|
+9339687382989|Soft Round Poppy Seed Rolls|Woolworths|258|8.2|49|2.4|1 roll (68 g)|68|
+9339687343850|Moroccan Style Couscous Salad|Woolworths|109|2.5|12.6|4.8|1 portion (100 g)|100|
+9339687387328|Honey Soy Chicken Kebabs|Woolworths|152|17|6.2|6.6|1 kebab (62.5 g)|62.5|
+9339687405251|Kaiser Rolls|Woolworths|272.5|10.6|49.9|2.6|1 portion (72 g)|72|
+9339687032525|Yellowfin Tuna Slices In Olive Oil|Woolworths|149.6|28.5|0.1|3.8|1 portion (85 g)|85|
+9339687386994|Cheeseburger Balls|Woolworths|250|10.7|27.3|10.3|1 ball (30 g)|30|
+9300633584559|Tuna|Woolworths|198.9|15.4|1.5|14.7|1 serving (95 g)|95|
+9300633614928|Festive candy canes 2024|Woolworths|396|0.4|97.2|0.4|2 pieces (25 g)|25|
+9319946008973|Spanish Paella Bake|Woolworths|142|5.9|19.4|3.9|1 portion (300 g)|300|
+10933968714164|Extra Lean Pork Fillet|Woolworths|104|23.1|0.9|1.1|1 portion (100 g)|100|
+9300633484835|Jumbo Tortilla|Woolworths|306|7.8|46.9|8.8|1 portion (100 g)|100|
+9339687391516|Vanilla Bean Ice Cream|Woolworths|211.8|2.1|21.8|12.9|1 portion (68 g)|68|
+9339687362967|Chicken & Leek Potato Pie|Woolworths|327.4|11.9|27.3|18.2|1 portion (100 g)|100|
+9300633369576|hearty Chicken & vegetable soup|Woolworths|44.7|3.7|5.1|1.1|1 serving (300 g)|300|
+9339687422630|SWISS STYLE CHEESE SLICES|Woolworths|341|25|1|27|20 g|20|
+9339687425990|Mexican style slaw|Woolworths|95.4|1.4|7.2|6.4|1 portion (125 g)|125|
+93561129|Double Cream Camembert|Woolworths|364|17.2|2|32.4|1 portion (25 g)|25|
+9339687363285|Thin & Crispy Rice Crackers|Woolworths|418.7|8.4|80.8|6.4|1 portion (25 g)|25|
+9300633615635|Peaches in Strawberry Jelly Woolies|Woolworths|75|0.1|17.9|0.1|100 g|100|
+9339687343737|Potato, Egg & Bacon Salad|Woolworths|168.1|4.3|8.6|12.9|1 portion (116 g)|116|
+9339687362875|Spinach & ricotta cannelloni|Woolworths|134.5|5.7|13.9|5.9|1 portion (350 g)|350|
+9300633718435|Creamy Spinach & Ricotta Cannelloni|Woolworths|150|7.1|10.3|8.7|1 portion (350 g)|350|
+9339687430130|Lentil & Pumpkin Salad - With Tabbouleh & Feta|Woolworths|165.2|6.7|16.3|7.4|1 portion (230 g)|230|
+9339687319473|Caramel Layer Cake|Woolworths|372.2|4.1|48.1|18.1|1 portion (70 g)|70|
+9339687387816|Southern Style Chicken Burger|Woolworths|185.5|14.6|9.1|9.8|1 burger (100 g)|100|
+9339687430628|Sourdough Vienna Light Rye|Woolworths|232.1|8.1|44.9|1.1|1 portion (62.5 g)|62.5|
+9339687338825|Vanilla Ice Cream|Woolworths|83.4|1.2|14.8|2.1|1 bowl (200 g)|200|
+9300633034931|Donut jam and fresh cream filled 6pk|Woolworths|348.3|2.9|36.6|21.1|1 doughnut (70 g)|70|
+9339687303588|Curried egg sandwich|Woolworths|255.5|9.5|25.4|12.3|1 serving (137 g)|137|
+9300633418472|Atlantic Salmon Natural|Woolworths|256|22.4|1|18.6|1 serving (50 g)|50|
+93519007|Pasta Salad|Woolworths|199.2|3.9|25.2|8.8|1 serving (133 g)|133|
+9300633636302|Australian Extra Large Free Range Eggs|Woolworths|142.3|12.2|1.3|9.9|2 Eggs (104 g)|104|
+9339687359400|Salmon Quinoa Rice|Woolworths|117.6|9|13|3|1 portion (300 g)|300|
+9339687419715|Hamburger Buns|Woolworths|339.9|11.6|59.3|5.2|1 portion (90 g)|90|
+9300633935306|Table spread|Woolworths|460|1|1|52|1 serving (100 g)|100|
+9300633422233|THIN brown rice cakes Sour cream & chives|Woolworths|431.2|8|73.6|10.8|4 cakes (25 g)|25|
+9339687105892|Baby Leaf Rocket|Woolworths|21.7|3.3|0|0|1 portion (60 g)|60|
+9339687411160|Toasted Fruit Free Muesli|Woolworths|447.7|10.7|61.1|15.8|0.333 cup (45 g)|45|
+9339687387441|Chicken And Avocado On Mixed Grain|Woolworths|232|13.1|17.2|11.7|1 portion (200 g)|200|
+9339687359356|Canned Chicken Oil & Sea Salt|Woolworths|140.3|17.4|1.2|7.5|1 can (85 g)|85|
+9147284180934|Asian Style Tuna & Quinoa|Woolworths|113.5|10.4|12.8|1.6|185 g|185|
+9300767082563|Leg Ham Shaved|Woolworths|106.1|16|4.4|2.8|1 portion (25 g)|25|
+9339687387472|Cheese Salad Sandwich|Woolworths|208.3|7.8|20.9|9.7|1 sandwich (157 g)|157|
+0781005646638|Roast Beef & Vegetables|Woolworths|166.2|14.7|8.8|7.5|1 portion (400 g)|400|
+9339687391509|Salted caramel ice cream|Woolworths|214.2|1.8|25.5|11.6|1 scoop (55 g)|55|
+9300767082655|Premium Off The Bone Sliced Ham|Woolworths|130|16.8|2|6|1 slice (25 g)|25|
+9339687390830|Tasty Cheese, Chicken Breast and Rice Crackers|Woolworths|140.5|8.6|8|8.3|1 portion (100 g)|100|
+9300633714390|Wow select tuna mayo & corn|Woolworths|99.4|15.3|5.4|1.8|1 can (95 g)|95|
+9300633486501|Salted Butter|Woolworths essentials|730|0.1|0.1|82.1|100 g|100|
+9400597062749|Extreme Garlic Aioli|Woolworths|324|2|13.6|30|1 portion (25 ml)|25|1
+9339687299102|Rum Balls|Woolworths|435|5|60.5|18.5|1 ball (20 g)|20|
+9339687341887|Fish Slider Kit|Woolworths|278.7|11.2|34.2|10.6|1 Slider (83 g)|83|
+9339687405527|Yellowfin Tuna Seawater|Woolworths|111.5|24.6|0.8|0.9|1 portion (130 g)|130|
+9339687264056|Beef Ragu Lasagne|Woolworths|158.8|7.8|13.7|7.8|1 portion (325 g)|325|
+9339687407125|Cage Free Eggs|Woolworths|142.3|12.2|1.3|9.9|2 eggs (104 g)|104|
+9317948012943|Garlic And Rosemary Potatoes|Woolworths|93.5|2.7|14.6|2.8|1 portion (200 g)|200|
+9311478001002|Woolworths desiccated coconut|Woolworths|666|6.9|7.5|65.4|1 portion (100 g)|100|
+9339687307210|Vanilla Bean Ice-cream|Woolworths|209.8|3.1|21.1|12.6|1 serve (61 g)|61|
+9339687343935|Thousand Island Dressing|Woolworths|69.3|1|3.2|6.2|100 ml (100 ml)|100|1
+9339687384914|Pumpkin Spice Mudcake|Woolworths|358.7|4|50.8|15.1|75 g serving per (75 g)|75|
+9300633637026|12 Free Range Eggs - Australian Large|Woolworths|142.3|12.2|1.3|9.9|90 g|90|
+9339687369294|Chocolate Chip Cookies|Woolworths|504.5|5.9|60.9|25.9|1 portion (22 g)|22|
+9300633675080|Party pie|Woolworths|260.9|6.7|24.1|15|1 pie (46 g)|46|
+9339687207671|Vanilla creamed rice|Woolworths|102.8|3.3|17.9|1.8|1 serving (210 g)|210|
+9339687058549|Rainbow shredded coleslaw|Woolworths|37.3|2.1|5.1|0.1|1 serving (75 g)|75|
+9300633952938|Cocoa Powder|Woolworths|366.7|18.3|16.7|21.7|6g|6|
+9339687011193|Traditional Fruit Hot Cross Buns|Woolworths|290.7|7.7|50.3|5.2|1 bun (75 g)|75|
+9339687073818|Pecans|Woolworths|712|9.8|4.9|71.9|30g|30|
+9339687073832|Dried Mango Slices|Woolworths|283.3|4|61.3|0.7|1 serving (30 g)|30|
+9339687391417|Choc Coated Classic Sticks|Woolworths|241.3|2.6|25|14.3|1 stick (46 g)|46|
+9339687105014|Smoked Short Cut Bacon|Woolworths|156|18.6|2|8.6|1 serving (50 g)|50|
+9339687224326|Angus Beef & Pork Meatball Rigatoni|Woolworths|133.2|6.2|12.7|6.1|1 serving (325 g)|325|
+9300633636852|Soft white toast|Woolworths|252.6|8.9|44.4|3.1|68.5g|68.5|
+9300633629991|Pineapple slices in juice|Woolworths|68.1|0.5|15.1|0.1|1 serving (135 g)|135|
+9300633396497|Pear Slices in Natural Juice|Woolworths|54.8|0.2|12.3|0.2|1 serving (135 g)|135|
+9339687246205|Iced coffee|Woolworths|82|3.3|9.4|3.4|1 portion (250 g)|250|
+9339687405077|Honey Soy Chicken Deli Style Chips|Woolworths|490.9|7|55.1|25.9|1 portion (18.5 g)|18.5|
+9300633339111|Chicken kiev|Woolworths|258.9|11.5|11.2|18.8|100 g|100|
+0344643577490|Extra Smooth Ricotta|Woolworths|103.3|7.2|2|6.8|1 portion (25 g)|25|
+2084580115994|Free From Gluten Chicken Schnitzel|Woolworths|205.3|12.9|14.3|10.5|1 serving (150 g)|150|
+9339687404711|Green Juice|Woolworths|20.8|0.6|4.4|0.1|1 portion (300 ml)|300|1
+9339687362981|Bolognese Pasta Bake|Woolworths|163.9|6.2|20.4|6|1 portion (350 g)|350|
+9300633522094|Double choc muffin|Woolworths|420.3|5.7|51.4|20.8|1 muffin (120 g)|120|
+9300633559090|BBQ Meatlovers Pizza|Woolworths|238|9.4|36|6.7|100 g|100|
+93560795|Manchego Cheese|Woolworths|348|23.2|2|29.2|1 serving (25 g)|25|
+9339687387601|Mini Satay Chicken Kebabs|Woolworths|141.8|16.5|5.4|6.1|1 kebab (46 g)|46|
+9339687441389|Cookie Danish|Woolworths|389.5|6.8|42.1|21.4|1 1 (81 g)|81|
+9339687428151|Fajita Chicken Tortilla Wrap|Woolworths|190.2|12.8|20.4|6|1 portion (174 g)|174|
+9339687330010|Salted Caramel & Pretzel Cookies|Woolworths|466.4|4.8|62.1|21.8|1.0 cookie (62.0 g)|62|
+9339687444793|D'Orsogna Maple Streaky Bacon|Woolworths|340|16|2.8|30|1 portion (25 g)|25|
+9339687383993|Nutty Berrylicious Choc Mix|Woolworths|456.7|10.7|44.7|25|1 portion (30 g)|30|
+9332507000957|Barramundi Portions Boneless With Skin On|Woolworths|130|20|0.8|5.8|1 serving (120 g)|120|
+2117318027297|Crackling Ham|Woolworths|182.8|20.1|0.1|11.4|1 portion (100 g)|100|
+2603220014710|Hickory Smoked Leg Ham|Woolworths|115|17.4|1|4.6|1 portion (100 g)|100|
+9339687330034|Wood Smoked Cooking Bacon|Woolworths|257|14|1.2|22.1|50.0g|50|
+9339687383306|Frozen Mango|Woolworths|58.7|0|13.3|0|1 portion (150 g)|150|
+9339687429899|VITALITY SALAD|Woolworths|87.5|2.6|6.3|5.4|1 salad (200 g)|200|
+9339687428502|Salmon Side with Honey Thyme Glaze|Woolworths|281.1|16.4|9|20.1|1 portion (125 g)|125|
+9339687336425|Party Mix|Woolworths|336.5|2.4|80|0.4|1 portion (25 g)|25|
+2991705063675|Whole Leg Ham (Bone In)|Woolworths|148.9|18.8|1|7.8|1 portion (100 g)|100|
+9339687361748|Australian Baked Mixed Berry Minced Pies|Woolworths|386.8|4.2|62.3|12.7|1 pie (60 g)|60|
+9339687410736|Smoked Salmon Beetroot and Dill|Woolworths|186|22.4|2|10.6|1 portion (50 g)|50|
+9339687383177|Crunchy Nut, Fruit & Chickpea Mix|Woolworths|538.8|17.7|27|42.7|1 portion (30 g)|30|
+9300633554743|Feta & cream cheese stuffed baby peppers|Woolworths|144|3|10.2|10.2|1 serving (100 g)|100|
+9333687263226|Classic Crumb, Chicken Tenders|Woolworths|185.2|15|12.3|8.4|2 tenders (100 g)|100|
+9339687355327|Deli Selection|Woolworths|363.8|13.1|10.5|30.3|1 serving (47.5 g)|47.5|
+9339687442478|Chicken & Chorizo Paella Bake|Woolworths|157.4|5.8|20|5.7|1 portion (325 g)|325|
+9339687216529|Butter chicken with basmati rice|Woolworths|140.1|5.8|18.5|4.4|1 portion (350 g)|350|
+0344643583439|Danish Style Feta|Woolworths|240|15.6|4|19.2|1 portion (25 g)|25|
+9339687410750|Scottish Smokey & Robust Smoked Salmon|Woolworths|188|23.4|0|10.4|1 portion (50 g)|50|
+9339687417728|Milk Chocolate Coins|Woolworths|514.3|5.6|62.4|26.4|25 g lapprox. (25 g)|25|
+9300633456641|Roasted & salted macadamia|Woolworths|740|7.8|4.8|76.1|100 g|100|
+9339687410743|Scottish Smoked Salmon Maple & Pink Peppercorn|Woolworths|192|22.4|3|10|1 portion (50 g)|50|
+9339687361366|Smoked Pan Sized Bacon|Woolworths|226|16|3.8|16.4|1 portion (50 g)|50|
+9300633461744|Chicken bites|Woolworths|218.8|14.4|9.1|13.5|1 serving (100 g)|100|
+9339687035403|Corn Kernels|Woolworths|69.8|2.5|10.9|1.2|1 serve (75 g)|75|
+9339687434596|Fettuccine Carbonara|Woolworths|162.5|4.5|18.2|7.8|1 portion (275 g)|275|
+9300633634476|Chickpea Corn Chips|Woolworths|472|7.4|53.4|23.6|100 g|100|
+9339687314133|Caramel Crunch Shortbread|Woolworths|392.3|4.1|46.9|20.7|1 biscuit (29 g)|29|
+0273818002461|Moira Macs Shredded Chicken|Woolworths|124.3|21.6|1.6|3.6|1 serving (50 g)|50|
+9339687421206|Build Your Own Gingerbread House|Woolworths|402.3|3.3|74|9.7|1 portion (30 g)|30|
+0385908012936|Parmesan Crumbed Potatoes|Woolworths|101.3|2.6|13.9|4.3|1 serve (250 g)|250|
+9339687380596|Straight Cut Chips|Woolworths|239.6|4.5|41.5|5.3|1 portion (53 g)|53|
+9300633630898|Banana yoghurt|Woolworths|75.7|3.9|11.6|1.6|100 g|100|
+0272540004507|Chicken Wings Chinese|Woolworths|223.1|17.9|6.7|13.7|4 wings (195 g)|195|
+9339687056859|Arrowroot biscuits|Woolworths|480|5|65.5|21.5|100 g|100|
+9339687384716|Steakhouse 1/4 Pound Beef Burgers|Woolworths|223.2|15.8|0.9|17.8|1 burger (113.5 g)|113.5|
+9339687426706|Caramalised Biscuit Trifle|Woolworths|296.5|2.6|41.9|13.1|85 g|85|
+0220539730548|Australian Beef Rump Roast Herb & Salt|Woolworths|191.2|18.3|0.5|13.2|1 portion (200 g)|200|
+9339687303632|EGG & BACON on white|Woolworths|245|10.5|21.2|12.7|1 serving (158 g)|158|
+9339687198993|White soft rolls|Woolworths|179|6.2|33.3|3.1|1 serving (71 g)|71|
+5489247570005|Greek yoghurt forest berries|Woolworths|140|6.1|13|7|100 g|100|
+9339687408092|Pork Burrito Balls|Woolworths|210|7.9|26.8|7.5|1 piece (28 g)|28|
+9339687276431|Butter Chicken with rice|Woolworths|398|21|60.6|8.8|100 g|100|
+9300633992606|Greek style Yoghurt|Woolworths|109|6|4.8|7.3|100 g|100|
+9339687285549|Matured Christmas Pudding|Woolworths|302.9|2.9|56.7|6.4|1 portion (70 g)|70|
+9339267319459|Baked Cheesecake With Biscoff|Woolworths|426.7|5.5|37.5|28.5|1 portion (75 g)|75|
+9300601331611|Australian Honey Roasted Macadamias|Woolworths|670|6.3|22|61.7|1 serving (30 g)|30|
+9339687162871|Beef meatballs & veg|Woolworths|203|17|3.8|13|5 meatball (100 g)|100|
+9300633299736|Middle Bacon Rashers|Woolworths|108|7.8|1|8.4|100 g|100|
+9313839007012|Whole Green Sicilian Olives|Woolworths|192|0|0|21.2|5 olives (25 g)|25|
+9339687428458|Flaked Almonds|Woolworths|569.6|19.7|5.3|50.7|1 portion (30 g)|30|
+9300633930721|Essentials Long Grain White Rice|Woolworths|339|7|74|0.6|100 g|100|
+9319946009529|Cream Pumpkin Soup|Woolworths|103.4|2.7|11.4|4.9|1 portion (275 g)|275|
+9300633387082|Sweet and Salty Popcorn|Woolworths|460|8|50|24|1 serving (20 g)|20|
+0344643100582|Tortillas|Woolworths|311.7|7.8|48.7|8.7|1 portion (46 g)|46|
+9339687383542|Straight Cut Chips Seasoned With Peri Peri Spice Blend|Woolworths|159|2.2|23.5|5.7|1 portion (100 g)|100|
+4336681302208|Korean Style Salad Kit|Woolworths|96|1.7|6.5|6.6|1 portion (100 g)|100|
+9339687428892|Japanese BBQ Inspired Chicken Leg Fillets|Woolworths|132.9|17.5|5.4|4.5|1 portion (125 g)|125|
+9339687422708|Lamington Inspired Indulgent Ice Cream|Woolworths|213.2|2.3|25.8|11.1|1 portion (53 g)|53|
+9339687020829|Cashews Honey Roasted|Woolworths|533.3|14.3|34.3|41.3|100 g|100|
+9300633594138|Banana Loaf|Woolworths|319.9|5.1|47.9|13.7|100 g|100|
+9339607136322|Large Croissant|Woolworths|384.6|8|40|21.1|1 serving (54 g)|54|
+9339687012916|Classic Fruit & Nut Muesli|Woolworths|386|12.4|52.3|11.1|100 g|100|
+9339687184354|Country Style Foasted Chicken|Woolworths|207.1|21.6|3|12.1|1 portion (150 g)|150|
+9300633211752|Jasmine Rice|Woolworths|147.6|2.7|29.8|1.6|1 portion (125 g)|125|
+9310089807799|Banana Flavoured Muffin Bars|Woolworths|383.3|5|58.8|13.6|1 pack (42 g)|42|
+9339687382439|Self Raising Flour|Woolworths|353.7|10|73.2|1.2|1 portion (50 g)|50|
+2625260015793|Southern Style Chicken Portions|Woolworths|217.8|16.2|5.9|14.4|1 serving (180 g)|180|
+9300633910242|Oyster sauce|Woolworths|131|2.1|29.9|0.9|1 portion (20 ml)|20|1
+9339687219476|Lightly Sparkling Spring Water Infusions with a hint of Lemon Flavour|Woolworths|0.5|0|0|0|100 g|100|
+9300601431205|Petite pavlovas|Woolworths|323.1|0.8|75.4|0.8|1 serving (13 g)|13|
+9339687421633|Choc Chip Mini Muffin|Woolworths|389|5|49.8|18.5|1 portion (40 g)|40|
+9400591081548|Frozen Fresh Mixed Berries|Woolworths|40.8|1|7.2|1|1 serving (150 g)|150|
+9339687390618|Cheese Burger Slices|Woolworths|355|18.5|2.9|30.3|1 slice (21 g)|21|
+2727910022852|Select Smoked Beef Pastrami Shaved|Woolworths|120.5|18.7|4.2|3.1|1 serving (100 g)|100|
+9339687410903|Pub Style Chicken Breast|Woolworths|181.4|16|12.9|7.1|1 portion (220 g)|220|
+0344643022464|Soft White Loaf 800gms|Woolworths|243.5|7.6|47.1|2|2 slices (85 g)|85|
+9339687435432|Italian Beef Lasagne|Woolworths|139.1|8.6|11.7|6.2|1 portion (350 g)|350|
+9339687387052|Creamed Corn Woolworths|Woolworths|64|1.9|11|0.9|1 portion (100 g)|100|
+9339687199044|Jumbo Multigrain Rolls|Woolworths|258.1|11.8|44.8|3.2|1 roll (85 g)|85|
+9339687449279|Prawn, San Marzano Tomato & 'Nduja Linguine|Woolworths|112.4|6.2|17.3|1.7|1 portion (380 g)|380|
+9339667086906|New York Style Baked Cheesecake|Woolworths|330.3|5.8|26.5|22.6|1 slice (110 g)|110|
+9300633643782|Hundreds & Thousands|Woolworths|499|4.9|71.2|21.2|1 portion (100 g)|100|
+9300633516222|Smoked Oysters in Sunflower Oil|Woolworths|218.5|22.2|3.5|12.9|1 pack (65 g)|65|
+0344643013264|Extra Large Free Range Eggs|Woolworths|148.2|12.7|1.4|10.3|1 portion (100 g)|100|
+9339687330249|Smoked Salmon|Woolworths|196|20|2|13|1 portion (50 g)|50|
+9300633884338|Free range eggs|Woolworths|148|12.7|1.4|10.3|104.0g|104|
+9339687138883|Woolworths Cage Free Eggs|Woolworths|142.2|12.2|1.3|9.9|90.0g|90|
+9300633016456|Baby Potatoes with Butter & Herb|Woolworths|78.5|1.1|14.3|1.5|1 serving (200 g)|200|
+9339687081950|Beef casserole|Woolworths|72.8|6.2|5.8|2.4|1 portion (400 g)|400|
+9300633472429|Pea & Ham Soup|Woolworths|86.3|5.6|7.5|2.9|300.0g|300|
+9339687433087|Cinnamon Cake|Woolworths|394.8|2.8|48.6|20.9|1 portion (58 g)|58|
+2620781012412|Boneless Butterflied Chicken Mango & Sweet Chilli Marinade|Woolworths|160.9|16|3.7|9.1|1 serving (150 g)|150|
+9339687212378|Light tasty cheese & crackers|Woolworths|363.3|23.7|22.7|19.7|1 serving (30 g)|30|
+9300633980016|Australian Quick Oats|Woolworths|380|13|55.7|9|1 portion (30 g)|30|
+9339687428175|Christmas Ham, Balsamic & Cheese|Woolworths|224.6|11.3|22|9.7|1 portion (183 g)|183|
+9339687387434|Classic Triple|Woolworths|232.4|10.8|22|10.6|1 package (222 g)|222|
+0278165003802|Inghams Sweet Chilli Chicken Tenders|Woolworths|202.4|13.4|23.7|5.4|1 serving (165 g)|165|
+9400597030670|8 Slidwr Beef Burgers 400g ('25)|Woolworths|212|14|4.7|15.4|1 serving (100 g)|100|
+9339687435548|Cottage Pie With Sweet Potato Mash|Woolworths|104.6|6.9|6|5.6|1 portion (400 g)|400|
+9339687387373|Hoisin Chicken Kebabs|Woolworths|146.1|17.3|5.4|6.1|1 kebab (62.5 g)|62.5|
+6009178245200|Cocktail Onions|Woolworths|58.3|0.8|12|0|1 serving (25 g)|25|
+9329018032454|Classic Chocolate Mudcake|Woolworths|356|4.1|51.5|14.1|1 slice (75 g)|75|
+9300633594169|Maderia Cake|Woolworths|368.1|5.3|52|14.9|1 serving (31 g)|31|
+9339687404735|Watermelon Mint Juice|Woolworths|94|0.9|21.1|0.5|1 portion (300 ml)|300|1
+9300633216481|Barramundi portions|Woolworths|128|22|0.1|4.1|1 serving (100 g)|100|
+9328004001887|Airfry Vanilla Slice Bites|Woolworths|338.6|3.8|36.7|19.2|1 portion (24 g)|24|
+9339687387281|Moroccan Cous Cous|Woolworths|348.5|11.8|66|3|1 portion (50 g)|50|
+9339687445561|Honey Sea Salts Carrot And Broccolini|Woolworths|106.6|1.4|5.3|8.5|1 portion (100 g)|100|
+9300633101169|Finely Shredded Coleslaw|Woolworths|26.7|1.2|7.3|0.2|0.5 bag (150 g)|150|
+0344643920074|Diced Italian Tomatoes|Woolworths|23.2|0.8|3.5|0.5|1 portion (200 g)|200|
+93396874298827|Chili Lime Salad Kit|Woolworths|136|2.3|12.5|8.1|1 portion (87.5 g)|87.5|
+9300633905446|Red salmon|Woolworths|148.2|24.5|0.1|5.5|1 serving (83 g)|83|
+9339687280971|Mild mexican inspired pork shoulder|Woolworths|109.3|15.4|2.6|4.1|1 serving (162 g)|162|
+9339687327270|Southern Style Chicken Breast Bites|Woolworths|211.5|16.4|17.4|3.6|4 pieces (100 g)|100|
+9339687421145|Chicken And Bacon Crunch Salad|Woolworths|139.2|7.7|12.5|6.2|1 portion (240 g)|240|
+9339687407309|Orange & Mango Fruit Juice|Woolworths|41.6|0|10|0.1|1 portion (250 ml)|250|1
+0344643925130|Extra Virgin Olive Oil|Woolworths|121.9|0|0|13.8|100 ml (100 ml)|100|1
+9339687272495|Chicken Breast Sweet Chilli Tenders|Woolworths|198.4|14.4|19.6|6.8|100 g|100|
+9317466312617|Classic Stir Fry Vegetable|Woolworths|24.4|2|2.5|0.7|1 portion (150 g)|150|
+0272889010009|BBQ Chicken|Woolworths|207|22|3|12|1 serving (100 g)|100|
+9339687421756|Leo The Lion Cake|Woolworths|396.4|3.2|47.2|21.7|1 portion (60 g)|60|
+9339687445004|Herb Crusted Tasmanian Salmon|Woolworths|211.6|22.1|3|12.4|1 portion (155 g)|155|
+8850006944349|Lean Beef Strips|Woolworths|133.6|22|1|5|1 portion (100 g)|100|
+0726436706575|Marry Me Chicken|Woolworths|172.1|25|1.5|7.1|1 portion (225 g)|225|
+9339687387410|Mini Sweet Chilli & Lime Chicken Kebabs|Woolworths|140.8|16.3|6.3|5.4|1 kebab (46 g)|46|
+9339687407699|All Butter Croissants|Woolworths|345.8|7.5|34.3|19.3|1 frozen croissant (60 g)|60|
+9339687028306|Salmon with rice|Woolworths|183.8|8.4|15.4|9.8|1 serving (400 g)|400|
+9339687240913|Carrot cake|Woolworths|354.7|5.3|43.6|17.6|1 piece (75 g)|75|
+9339687429967|Dark choc cooking block|Woolworths|518.2|4|59.2|30.4|1 portion (25 g)|25|
+9400597021807|Diet Dry Ginger Ale|Woolworths|1.2|0|0|0|1 serving (250 ml)|250|1
+9339687383153|Pistachio In-Shell (Roasted and Salted)|Woolworths|583.2|21|16|47|16 pistachios without shell (30 g)|30|
+9339687348473|Two fruits in juice|Woolworths|65.2|0.2|15|0.3|1 portion (135 g)|135|
+9300633391300|Vegetable Oil|Woolworths|809.4|0.7|0.7|91.3|15 ml|15|1
+2107507011893|Greek Style Butterflied Chicken|Woolworths|232.1|24.6|3.9|13|100 g|100|
+9300633598969|Iceberg Lettuce Mix|Woolworths|21.3|0.7|2.9|0.7|1 serving (75 g)|75|
+9339687141760|Beef Chuck Roast|Woolworths|140|18|1|7.5|1 serving (100 g)|100|
+9339687430147|Mediterranean Style Chicken Salad|Woolworths|161|9.3|18.1|4.9|1 portion (190 g)|190|
+0344643386702|Skim milk|Woolworths|34|3.3|4.8|0.1|250 ml (250 ml)|250|1
+9339687441372|Almond Lunette|Woolworths|433.8|8.6|38.1|27.2|1 portion (81 g)|81|
+9339687391431|Mini Almond Ice Cream|Woolworths|341.5|4.7|32|21.8|1 portion (45 g)|45|
+9339687390588|Satay Marinade|Woolworths|136|2.2|19.1|5.6|1 Serving (41 g)|41|
+0726436706100|Italian Pesto Chicken With Napolitana Sauce|Woolworths|172.1|22.6|2|7.9|1 portion (225 g)|225|
+9339687434398|Cottage Pie|Woolworths|102|4|10.3|4.7|1 portion (300 g)|300|
+9339687135462|Traditional Mini Fruit Hot Cross Buns ('26)|Woolworths|286.8|7.2|54.6|3.4|1 serving (50 g)|50|
+9300633594152|Carrot & Walnut Loaf|Woolworths|322.1|4.6|42.9|13.7|1 portion (68 g)|68|
+9339687301676|Butter chicken|Woolworths|127.5|6.9|7.6|7.5|1 serving (200 g)|200|
+9339687387113|Crinkle Cut Chips|Woolworths|127.9|2.1|21.1|3.4|1 portion (100 g)|100|
+10933968738456|Beef Sausages|Woolworths|223.1|14|4.8|16.5|1 sausage (84 g)|84|
+0344643326760|Orange Juice Popper|Woolworths|39.9|0.6|8.9|0.1|1 popper (250 ml)|250|1
+9339687406630|Multigrain Loaf|Woolworths|250.7|11.4|41.6|3.2|1 portion (57 g)|57|
+9339687443406|Buffalo Wedges|Woolworths|90.1|2.2|13|3|1 portion (100 g)|100|
+9300633308162|Almond Flakes|Woolworths|606.7|20.3|4|55.3|1 portion (30 g)|30|
+9339687033232|Crispy Rice Pops|Woolworths|401.5|8.3|87.3|1.3|1 serving (30 g)|30|
+9300633540944|Italian tomato passatta|Woolworths|33.5|1.6|5|1|1 serving (100 g)|100|
+9300633744199|Classic ice cream sandwitches- cookies and cream|Woolworths|289.1|4.5|45|9.5|1 sandwich (64 g)|64|
+2623330012918|Slow Cooked Pork Belly|Woolworths|193.6|17.6|5.8|11.1|1 serving (125 g)|125|
+9339687408283|Liquorice Alsorts|Woolworths|384|4|80.4|4.8|1 portion (25 g)|25|
+0344643308285|Walnuts|Woolworths|694.7|14.3|0.3|69.3|1 portion (30 g)|30|
+9317466312655|Pad Thai Stir Fry Sauce|Woolworths|112|1.2|26.3|1.3|1 portion (75 g)|75|
+9300633469030|Pitted cherries|Woolworths|60.7|0.8|12.9|0.6|1 serving (150 g)|150|
+9339687404872|Gingerbread Pudding|Woolworths|365|5.2|45.6|17.9|100 g|100|
+0273642010007|Cooked Prawns|Woolworths|69.3|14.5|1|1.2|1 portion (100 g)|100|
+6009000878378|Seasonal Fruit Salad|Woolworths|46|0.7|8.9|0.3|1 serving (150 g)|150|
+9339687434824|Cookies & Cream Scroll|Woolworths|317.3|6.1|53.4|8.3|1 scroll (116 g)|116|
+9339687264025|Macaroni and chesse|Woolworths|181.8|7|18.5|8.6|1 serving (275 g)|275|
+9339687207503|Fruit hot cross buns|Woolworths|291.6|8.7|49.7|5.1|1 portion (75 g)|75|
+9339687422616|Caramelised Biscuit Tarts|Woolworths|507.4|4.6|61.2|26.9|1 tart (26 g)|26|
+9339687133864|Stirfry mixed vegetables|Woolworths|31|2.2|3.4|0.9|1 serve (100 g)|100|
+9339687393466|Milk Chocolate Bullets|Woolworths|399.1|3.6|69.3|11.5|1 portion (100 g)|100|
+9339687080663|Soft and Huicy Pitted Dates|Woolworths|91|0.7|20.6|0.1|1 portion (100 g)|100|
+9339687383191|Australian Almonds - Dry Roasted (1.3kg)|Woolworths|587.2|19.7|5.3|52.7|1 portion (30 g)|30|
+9339687398331|Parmesan Style Stuffed Olives|Woolworths|148.2|3.3|3.3|15.3|1 portion (30 g)|30|
+9300633683252|French Fries cooked in sunflower oil|Woolworths|156|2.4|26.6|3.7|100.0g|100|
+0344643293420|Mini Soft Round|Woolworths|256|8|49.3|2.2|1 bun (45 g)|45|
+9339687387465|Chicken, ham & swiss cheese sandwich|Woolworths|242.9|15.3|9.2|15.1|1 sandwich (185 g)|185|
+6009101070084|Chocolate Hot Cross Buns|Woolworths|345.2|7.2|45.6|13.9|1 bun (90 g)|90|
+9339687267835|Lemon & Poppy Seed Mufgin|Woolworths|395.5|5.7|47.7|19.8|1 portion (110 g)|110|
+9300633607364|Free from gluten vanilla cake mix|Woolworths|386|2.6|84.7|3.5|100 g|100|
+9339687264049|Slow cooked Beef Ragu Lasagne - Woolworths|Woolworths|150.2|7.7|11.6|7.9|1 portion (350 g)|350|
+9339687405206|Free From Gluten Brownie Mix From Woolworths|Woolworths|395|3|84.2|4.6|1 45 (540 g)|540|
+9339687443291|Chicken And Corn Soup|Woolworths|217.7|12.9|16.4|10.5|1 portion (100 g)|100|
+9339687443819|Pink Velvet Cake|Woolworths|396.7|3.1|46.2|22.1|100 g|100|
+9339687369287|Apple Slice Cookies|Woolworths|480|4.3|66.1|21.3|2 cookies (37.5 g)|37.5|
+9339687406258|Chicken Buffalo Wings 3pk|Woolworths|243.9|14.7|12.6|14.7|3 pieces (195 g)|195|
+9300633423667|Pine Nuts|Woolworths|700.3|13|4.5|70|100 g|100|
+9339687224272|Shepherds pie|Woolworths|124.6|4.1|9|7.8|1 serving (350 g)|350|
+0726436706148|Potato Bake|Woolworths|109.6|3.8|9.1|5.9|1 portion (125 g)|125|
+9339687318537|Lemon Meringue Tart|Woolworths|353.4|5.2|57.5|11.1|1 portion (65 g)|65|
+9339687267408|Australian Beef Chipolatas|Woolworths|257.4|16.2|4.1|20.1|2 chipolatas (68 g)|68|
+9339687404742|Cold Pressed Orange Juice|Woolworths|34.1|0.9|7.2|0.1|300 ml (300 ml)|300|1
+9339687458113|Mudcake Filled Hot Cross Bun|Woolworths|345.2|7.2|45.9|13.9|1 bun (90 g)|90|
+9339687405473|Yellowfin Tuna Chunk|Woolworths|111.8|24.6|0.9|0.9|1 portion (68 g)|68|
+9339687043989|Brioche Bun|Woolworths|279.6|8.4|44|7.1|1 serving (70 g)|70|
+9339687137862|Egg & Spinach Protein Pot|Woolworths|128.9|12.3|1.1|8.7|1 serving (90 g)|90|
+9339687383986|Corn Nibbles|Woolworths|411.1|7|68|10.3|1 portion (30 g)|30|
+00532109|Vanilla Wafers|Woolworths|535.3|5.9|66.5|27.1|1 portion (17 g)|17|
+9361769000641|BBQ Meat lovers Bake|Woolworths|191.9|6.2|26.7|6.4|1 portion (100 g)|100|
+9339687391165|Tasty Cheese, Salami and Water Crackers|Woolworths|369.5|20|19.2|23.8|1 portion (50 g)|50|
+9317466312563|Flat Rice Noodles|Woolworths|148.7|2.1|34.1|1|1 portion (100 g)|100|
+9339687443475|Chipotle Chicken Burrito Bowl|Woolworths|119.1|10.1|13.3|2.4|1 portion (350 g)|350|
+9326451044648|Danish Sliced Salami|Woolworths|413.5|21.8|3.6|35|1 portion (50 g)|50|
+9326451044655|Mild Hungarian Salami|Woolworths|392|20.6|3.6|33.8|1 portion (50 g)|50|
+9339687416837|Eggs|Woolworths|142.2|12.2|1.3|9.9|2 portion (90 g)|90|
+9339687425105|Banana Prawn Skewers wrapped In Baco|Woolworths|193.4|17.8|3.1|13.1|1 portion (32 g)|32|
+9339687405466|Yellowfin Chilli Tuna|Woolworths|183.8|26.3|0|8.5|1 portion (68 g)|68|
+2108950014325|Southern Style Chicken Pieces|Woolworths|188|19.5|5.1|9.8|1 portion (100 g)|100|
+9339687138920|Australian Large Cage Free Eggs|Woolworths|142.3|12.2|1.3|9.9|2 egg (90 g)|90|
+9339687388219|Jumbo Soft Hamburger Sesame Seed Rolls 6pk|Woolworths|260.5|8.4|48.8|2.7|1 portion (90 g)|90|
+9339687441426|Jalapeno And Cheese Croisants|Woolworths|345.9|10.7|30.9|19.7|1 piece (76 g)|76|
+9300633929107|Apricot Halves|Woolworths|54.4|0.4|12.4|0.1|1 portion (135 g)|135|
+9400597032162|Chipotle Mayonnaise|Woolworths|428|4|9.6|43.6|1.0 serving (25.0 ml)|25|1
+9339687342020|Berry Mix|Woolworths|447.7|11|38|26.3|0.5 bag (30 g)|30|
+9339687386628|Brie, Caramelized Onion & Ham Triangles|Woolworths|311.7|9.2|29.2|17.2|1 piece (25 g)|25|
+2618580014652|Eye Fillet Steak|Woolworths|133|22|0|5|100 g|100|
+9300633007737|Oven Baked Fruit Filled Bars - Apple|Woolworths|378.7|4|63.7|10.9|1 serving (37.5 g)|37.5|
+2617910013617|Slow Cooked Lamb Shoulder With Garlic & Rosemary|Woolworths|185|13.8|1.5|13|100 g|100|
+9310645099514|Bread roll|Woolworths|247.7|8|47.7|1.8|1 serving (66 g)|66|
+9339687286232|Australian Rolled Oats|Woolworths|380|13|55.7|9|1 portion (30 g)|30|
+9300633295639|Swiss style light cheese|Woolworths|275|30.5|1.6|16.5|20.0g|20|
+9339687398324|Anchovy Stuffed Olives|Woolworths|153|3.3|3.3|16|1 portion (30 g)|30|
+9339687422951|Mango Cheesecake|Woolworths|289.5|4.6|26.3|18.4|1 cake (90 g)|90|
+9300633019464|Cauliflower & broccoli florets|Woolworths|25.3|2.4|2.3|0.7|1 serving (75 g)|75|
+9300633678364|Woolworths sweet and smokey bbq|Woolworths|188.8|20.8|7.4|8.3|1 serving (62.5 g)|62.5|
+9300601978175|Whiting mini Fillets|Woolworths|266.9|10.5|28.8|12.1|1 serving (142 g)|142|
+0274978015001|Hot Corned Beef|Woolworths|118.8|20.5|2.2|3|1 serving (100 g)|100|
+9300637200028|Tuna In Oil|Woolworths|182.9|26.1|1.4|8.3|1 serving (70 g)|70|
+9300639619736|Natural Colby Cheese Slices|Woolworths|387.5|23.8|0.1|32.5|1 portion (16 g)|16|
+9300633684488|Australian Pork Mince Heart Smart|Woolworths|128|20.5|0.4|5|1 serving (100 g)|100|
+9339687045747|Smokey Chipotle Cheddar & Tasty Cheese Shredded Blend|Woolworths|396|23.6|0|33.6|1 serving (25 g)|25|
+9339687343348|Kale Mixed Greens|Woolworths|33.7|2.1|3.1|0.6|1 portion (85 g)|85|
+9339687343812|Cheesy Macaroni Pasta Salad|Woolworths|259.5|5.2|24|15.6|1 portion (116 g)|116|
+9339687219339|Garlic and Crumb Chicken Fillets|Woolworths|135.4|19.5|6.9|3.2|1 serving (175 g)|175|
+9300633014278|Cadbury Milk Chocolate Chips Hot Cross Bun|Woolworths|395|9.8|60.8|11|1 bun (60 g)|60|
+9300633535629|Roast beef|Woolworths|129.1|18.3|3.9|4.4|1 serving (250 g)|250|
+9339687165049|Stonebaked Turkish Pide|Woolworths|243|9.7|43.4|2.3|1 serving (100 g)|100|
+9339687391424|Mini vanilla ice cream|Woolworths|332.4|3.9|32.3|20.9|1 stick (44 g)|44|
+9339687105922|Grass fed beef|Woolworths|170|20|0|10|1 serving (100 g)|100|
+9326451044624|Pepperoni|Woolworths|413.5|22|2.8|35.6|1 portion (50 g)|50|
+9339687421138|Miso Salmon Salad|Woolworths|205.3|8.5|20.4|9.4|1 portion (190 g)|190|
+9339687442492|BBQ Meat Lovers Pasta Bake|Woolworths|133.8|5.1|16.7|4.9|1 portion (325 g)|325|
+2105419021962|Butterfield Boneless Lamb Leg|Woolworths|234.7|18.9|12.5|12|1 portion (100 g)|100|
+10933968738471|Beef Burger Patty|Woolworths|253.3|17.9|1|20.2|1 portion (100 g)|100|
+9400597031158|Woolworths Beef Steak Peppered 300g|Woolworths|115.3|20.4|1.5|3|1 serving (150 g)|150|
+9300633338022|Cream And Caramel Sponge Cake|Woolworths|304.7|6.2|59.2|4|1 portion (80 g)|80|
+9339687422975|Choc Chip Log|Woolworths|363.6|4.7|46.9|17.1|1 portion (55 g)|55|
+9339687383696|Baby Beetroot|Woolworths|35.6|1.3|6.4|0.2|1 portion (100 g)|100|
+9339687055869|Chicken Kebabs Satay Style|Woolworths|141.3|16.5|5.4|6.1|1 serving (46 g)|46|
+0273891004000|Chicken Chippies|Woolworths|308.1|10|17.4|22.1|1 portion (180 g)|180|
+9300633906665|Lite Milk|Woolworths|45.1|3.4|4.9|1.3|1 serving (250 ml)|250|1
+2618070018528|Simply Heat Beef Brisket With Bourbon Flavoured BBQ Sauce|Woolworths|188|18.6|7.8|9.1|1 serving (175 g)|175|
+9324306013306|Cinnamon Almonds Protein Crunch|Woolworths|501.9|22|14.2|39.6|1 portion (50 g)|50|
+9300633516277|Smoked Mussells in Oil|Woolworths|252.3|16.9|3.8|18.5|1 serving (65 g)|65|
+09464944|Original popcorn seasoned with salt|Woolworths|490|9.5|50.5|26|1 serving (20 g)|20|
+9339687156597|100% Prune Juice|Woolworths|78.8|0.6|18.3|0|250 ml|250|1
+9339687426010|BBQ potato Salad|Woolworths|129.4|2.5|13.8|6.7|1 portion (135 g)|135|
+9339687236688|Orange Juice with Pulp|Woolworths|44.5|0.6|10.1|0|200 ml (200 ml)|200|1
+9339687138838|Brioche Cadbury Milk Chocolate Chips Hot Cross Buns|Woolworths|289.4|7.2|54.9|3.5|1 serving (75 g)|75|
+9300633452711|Free From Gluten|Woolworths|493|4|50|30.3|30 g|30|
+9300633587048|Jam Lamingtons|Woolworths|322.4|4.5|60.7|5.9|1 serving (58 g)|58|
+2623920024444|Slow Cooked Lamb Shanks With Red Wine & Rosemary|Woolworths|185.1|19.7|3|10.5|1 serving (350 g)|350|
+9300633216375|Assorted Creams|Woolworths|505.6|6.7|61.1|25|1 serving (18 g)|18|
+0726436706094|Carbonara chicken|Woolworths|168.4|22.9|3|7.1|1 portion (225 g)|225|
+9339687344451|Curried Sausages|Woolworths|172.5|7|7.3|12.6|1 portion (200 g)|200|
+9339687380602|Pitted Kalamata Olives|Woolworths|207.7|2.1|2.6|20.4|1 portion (15 g)|15|

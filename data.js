@@ -28,9 +28,9 @@ Greek yogurt, whole|97|9|4|5|cup|227
 Cottage cheese, 2%|81|10.4|4.8|2.3|half cup|113
 Cheddar cheese|403|23|3|33|slice|28
 Mozzarella, part skim|254|24|2.8|16|portion|28
-Parmesan, grated|420|29|14|28|tablespoon|5
-Cream cheese|350|6|5.5|34|tablespoon|14.5
-Butter|717|0.9|0.1|81|tablespoon|14
+Parmesan, grated|420|29|14|28|15 ml tablespoon|5
+Cream cheese|350|6|5.5|34|15 ml tablespoon|14.5
+Butter|717|0.9|0.1|81|15 ml tablespoon|14
 Whey protein powder|400|80|8|6|scoop|30
 White rice, cooked|130|2.7|28|0.3|cup|158
 Brown rice, cooked|123|2.7|25.6|1|cup|195
@@ -62,8 +62,8 @@ Peanuts|567|26|16|49|handful|28
 Walnuts|654|15|14|65|handful|28
 Cashews|553|18|30|44|handful|28
 Mixed nuts|607|20|21|54|handful|28
-Chia seeds|486|17|42|31|tablespoon|12
-Olive oil|884|0|0|100|tablespoon|13.5
+Chia seeds|486|17|42|31|15 ml tablespoon|12
+Olive oil|884|0|0|100|15 ml tablespoon|13.5
 Avocado|160|2|8.5|14.7|half avocado|75
 Banana|89|1.1|22.8|0.3|medium banana|118
 Apple|52|0.3|13.8|0.2|medium apple|182
@@ -94,14 +94,14 @@ Corn, cooked|96|3.4|21|1.5|ear|103
 Peas, cooked|84|5.4|15.6|0.2|half cup|80
 Pizza, cheese|266|11|33|10|slice|107
 Hamburger, plain with bun|270|14|28|11|burger|100
-Ketchup|101|1|27|0.1|tablespoon|17
-Mayonnaise|680|1|0.6|75|tablespoon|14
+Ketchup|101|1|27|0.1|15 ml tablespoon|17
+Mayonnaise|680|1|0.6|75|15 ml tablespoon|14
 Ranch dressing|430|1.3|6|45|2 tablespoons|30
 Salsa|29|1.5|6.6|0.2|2 tablespoons|32
-Honey|304|0.3|82|0|tablespoon|21
-Maple syrup|260|0|67|0.1|tablespoon|20
+Honey|304|0.3|82|0|15 ml tablespoon|21
+Maple syrup|260|0|67|0.1|15 ml tablespoon|20
 Sugar|387|0|100|0|teaspoon|4
-Jam|278|0.4|69|0.1|tablespoon|20
+Jam|278|0.4|69|0.1|15 ml tablespoon|20
 Dark chocolate 70%|598|7.8|46|43|3 squares|30
 Milk chocolate|535|7.7|59|30|portion|40
 Ice cream, vanilla|207|3.5|24|11|half cup|66
@@ -110,7 +110,83 @@ Cola|42|0|10.6|0|can|355
 Orange juice|45|0.7|10.4|0.2|cup|248
 Coffee, black|1|0.1|0|0|cup|237
 Beer|43|0.5|3.6|0|can|355
-Red wine|85|0.1|2.6|0|glass|147`.split('\n').map((l, i) => {
+Red wine|85|0.1|2.6|0|glass|147
+Olive oil spray|884|0|0|100|1 second spray|1
+Canola oil|884|0|0|100|15 ml tablespoon|13.8
+Vegetable oil|884|0|0|100|15 ml tablespoon|13.8
+Coconut oil|892|0|0|99|15 ml tablespoon|13.6
+Sesame oil|884|0|0|100|teaspoon|4.5
+Avocado oil|884|0|0|100|15 ml tablespoon|13.7
+Beef mince, lean, cooked|217|26|0|12|portion|100
+Chicken mince, cooked|189|23|0|10.9|portion|100
+Lamb chop, cooked|294|25|0|21|chop|85
+Lamb leg roast, cooked|258|26|0|16.5|portion|100
+Kangaroo, cooked|150|30|0|2.5|fillet|125
+Beef sausage, cooked|332|18|0.4|28|sausage|70
+Barramundi, cooked|110|23|0|1.5|fillet|150
+Prawns, cooked|99|24|0.2|0.3|portion|85
+Ricotta|174|11.3|3|13|quarter cup|62
+Feta|264|14|4|21|portion|28
+Halloumi|320|21|2.5|25|2 slices|50
+Cream, thickened|340|2.8|2.8|35.5|15 ml tablespoon|15
+Sour cream|198|2.4|4.6|19|2 tablespoons|30
+Soy milk|54|3.3|6|1.8|cup|243
+Coconut milk, canned|197|2|2.8|21|quarter cup|57
+Skim milk powder|362|36|52|0.8|quarter cup|30
+Condensed milk, sweetened|321|7.9|54|8.7|15 ml tablespoon|19
+Plain flour|364|10.3|76|1|cup|125
+Self-raising flour|354|9.9|74|1|cup|125
+Wholemeal flour|340|13|72|2.5|cup|120
+Cornflour|381|0.3|91|0.1|15 ml tablespoon|8
+Almond meal|590|21|20|51|quarter cup|28
+Brown sugar|380|0.1|98|0|teaspoon|4.6
+Icing sugar|389|0|100|0|15 ml tablespoon|8
+Golden syrup|298|0.3|79|0|15 ml tablespoon|21
+Cocoa powder, unsweetened|228|19.6|58|13.7|15 ml tablespoon|5.4
+Baking powder|53|0|28|0|teaspoon|4.6
+Breadcrumbs, dry|395|13.4|72|5.3|quarter cup|27
+Couscous, cooked|112|3.8|23|0.2|cup|157
+Rice noodles, cooked|108|1.8|24|0.2|cup|176
+Egg noodles, cooked|138|4.5|25|2.1|cup|160
+Wrap, white|304|8|50|7.6|wrap|60
+Crumpet|178|6|36|0.8|crumpet|50
+English muffin|227|8.9|44|1.7|muffin|57
+Croissant|406|8.2|46|21|croissant|57
+White rice, dry|365|7.1|80|0.7|quarter cup|46
+Pasta, dry|371|13|75|1.5|portion|80
+Vegemite|180|25.4|12|0.9|teaspoon|5
+Soy sauce|53|8.1|4.9|0.6|15 ml tablespoon|16
+Fish sauce|35|5|3.6|0|15 ml tablespoon|18
+Oyster sauce|51|1.4|11|0.3|15 ml tablespoon|18
+Sweet chilli sauce|220|0.5|53|0.3|15 ml tablespoon|19
+Barbecue sauce|172|0.8|41|0.6|15 ml tablespoon|17
+Tomato paste|82|4.3|19|0.5|15 ml tablespoon|16
+Tomatoes, canned|21|0.9|4.7|0.1|half cup|120
+Pasta sauce, tomato|50|1.4|8|1.5|half cup|128
+Pesto, basil|450|5|6|45|15 ml tablespoon|16
+Mustard|60|3.7|5.8|3.3|teaspoon|5
+Balsamic vinegar|88|0.5|17|0|15 ml tablespoon|16
+Lemon juice|22|0.4|6.9|0.2|15 ml tablespoon|15
+Garlic|149|6.4|33|0.5|clove|3
+Ginger, fresh|80|1.8|18|0.8|teaspoon, grated|2
+Pumpkin, cooked|20|0.7|4.9|0.1|cup|245
+Capsicum, red|31|1|6|0.3|capsicum|119
+Kale, raw|35|2.9|4.4|1.5|cup|21
+Cabbage, raw|25|1.3|5.8|0.1|cup|89
+Eggplant, cooked|35|0.8|8.7|0.2|cup|99
+Beetroot, canned|31|0.9|7.2|0.1|half cup|85
+Baked beans|94|5|21|0.4|half cup|127
+Tahini|595|17|21|54|15 ml tablespoon|15
+Kiwifruit|61|1.1|14.7|0.5|kiwifruit|69
+Pear|57|0.4|15|0.1|medium pear|178
+Peach|39|0.9|9.5|0.3|medium peach|150
+Mandarin|53|0.8|13|0.3|mandarin|88
+Rockmelon|34|0.8|8.2|0.2|cup|160
+Sports drink|26|0|6.4|0|bottle|600
+Latte, whole milk|54|2.9|4.3|2.9|regular cup|240
+Flat white, whole milk|56|3|4.4|3.1|regular cup|240
+Vodka, gin or rum, 40%|231|0|0|0|30 ml shot|28
+White wine|82|0.1|2.6|0|glass|147`.split('\n').map((l, i) => {
   const [n, k, p, c, f, s, g] = l.split('|');
   return { id: 'b' + i, n, k: +k, p: +p, c: +c, f: +f, s, g: +g };
 });
@@ -132,3 +208,8 @@ const PROGRAMS = [
   ['Pull', [['Barbell row', 3, 8], ['Pull-up', 3, 8], ['Seated cable row', 3, 12], ['Face pull', 3, 15], ['Barbell curl', 3, 10]]],
   ['Legs', [['Hack squat', 3, 8], ['Hip thrust', 3, 10], ['Leg extension', 3, 12], ['Lying leg curl', 3, 12], ['Seated calf raise', 3, 15]]]
 ].map(([n, x], i) => ({ id: 'p' + i, n, x, built: 1 }));
+// Grams per ml, so liquids and powders can be measured by volume.
+const DENSITY = Object.fromEntries(`Olive oil:.913 Canola oil:.92 Vegetable oil:.92 Coconut oil:.92 Sesame oil:.92 Avocado oil:.92 Milk, whole:1.03 Milk, 2%:1.03 Milk, skim:1.035 Almond milk, unsweetened:1.01 Oat milk:1.01 Soy milk:1.03 Coconut milk, canned:.97 Cream, thickened:1 Sour cream:.97 Greek yogurt, nonfat:.96 Greek yogurt, whole:.96 Cottage cheese, 2%:.95 Ricotta:1.04 Butter:.95 Cream cheese:.98 Condensed milk, sweetened:1.29 Honey:1.42 Maple syrup:1.32 Golden syrup:1.42 Jam:1.35 Sugar:.85 Brown sugar:.93 Icing sugar:.5 Plain flour:.53 Self-raising flour:.53 Wholemeal flour:.51 Cornflour:.54 Almond meal:.45 Cocoa powder, unsweetened:.36 Baking powder:.93 Skim milk powder:.5 Breadcrumbs, dry:.46 White rice, dry:.78 White rice, cooked:.67 Brown rice, cooked:.82 Quinoa, cooked:.78 Oats, dry:.34 Peanut butter:1.08 Almond butter:1.06 Tahini:1.01 Mayonnaise:.93 Ketchup:1.15 Ranch dressing:1 Salsa:1.08 Hummus:1.01 Soy sauce:1.08 Fish sauce:1.2 Oyster sauce:1.22 Sweet chilli sauce:1.28 Barbecue sauce:1.15 Tomato paste:1.08 Tomatoes, canned:1.01 Pasta sauce, tomato:1.08 Pesto, basil:1.05 Mustard:1.01 Balsamic vinegar:1.06 Lemon juice:1.02 Chia seeds:.81 Cola:1.04 Orange juice:1.05 Coffee, black:1 Beer:1.01 Red wine:.99 White wine:.99 Sports drink:1.02 Latte, whole milk:1.02 Flat white, whole milk:1.02 Vodka, gin or rum, 40%:.94`.split(/(?<=:[\d.]+) /).map(x => [x.slice(0, x.lastIndexOf(':')), +x.slice(x.lastIndexOf(':') + 1)]));
+for (const f of FOODS) if (DENSITY[f.n]) f.d = DENSITY[f.n];
+// Other names for the same thing, so either spelling finds it.
+const ALIAS = { capsicum: 'pepper', coriander: 'cilantro', rocket: 'arugula', prawn: 'shrimp', prawns: 'shrimp', mince: 'ground', beetroot: 'beet', rockmelon: 'cantaloupe', cornflour: 'cornstarch', aubergine: 'eggplant', courgette: 'zucchini', yoghurt: 'yogurt', biscuit: 'cookie', biscuits: 'cookies', lollies: 'candies', wholemeal: 'whole wheat', chilli: 'chili', porridge: 'oatmeal', kiwifruit: 'kiwi', sultanas: 'raisins', skim: 'nonfat', wholegrain: 'whole-grain', mandarin: 'tangerine', chips: 'fries', ketchup: 'tomato sauce', yogurt: 'yoghurt' };
