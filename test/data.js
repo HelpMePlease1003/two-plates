@@ -229,6 +229,8 @@ const PLANS = [
   ['part', 'One Muscle a Day', ['p13', 'p14', '', 'p15', 'p16', 'p17', '']],
   ['cb', 'Golden Era', ['p18', 'p19', 'p6', '', 'p20', 'p21', 'p9']]
 ];
+// Kept off the live app until the owner says so. Workouts from this position on belong only to these splits.
+const NOTLIVE = { plans: ['part', 'cb'], from: 13 };
 // Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
 const SESSIONS = [
   ['Short on time', [

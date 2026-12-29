@@ -27,6 +27,7 @@ const I = {
 const TEST = location.pathname.includes('/test/'), KEY = TEST ? 'twoplates.test' : 'twoplates.v1';
 if (!TEST) try { localStorage.removeItem('twoplates.test'); localStorage.removeItem('twoplates.test.last'); } catch {}
 else if (!localStorage.getItem(KEY)) { location.replace('../'); throw 'Test opens from Settings in the live app'; }
+if (!TEST) { PROGRAMS.splice(NOTLIVE.from); for (const id of NOTLIVE.plans) PLANS.splice(PLANS.findIndex(p => p[0] === id), 1); }
 const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, check: null, rests: {}, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
@@ -832,21 +833,22 @@ function calcSheet() {
   };
 }
 
-/* ---------- what's new, only in Test ---------- */
-// Update with every change made here: a new id opens the list once more. [title, what changed, where to find it]
+/* ---------- what's new, opens by itself once after each update ---------- */
+// A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-30', list: [
   ['Next weight suggestions', 'Each exercise tells you what to lift today, based on your last sessions. Tap Use it to fill in the weight.', 'Train, then start a workout'],
   ['Rest time for each exercise', "Heavy lifts can rest longer than small ones, and it's remembered for next time.", 'In a workout, tap Rest under the exercise name'],
   ['Screen stays on', "Your phone won't go dark in the middle of a workout. You can switch this off.", 'Settings'],
   ['Weekly calorie check-in', 'Compares what you ate with how your weight moved, then suggests keeping or changing your target. It needs 2 to 3 weeks of logs.', 'Food, and Progress > Food and body'],
   ['New ready-made workouts', 'Rewritten from how Olympia winners train. Push, Pull, Legs now has two versions of each day.', 'Train, then View workout'],
-  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top'],
+  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top', 1],
   ['Realistic workout times', 'Now counts warming up, changing weights and moving between machines.', 'On each workout']
 ] };
 function newsSheet() {
+  const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
   try { localStorage.setItem(KEY + '.news', NEWS.id); } catch {}
-  openSheet("What's new", `<p class="dim">Changes to try in this test version.</p><div class="news">${NEWS.list.map(([t, d, w]) => `<div><b>${t}</b><p>${d}</p><p class="dim">Where: ${w}</p></div>`).join('')}</div>
-  <button type="button" class="pri" data-a="close">Got it</button><button type="button" class="sec" data-a="example">Add example logs</button><p class="dim">Example logs let you see the weight suggestions and check-in working. They replace the last 3 weeks of food in this test copy, not your real logs.</p>`);
+  openSheet("What's new", `<p class="dim">${TEST ? 'Changes to try in this test version.' : 'New in this update.'}</p><div class="news">${list.map(([t, d, w]) => `<div><b>${t}</b><p>${d}</p><p class="dim">Where: ${w}</p></div>`).join('')}</div>
+  <button type="button" class="pri" data-a="close">Got it</button>${TEST ? `<button type="button" class="sec" data-a="example">Add example logs</button><p class="dim">Example logs let you see the weight suggestions and check-in working. They replace the last 3 weeks of food in this test copy, not your real logs.</p>` : ''}`);
 }
 
 /* ---------- actions ---------- */
@@ -899,7 +901,7 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
-  news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { examples(); closeSheet(); toast('Example logs added to this test copy'); },
+  news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
   checkin: v => {
     const o = S.set, was = { kcal: o.kcal, c: o.c, f: o.f }, had = S.check, k = +v; S.check = { d: key() };
     if (k) { const left = k - o.p * 4, m = left > 0 && o.c * 4 + o.f * 9 > 0 ? left / (o.c * 4 + o.f * 9) : 1; Object.assign(o, { kcal: k, c: Math.round(o.c * m), f: Math.round(o.f * m), done: 1 }); }
@@ -936,6 +938,6 @@ document.addEventListener('visibilitychange', () => { awake(); if (document.hidd
   if (Date.now() - left > 18e5 && !busy() && !sheet.open && view !== 'train') { area = 'lift'; A.go('train'); } // back after half an hour counts as opening it again
   if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
 render(); toNow(); loadBig(); if (S.social || view === 'friends') loadFriends();
-if (TEST && !S.active) try { if (localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {}
+if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); else if (localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
 navigator.storage?.persist?.().catch(() => {});
 if (!TEST && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
