@@ -55,10 +55,10 @@ dialog::backdrop{background:#000b}
 /* food */
 .foodtop{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:12px;box-shadow:0 12px 14px -6px var(--bg)}
 .bars{display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:12px;width:100%;padding:4px 0;text-align:left;border-radius:8px}.bars span{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:12px;color:var(--dim);white-space:nowrap}.bars b{color:var(--ink);font-weight:500}.bars em{font-style:normal;font-size:14px;color:var(--ink)}
-.track{display:block;height:5px;border-radius:9px;background:var(--done);overflow:hidden;margin-top:6px}.track i{display:block;height:100%;background:#fff;border-radius:9px;transition:width .5s,background .5s}
+.track{display:block;height:5px;border-radius:9px;background:var(--done);overflow:hidden;margin-top:6px}.track i{display:block;height:100%;background:#fff;border-radius:9px}
 .hour{display:grid;grid-template-columns:76px 46px 1fr;gap:10px;align-items:start;padding:5px 0}.hour>b{background:var(--card);border-radius:99px;min-height:46px;display:grid;place-items:center;font-weight:500;font-size:14px}.hour.now>b{background:var(--ink);color:var(--bg)}.hour .ic{background:var(--up);border:1px solid #36363c}
 .hour .list{background:var(--card);border-radius:16px;padding:0 12px}.hour .row{padding:9px 0}
-.plate{width:min(62vw,230px);margin:auto}.plate .arc{transition:stroke-dashoffset .5s}
+.plate{width:min(62vw,230px);margin:auto}
 .macros{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.macros .num{font-size:20px}.macros span{font-size:13px;color:var(--dim)}
 /* training */
 .plan{display:flex;align-items:center;gap:12px;padding:0;text-align:left;font-size:19px;font-weight:600;line-height:1.2}.plan small{display:block;font-size:13px;font-weight:400;color:var(--dim)}.plan .logo{width:34px;height:34px;flex:none}.plan .go{width:18px;height:18px;display:inline-block;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
