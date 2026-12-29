@@ -238,6 +238,115 @@ Sled push|sled||cardio legs`
 const FORMS = {}, EXERCISES = {};
 for (const [m, s] of Object.entries(LIB)) EXERCISES[m] = s.split('\n').map(l => { const [n, k, gear, words, tip] = l.split('|'); FORMS[n] = { n, m, k, gear, words, tip }; return n; });
 
+/* ---------- muscles ---------- */
+const MNAME = { chest: 'chest', fdelt: 'front delts', sdelt: 'side delts', rdelt: 'rear delts', traps: 'traps', uback: 'upper back', lats: 'lats', lback: 'lower back', bi: 'biceps', tri: 'triceps', fore: 'forearms', abs: 'abs', obl: 'obliques', hipf: 'hip flexors', quads: 'quads', hams: 'hamstrings', glutes: 'glutes', calves: 'calves', add: 'inner thighs', abd: 'side glutes' };
+// picture: worked hardest | also working
+const WORK = {};
+for (const l of `squat:quads glutes|add lback hams
+frontsquat:quads|glutes abs uback add
+goblet:quads glutes|abs add
+airsquat:quads glutes|add
+hack:quads|glutes add
+legpress:quads glutes|add hams
+wallsit:quads|glutes
+deadlift:glutes hams lback|quads traps lats fore
+rdl:hams glutes|lback fore
+morning:hams lback|glutes
+swing:glutes hams|lback abs fdelt
+pullthrough:glutes hams|lback
+backext:lback glutes|hams
+row:lats uback|rdelt bi lback fore
+dbrow:lats uback|rdelt bi fore
+chestrow:uback lats|rdelt bi
+cablerow:lats uback|rdelt bi fore
+invrow:uback lats|rdelt bi abs
+pulldown:lats|bi uback rdelt fore
+straightarm:lats|tri abs rdelt
+pullup:lats|bi uback fore abs
+pullover:lats chest|tri
+ohp:fdelt sdelt|tri traps abs
+seatpress:fdelt sdelt|tri traps
+pushpress:fdelt sdelt|tri quads glutes
+uprow:sdelt traps|fdelt bi
+shrug:traps|fore uback
+lateral:sdelt|fdelt traps
+frontraise:fdelt|sdelt chest
+jack:calves sdelt|quads abd
+abduct:abd|glutes
+fly:chest|fdelt
+reardelt:rdelt|uback traps
+twist:obl|abs
+pallof:obl abs|fdelt
+kneesout:abd|glutes
+kneesin:add|
+facepull:rdelt uback|traps bi
+bench:chest|fdelt tri
+incline:chest fdelt|tri
+decline:chest|tri fdelt
+machpress:chest|fdelt tri
+pushup:chest|fdelt tri abs
+incpushup:chest|fdelt tri abs
+dip:chest tri|fdelt
+benchdip:tri|fdelt chest
+curl:bi|fore
+inclinecurl:bi|fore
+preacher:bi|fore
+conc:bi|fore
+wrist:fore|
+pushdown:tri|fore
+ohext:tri|
+skull:tri|
+kickback:tri|rdelt
+legext:quads|
+lyingcurl:hams|calves
+seatcurl:hams|calves
+nordic:hams|glutes calves
+calf:calves|
+seatcalf:calves|
+lunge:quads glutes|hams add calves
+bulgarian:quads glutes|hams add
+stepup:quads glutes|hams calves
+boxjump:quads glutes|calves hams
+hipthrust:glutes|hams quads
+bridge:glutes|hams
+legkick:glutes|hams
+plank:abs|obl fdelt glutes
+sideplank:obl|abs abd sdelt
+crunch:abs|obl
+situp:abs|hipf obl
+legraise:abs hipf|obl
+vup:abs hipf|obl quads
+bicycle:abs obl|hipf
+hangknee:abs hipf|obl fore
+hangleg:abs hipf|obl fore
+cablecrunch:abs|obl
+wheel:abs|lats obl
+climber:abs hipf|fdelt quads chest
+deadbug:abs|hipf obl
+birddog:lback glutes|abs rdelt
+superman:lback|glutes hams rdelt
+thruster:quads fdelt|glutes tri sdelt
+clean:glutes hams quads|traps lback fdelt
+carry:fore traps|abs obl glutes
+burpee:quads chest|fdelt tri abs glutes
+rower:lats quads|uback bi glutes hams
+sled:quads glutes|calves hams abs
+Close-grip bench press:tri chest|fdelt
+Diamond push-up:tri chest|fdelt abs
+Dumbbell pullover:lats chest|tri
+Chin-up:lats bi|uback fore
+Hammer curl:bi fore|
+Reverse curl:fore|bi
+Sumo deadlift:glutes quads add|hams lback traps
+Trap bar deadlift:quads glutes|hams lback traps fore
+Rack pull:lback traps|glutes hams lats
+Low to high cable fly:chest fdelt|
+Incline dumbbell fly:chest|fdelt
+Assisted pull-up:lats|bi uback
+Reverse lunge:glutes quads|hams add
+T-bar row:uback lats|rdelt bi lback`.split('\n')) { const [k, v] = l.split(':'); WORK[k] = v.split('|').map(x => x.split(' ').filter(Boolean)); }
+for (const f of Object.values(FORMS)) f.w = WORK[f.n] || WORK[f.k];
+
 /* ---------- drawing ---------- */
 const rad = d => d * Math.PI / 180, go = (p, d, l) => [p[0] + Math.cos(rad(d)) * l, p[1] + Math.sin(rad(d)) * l];
 const mix = (a, b, k) => typeof a === 'number' ? a + ((b ?? a) - a) * k : Array.isArray(a) ? a.map((v, i) => mix(v, b[i], k)) : a && typeof a === 'object' ? Object.fromEntries(Object.keys(a).map(q => [q, mix(a[q], b[q] ?? a[q], k)])) : a;
@@ -250,7 +359,7 @@ function limb(p, l, u, v) { // -> [middle joint, end]
 const fx = p => p.map(v => v.toFixed(1)).join(' ');
 const stroke = (pts, w, c) => `<polyline points="${pts.map(fx).join(' ')}" fill="none" stroke="var(--${c})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const circle = (p, r, c, extra = '') => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="var(--${c})" ${extra}/>`;
-const plateAt = (p, r) => circle(p, r, 'iron') + circle(p, r * .62, 'iron2') + circle(p, 3, 'ink');
+const plateAt = (p, r) => `<g opacity=".62">${circle(p, r, 'iron') + circle(p, r * .62, 'iron2')}</g>` + circle(p, 3, 'ink');
 function held(gear, h, pr) {
   if (gear === 'bar') return plateAt(h, pr || 15);
   if (gear === 'db') return `<rect x="${(h[0] - 9).toFixed(1)}" y="${(h[1] - 5).toFixed(1)}" width="18" height="10" rx="3" fill="var(--iron)"/>` + circle(h, 3, 'ink');
@@ -261,6 +370,30 @@ function held(gear, h, pr) {
 }
 const props = l => (l || []).map(([k, a, b, c, d]) => k === 'dot' ? circle([a, b], c, 'iron') : k === 'box' ? `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx="3" fill="var(--prop)"/>` : `<path d="M${a} ${b}L${c} ${d}" stroke="var(--prop)" stroke-width="${k === 'pad' ? 8 : 4}" stroke-linecap="round"/>`).join('');
 const cable = (from, h) => from ? `<path d="M${from.join(' ')}L${fx(h)}" stroke="var(--iron)" stroke-width="2"/>` + circle(from, 4, 'iron') : '';
+const tone = (w, m) => w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
+function smooth(pts) { // closed curve through the points
+  const n = pts.length; let d = 'M' + fx(pts[0]);
+  for (let i = 0; i < n; i++) { const [a, b, c, e] = [-1, 0, 1, 2].map(o => pts[(i + o + n) % n]); d += `C${fx([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6])} ${fx([c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6])} ${fx(c)}`; }
+  return d + 'Z';
+}
+/* Body parts seen from the side. Points are [how far along the part, how far towards its front]. */
+const PART = {
+  torso: { o: [[-.12, 5], [.15, 7.5], [.45, 7], [.75, 10], [.95, 8], [1.06, 2], [1.03, -5], [.75, -9], [.35, -6], [.08, -10], [-.14, -9]],
+    m: { lback: [[.1, -8.5], [.36, -5.5], [.46, -6], [.4, -2.5], [.12, -3.5]], abs: [[-.02, 2.5], [.02, 5.5], [.3, 6.8], [.58, 7.3], [.6, 3.5], [.3, 3]], obl: [[.05, -2.5], [.08, 1.8], [.35, 2.3], [.55, 2.5], [.5, -2], [.3, -2]], lats: [[.42, -5.5], [.66, -8], [.8, -7.5], [.88, -2], [.68, -.5], [.52, -1.5]], uback: [[.74, -8.6], [.9, -7.2], [.98, -4], [.86, -3]], traps: [[.95, -6.5], [1.2, -3.2], [1.22, .5], [1.04, 1], [.98, -2.5]], chest: [[.64, 2], [.63, 7.5], [.76, 9.6], [.92, 8], [.97, 3], [.82, 1]], glutes: [[-.2, -7], [-.06, -11], [.09, -9.8], [.1, -4], [-.04, -1], [-.2, -2]], abd: [[-.06, -3.5], [.08, -5], [.12, 0], [.02, 3], [-.1, 1]] } },
+  thigh: { o: [[-.1, 6], [.15, 8.5], [.5, 8], [.85, 5.5], [1.05, 4], [1.08, -2.5], [.85, -4.5], [.45, -7.5], [.1, -8.5], [-.12, -5]],
+    m: { quads: [[.1, 2], [.12, 7], [.45, 7.3], [.82, 4.8], [.96, 2.5], [.65, .8], [.35, .8]], hams: [[.16, -1], [.14, -7.2], [.45, -6.8], [.85, -3.9], [.86, -1.2], [.5, -.8]], hipf: [[-.12, 2], [-.06, 6], [.13, 7.6], [.24, 5], [.08, 2]], add: [[.18, -.8], [.2, 2], [.5, 1.5], [.72, 0], [.45, -1.8]] } },
+  shank: { o: [[-.06, 3.8], [.2, 4.6], [.6, 3.4], [1.02, 2.8], [1.04, -2.8], [.7, -4], [.35, -7], [.1, -5.2], [-.06, -3]], m: { calves: [[.06, -1], [.12, -4.8], [.34, -6.4], [.62, -4], [.72, -1.5], [.4, .2]] } },
+  upper: { o: [[-.2, 3.5], [.05, 6], [.45, 5.3], [.9, 3.9], [1.06, 2], [1.06, -2], [.9, -3.9], [.45, -5.3], [.05, -6], [-.2, -3.5]],
+    m: { bi: [[.36, .5], [.36, 4], [.6, 4.8], [.88, 3.2], [.94, .8], [.65, .3]], tri: [[.36, -.5], [.36, -4], [.6, -4.8], [.88, -3.2], [.94, -.8], [.65, -.3]], fdelt: [[-.17, 1.8], [-.05, 5], [.14, 5.4], [.32, 2.8], [.12, 1.7]], sdelt: [[-.21, 0], [-.12, 1.7], [.15, 1.7], [.4, 0], [.15, -1.7], [-.12, -1.7]], rdelt: [[-.17, -1.8], [-.05, -5], [.14, -5.4], [.32, -2.8], [.12, -1.7]] } },
+  fore: { o: [[-.08, 3], [.2, 4.4], [.6, 3.4], [1, 2.4], [1.02, -2.4], [.6, -3.4], [.2, -4.4], [-.08, -3]], m: { fore: [[.05, 0], [.12, 3], [.35, 3.4], [.75, 1.6], [.8, -1.6], [.35, -3.4], [.12, -3]] } }
+};
+function bodyPart(k, p, q, front, w, far) { // front is 1 or -1: which side of the line from p to q the front of the body is on
+  const P = PART[k], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = (q[0] - p[0]) / L, y = (q[1] - p[1]) / L;
+  const at = l => smooth(l.map(([u, v]) => [p[0] + x * u * L + y * v * front, p[1] + y * u * L - x * v * front]));
+  let s = `<path d="${at(P.o)}" fill="var(--${far ? 'far' : 'skin'})" stroke="var(--bg)" stroke-width="1.6" paint-order="stroke"/>`;
+  if (!far) for (const m in P.m) s += `<path d="${at(P.m[m])}" fill="var(--${tone(w, m)})"/>`;
+  return s;
+}
 function hipOf(q) {
   if (q.hip) return q.hip;
   const end = q.foot || q.knee || go(q.toe, (q.g ?? 8) + 180, LEN.ft), k = q.knee || go(end, q.l[1] + 180, LEN.sh);
@@ -272,61 +405,95 @@ function match(a, b) {
   const as = (q, o) => { const x = { ...q }; for (const k of ['a', 'b']) if (q[k] && o[k] && !Array.isArray(q[k]) && Array.isArray(o[k])) { const sh = go(hipOf(q), q.t, LEN.t), [e, h] = limb(sh, q[k], LEN.ua, LEN.fa); x[k] = [near(deg(sh, e), o[k][0]), near(deg(e, h), o[k][1])]; } return x; };
   return [as(a, b), as(b, a)];
 }
-for (const t of Object.values(T)) if (!t.v) t.steps = t.f.slice(1).map((b, i) => match(t.f[i], b)); else t.steps = t.f.slice(1).map((b, i) => [t.f[i], b]);
-function figure(t, q, gear) {
-  if (t.v) return VIEWS[t.v](t, q, gear);
-  const L = LEN, foot = q.g ?? 8;
-  const hip = hipOf(q);
-  const sh = go(hip, q.t, L.t), head = go(sh, q.t, 17), [kn, an] = limb(hip, q.l, L.th, L.sh), [el, ha] = limb(sh, q.a, L.ua, L.fa);
+for (const t of Object.values(T)) t.steps = t.f.slice(1).map((b, i) => t.v ? [t.f[i], b] : match(t.f[i], b));
+for (const k of ['pushup', 'incpushup', 'plank', 'climber', 'lyingcurl']) T[k].prone = 1; // face down with the head on the left
+T.abduct.back = T.shrug.back = 1;
+function figure(t, q, gear, w) {
+  if (t.v) return VIEWS[t.v](t, q, gear, w);
+  const L = LEN, foot = q.g ?? 8, hip = hipOf(q), F1 = t.prone ? -1 : 1;
+  const sh = go(hip, q.t, L.t), head = go(sh, q.t, 18), [kn, an] = limb(hip, q.l, L.th, L.sh), [el, ha] = limb(sh, q.a, L.ua, L.fa);
   const lying = q.knee || (Array.isArray(q.l) && Math.abs(Math.sin(rad(q.l[1]))) < .6), toe = p => lying ? go(p, (Array.isArray(q.l) ? q.l[1] : 90) + (Math.abs(((q.t % 360) + 360) % 360 - 180) < 60 && t.f[0].foot ? 60 : 0) + (t.at === 'sole' ? -70 : t.at === 'ankle' ? -60 : 0), L.ft - 4) : go(p, foot, L.ft);
   let s = props(t.p), back = '', front = '';
-  if (q.m) { const [k2, a2] = limb(hip, q.m, L.th, L.sh); back += stroke([hip, k2, a2, Array.isArray(q.m) && Math.abs(Math.sin(rad(q.m[1]))) < .6 ? go(a2, q.m[1] + 50, 8) : go(a2, 8, L.ft)], 9, 'far'); if (t.at === 'farankle') back = cable(t.from, a2) + back; }
-  if (q.b) { const [e2, h2] = limb(sh, q.b, L.ua, L.fa); back += stroke([sh, e2, h2], 7, 'far'); }
+  if (q.m) { const [k2, a2] = limb(hip, q.m, L.th, L.sh); back += stroke([a2, Array.isArray(q.m) && Math.abs(Math.sin(rad(q.m[1]))) < .6 ? go(a2, q.m[1] + 50, 8) : go(a2, 8, L.ft)], 6, 'far') + bodyPart('shank', k2, a2, F1, w, 1) + bodyPart('thigh', hip, k2, F1, w, t.at !== 'farankle'); if (t.at === 'farankle') back = cable(t.from, a2) + back; }
+  if (q.b) { const [e2, h2] = limb(sh, q.b, L.ua, L.fa); back += bodyPart('fore', e2, h2, F1, w, 1) + bodyPart('upper', sh, e2, F1, w, 1); }
   const hand = q.w == null ? ha : go(ha, q.w, 9);
   if (t.at !== 'farankle') s += cable(t.from || (gear === 'lowcable' ? [150, 144] : null), hand);
   s += back;
-  const w = gear === 'bar' ? { back: () => plateAt(go(sh, q.t + 200, 7), 17), chest: () => plateAt(go(sh, q.t + 90, 9), 17), hip: () => plateAt(go(hip, -90, 11), 17) }[t.at] : null;
+  const load = gear === 'bar' ? { back: () => plateAt(go(sh, q.t + 200, 7), 17), chest: () => plateAt(go(sh, q.t + 90, 9), 17), hip: () => plateAt(go(hip, -90, 11), 17) }[t.at] : null;
   if (t.at === 'sole') s += stroke([go(toe(an), -62, 14), go(an, 118, 14)], 7, 'prop');
   if (t.at === 'ankle') front += circle(go(an, (Array.isArray(q.l) ? q.l[1] : 90) + (t.f[0].l[1] > 50 ? -90 : 90), 9), 6, 'iron');
   if (t.at === 'knee') front += circle(go(kn, -90, 10), 7, 'iron');
   if (t.at === 'wheel') front += plateAt(ha, 11);
-  s += stroke([hip, kn, an, toe(an)], 10, 'ink') + stroke([hip, sh], 16, 'ink') + circle(head, 10, 'ink');
-  if (w) s += w(); else s += held(gear, hand, t.pr);
-  return s + stroke([sh, el, ha], 11, 'card') + stroke([sh, el, ha, ...(q.w == null ? [] : [hand])], 7.5, 'ink') + front;
+  const face = q.t + 90 * F1, nose = go(go(head, q.t, -1), face, 9.5);
+  s += stroke([sh, go(sh, q.t, 10)], 8, 'skin') + circle(nose, 2.4, 'skin') + circle(head, 9.5, 'skin') + `<path d="M${fx(go(head, q.t, 9.5))}A9.5 9.5 0 0 ${F1 > 0 ? 0 : 1} ${fx(go(go(head, q.t, -3), face + 180, 9))}L${fx(go(head, face + 180, 2))}Z" fill="var(--hair)"/>`;
+  s += stroke([an, toe(an)], 6.5, 'skin') + bodyPart('shank', kn, an, F1, w) + (t.at === 'farankle' ? bodyPart('torso', hip, sh, -F1, w) + bodyPart('thigh', hip, kn, F1, w) : bodyPart('thigh', hip, kn, F1, w) + bodyPart('torso', hip, sh, -F1, w));
+  const arm = bodyPart('fore', el, ha, F1, w) + bodyPart('upper', sh, el, F1, w) + circle(ha, 3.4, 'skin') + (q.w == null ? '' : stroke([ha, hand], 5, 'skin'));
+  return s + (load ? load() : held(gear, hand, t.pr)) + arm + front;
 }
-const VIEWS = {
-  front(t, q, gear) {
-    const u = q.u || 0, sp = q.s || 0, sy = 30 - u; let s = '';
-    for (const d of [1, -1]) {
-      const m = a => d > 0 ? a : 180 - a, hip = [100 + d * 8, 78], out = q.one != null && d > 0 ? q.one : sp ? sp * .8 : 3, ank = go(hip, 90 - d * out, 68), sh = [100 + d * 17, sy], el = go(sh, m(q.a[0]), LEN.ua), ha = go(el, m(q.a[1]), LEN.fa);
-      s += stroke([hip, ank, [ank[0] + d * 6, ank[1] + 2]], 10, 'ink') + stroke([sh, el, ha], 7.5, 'ink') + held(gear, ha);
-    }
-    return `<path d="M83 ${sy}H117L109 80H91Z" fill="var(--ink)" stroke="var(--ink)" stroke-width="10" stroke-linejoin="round"/>` + s + circle([100, 9], 10, 'ink') + stroke([[100, 14], [100, sy]], 8, 'ink');
-  },
-  top(t, q, gear) { // looking down on the head, front of the body is up
-    let s = cable(t.from, go(go([117, 70], q.a[0], 30), q.a[1], 28)), hands = '';
-    for (const d of [1, -1]) {
-      const m = a => d > 0 ? a : 180 - a, sh = [100 + d * 20, 72], el = go(sh, m(q.a[0]), 30), ha = go(el, m(q.a[1]), 28);
-      if (q.g != null) { const h = [100 + d * 8, 84], k = go(h, -90 + d * q.g, 46); s += stroke([h, k], 12, 'far') + circle(go(k, d * q.g + (d > 0 ? 0 : 180), 9), 6, 'iron'); }
-      s += stroke([sh, el, ha], 8.5, 'ink'); hands += held(gear, ha);
-    }
-    return `<g transform="rotate(${q.r || 0} 100 74)">${s}<rect x="76" y="60" width="48" height="26" rx="13" fill="var(--ink)"/><circle cx="100" cy="72" r="13" fill="var(--iron2)" stroke="var(--card)" stroke-width="2.5"/>${hands}</g>`;
-  },
-  side() { return stroke([[52, 142], [52, 118]], 8, 'ink') + stroke([[52, 144], [76, 145]], 8, 'ink') + stroke([[54, 114], [98, 126]], 17, 'ink') + stroke([[98, 126], [168, 143]], 12, 'ink') + circle([36, 106], 10, 'ink') + stroke([[58, 112], [66, 88], [70, 64]], 7.5, 'ink'); }
+/* Front and back of the body: one half, mirrored. */
+const HALF = {
+  torso: 'M0 26L6 26C8 32 14 35 24 37C27 46 25 58 22 68C19 78 18 84 19 92C21 98 23 104 23 112L0 112Z',
+  arm: 'M22 38C31 37 34 45 34 54C36 62 37 70 39 78C42 88 43 96 43 102L37 103C34 95 31 86 30 78C27 70 25 62 23 54Z',
+  leg: 'M.6 106L22 103C25 120 23 138 18 152C22 162 21 174 16 190L9 190C7 176 6 164 7 152C4 138 .6 122 .6 106ZM8 188L16 188L20 196Q14 199 8 197Z',
+  front: { traps: 'M5 27C7 32 12 35 20 37L6 38Z', chest: 'M1 41C8 37 16 38 21 42C24 50 20 58 12 59C6 59 2 57 1 54Z', abs: 'M1 61L8 61Q10 65 9 68L1 68ZM1 69.5L9 69.5L9 77L1 77ZM1 78.5L9 78.5L9 86L1 86ZM1 87.5L9 87.5C8 96 5 103 1 107Z', obl: 'M11 61C16 61 20 60 22 58C21 70 18 78 18 90C16 92 13 96 11 98Z', hipf: 'M18.5 93C20 97 21 101 21 104L10 107C13 103 16 98 18.5 93Z', quads: 'M10 110L15 109C17 122 17 134 14.5 149C11 151 9 149 8 145C9 132 8 120 10 110ZM16.5 108.5L21.5 107C23.5 122 21 138 17 147C18.5 134 18.5 120 16.5 108.5Z', add: 'M2 110L8 111C6.5 120 7 130 7 138C4 130 2 120 2 110Z', calves: 'M17.5 155C20.5 163 19 172 16 182C15 172 15.5 163 17.5 155ZM9 156C7 162 8 170 10 178C11 170 11 162 9 156Z' },
+  back: { traps: 'M.5 24L4 26C7 32 13 35 21 37C14 41 6 50 .5 66Z', uback: 'M17 42L22 51C18 55 12 57 5 58C8 51 12 46 17 42Z', lats: 'M23.5 53C24 64 20 74 17 81C11 80 5 76 1.5 70C2 66 4 62 5 60C12 59 19 57 23.5 53Z', lback: 'M1 73C6 79 11 82 16 83.5C17 89 15 93 8 94L1 99Z', glutes: 'M1 103C5 96 11 95 16 97C22 102 23 113 17 117C10 119 3 117 1 113Z', abd: 'M9 94C14 91 18 90 19.5 93C22 98 23 103 22.5 107C21 100 16 95 9 94Z', hams: 'M3 119C6 120.5 9 121 11.5 120.5C13 130 13 140 12 149L9 149C7 140 4 130 3 119ZM13 120.3C16 120 19 119 21.5 117C22 128 20 140 17 149L13.5 149C14.5 140 14.5 130 13 120.3Z', calves: 'M9 153C10.5 151.5 12 151 12.8 151L12.8 177C11 177 9.5 176 9 174C6 166 7 159 9 153ZM14 151C15.5 151.3 16.5 152 17.5 153C21.5 162 19.5 171 16.5 176L14 177Z' },
+  farm: { fdelt: 'M21 38.5C26 38 28 42 27 48C26 52 24 53 23 51C24 46 23 42 20 39.5Z', sdelt: 'M27.5 39C32 41 34 48 33.5 57C31 57 29.5 54 28.5 50C29 46 28.5 42 27.5 39Z', bi: 'M25 54C29 53 32 58 33 66C34 73 34 77 32 77C28 72 25 62 25 54Z', fore: 'M31 80C34 77 38 78 39.5 86C41 93 41.5 98 40.5 101L38 101C34.5 94 31.5 88 31 80Z' },
+  barm: { rdelt: 'M21 39C28 38 32 43 32 53C28 53 24 50 20 44Z', tri: 'M25 55C29 55 32 57 33.5 64C35 71 35 76 33 77C28.5 73 25 65 25 55Z', fore: 'M31 80C34 77 38 78 39.5 86C41 93 41.5 98 40.5 101L38 101C34.5 94 31.5 88 31 80Z' }
 };
+const paint = (o, w, only) => Object.entries(o).filter(([m]) => !only || only.includes(m)).map(([m, d]) => `<path d="${d}" fill="var(--${tone(w, m)})"/>`).join('');
+const both = f => `<g>${f(1)}</g><g transform="scale(-1 1)">${f(-1)}</g>`;
+const skin = d => `<path d="${d}" fill="var(--skin)"/>`, LEGS = ['quads', 'add', 'hams', 'calves'];
+const trunk = (w, back) => { const o = HALF[back ? 'back' : 'front']; return `<ellipse cx="0" cy="14" rx="8.5" ry="11" fill="var(--skin)"/><path d="${back ? 'M-8.5 15A8.5 11.5 0 1 1 8.5 15Q0 27 -8.5 15Z' : 'M-8.5 12A8.5 10 0 1 1 8.5 12Q0 4 -8.5 12Z'}" fill="var(--hair)"/>` + both(() => skin(HALF.torso) + paint(o, w, Object.keys(o).filter(m => !LEGS.includes(m)))); };
+const legHalf = (w, back) => skin(HALF.leg) + paint(HALF[back ? 'back' : 'front'], w, LEGS);
+const bodyMap = (w, back) => both(() => legHalf(w, back)) + trunk(w, back) + both(() => skin(HALF.arm) + '<ellipse cx="41.5" cy="107" rx="3.8" ry="6" fill="var(--skin)"/>' + paint(HALF[back ? 'barm' : 'farm'], w));
+const VIEWS = {
+  front(t, q, gear, w) {
+    const u = q.u || 0, sp = q.s || 0, bk = t.back; let arms = '';
+    for (const d of [1, -1]) { // d is also which side of the arm the front faces
+      const m = a => d > 0 ? a : 180 - a, sh = [100 + d * 19, 31 - u], el = go(sh, m(q.a[0]), LEN.ua), ha = go(el, m(q.a[1]), LEN.fa);
+      const pw = bk ? [w[0].map(x => x === 'rdelt' ? 'fdelt' : x), w[1]] : w;
+      arms += bodyPart('fore', el, ha, d, pw) + bodyPart('upper', sh, el, d, pw) + circle(ha, 3.4, 'skin') + held(gear, ha);
+    }
+    const leg = d => { const a = q.one != null ? (d > 0 ? q.one : 0) : sp * .8; return `<g transform="rotate(${-a} 11 106)">${legHalf(w, bk)}</g>`; };
+    return `<g transform="translate(100 -3) scale(.77)">${both(leg)}<g transform="translate(0 ${-u * .6})">${trunk(w, bk)}</g></g>` + arms;
+  },
+  top(t, q, gear, w) { // looking down on the head, front of the body is up
+    let s = cable(t.from, go(go([117, 70], q.a[0], 30), q.a[1], 28)), hands = '', arms = '', legs = '';
+    for (const d of [1, -1]) {
+      const m = a => d > 0 ? a : 180 - a, sh = [100 + d * 23, 73], el = go(sh, m(q.a[0]), 29), ha = go(el, m(q.a[1]), 28);
+      if (q.g != null) {
+        const h = [100 + d * 10, 86], k = go(h, -90 + d * q.g, 50), n = go([0, 0], d * q.g + (d > 0 ? 0 : 180), 1), line = (o, c) => stroke([.2, .75].map(z => [h[0] + (k[0] - h[0]) * z + n[0] * o, h[1] + (k[1] - h[1]) * z + n[1] * o]), 5, c);
+        legs += stroke([h, k], 17, 'skin') + line(0, 'mus') + line(5, tone(w, 'abd')) + line(-5, tone(w, 'add')) + circle(go(k, d * q.g + ((d > 0) === (t === T.kneesout) ? 0 : 180), 13), 5, 'iron');
+      }
+      arms += bodyPart('fore', el, ha, d, w) + bodyPart('upper', sh, el, d, w) + circle(ha, 3.4, 'skin'); hands += held(gear, ha);
+    }
+    const tm = both(() => `<path d="M1 -13C8 -16 17 -14 21 -8C17 -3 8 -2 1 -3Z" fill="var(--${tone(w, 'chest')})"/><path d="M1 12C8 14 16 12 21 7C16 3 8 3 1 4Z" fill="var(--${tone(w, 'uback')})"/><path d="M8 3C13 4 17 3 20 0C16 -2 12 -2 8 -2Z" fill="var(--${tone(w, 'traps')})"/>`);
+    return `<g transform="rotate(${q.r || 0} 100 74)">${s}${legs}<rect x="74" y="57" width="52" height="33" rx="16" fill="var(--skin)"/><g transform="translate(100 74)">${tm}</g>${arms}${circle([100, 61.5], 2.4, 'skin')}<circle cx="100" cy="73" r="11" fill="var(--hair)" stroke="var(--bg)" stroke-width="1.5"/>${hands}</g>`;
+  },
+  side(t, q, gear, w) {
+    const y = (q.u || 0), hip = [100, 124 + y], sh = [58, 113 + y * .2], mid = [134, 134 + y * .5], end = [166, 143];
+    return stroke([end, [172, 137]], 6, 'skin') + bodyPart('shank', mid, end, -1, w) + bodyPart('thigh', hip, mid, -1, w) + bodyPart('torso', hip, sh, 1, w) + stroke([sh, [46, 110 + y * .2]], 8, 'skin') + circle([39, 107 + y * .2], 9.5, 'skin') + circle([36, 106 + y * .2], 8, 'hair') + bodyPart('fore', [54, 141], [78, 145], 1, w) + bodyPart('upper', sh, [54, 141], 1, w) + bodyPart('upper', [60, 110 + y * .2], [64, 86 + y * .2], 1, [[], []]) + bodyPart('fore', [64, 86 + y * .2], [67, 62 + y * .2], 1, [[], []]);
+  }
+};
+T.sideplank.f = [{ u: 14 }, { u: 0 }]; T.sideplank.steps = [T.sideplank.f];
 function drawForm(f, k) { // k runs 0..1 through the poses
   const t = T[f.k], n = t.f.length - 1, x = Math.min(n - 1e-6, k * n), i = Math.max(0, Math.floor(x));
-  return `<path d="M8 ${FLOOR}H192" stroke="var(--line)" stroke-width="2" ${t.v === 'top' ? 'opacity="0"' : ''}/>` + figure(t, n ? mix(t.steps[i][0], t.steps[i][1], x - i) : t.f[0], f.gear);
+  return `<path d="M8 ${FLOOR}H192" stroke="var(--line)" stroke-width="2" ${t.v === 'top' ? 'opacity="0"' : ''}/>` + figure(t, n ? mix(t.steps[i][0], t.steps[i][1], x - i) : t.f[0], f.gear, f.w);
 }
-const formSvg = (n, live) => FORMS[n] ? `<svg class="${live ? 'form' : 'thumb'}" viewBox="0 -44 200 200" ${live ? `data-form="${esc(n)}" role="img" aria-label="${esc(n)} movement"` : 'aria-hidden="true"'}>${drawForm(FORMS[n], T[FORMS[n].k].v === 'top' ? .3 : 1)}</svg>` : '';
-const formCard = n => { const f = FORMS[n]; if (!f) return ''; const t = T[f.k]; return `<div class="formbox">${formSvg(n, 1)}<ol>${t.c.map(c => `<li>${c}</li>`).join('')}${f.tip ? `<li>${esc(f.tip)}</li>` : ''}</ol>${t.v === 'top' ? '<p class="dim">Seen from above.</p>' : ''}</div>`; };
+const thumbs = {};
+const formSvg = (n, live) => !FORMS[n] ? '' : live ? `<svg class="form" viewBox="0 -44 200 200" data-form="${esc(n)}" role="img" aria-label="${esc(n)} movement">${drawForm(FORMS[n], 0)}</svg>` : thumbs[n] ||= `<svg class="thumb" viewBox="0 -44 200 200" aria-hidden="true">${drawForm(FORMS[n], T[FORMS[n].k].v === 'top' ? .3 : 1)}</svg>`;
+const formCard = n => {
+  const f = FORMS[n]; if (!f) return ''; const t = T[f.k], say = l => { const s = l.map(m => MNAME[m]).join(', '); return s[0].toUpperCase() + s.slice(1); };
+  return `<div class="formbox">${formSvg(n, 1)}${t.v === 'top' ? '<p class="dim">Seen from above.</p>' : ''}<div class="works"><div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(f.w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div><div class="key"><p><i class="hot"></i><b>Works hardest</b>${say(f.w[0])}</p>${f.w[1].length ? `<p><i class="warm"></i><b>Also working</b>${say(f.w[1])}</p>` : ''}</div></div><ol>${t.c.map(c => `<li>${c}</li>`).join('')}${f.tip ? `<li>${esc(f.tip)}</li>` : ''}</ol></div>`;
+};
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+const MOVE = 3200, HOLD = 900; // slow on purpose: about 3 seconds each way, with a pause at both ends
 let lastDraw = 0;
 requestAnimationFrame(function step(now) {
   requestAnimationFrame(step); if (now - lastDraw < 33) return; lastDraw = now;
   for (const el of document.querySelectorAll('svg[data-form]')) {
     const f = FORMS[el.dataset.form]; if (!f || T[f.k].f.length < 2 || still.matches) continue;
-    const n = T[f.k].f.length, span = 1500 * (n - 1), p = now % (span * 2 + 800), k = p < 400 ? 0 : p < 400 + span ? (p - 400) / span : p < 800 + span ? 1 : 1 - (p - 800 - span) / span;
+    const n = T[f.k].f.length, span = MOVE * (n > 2 ? (n - 1) * .6 : 1), p = (now - (el.t0 ||= now)) % ((span + HOLD) * 2), k = p < HOLD ? 0 : p < HOLD + span ? (p - HOLD) / span : p < HOLD * 2 + span ? 1 : 1 - (p - HOLD * 2 - span) / span;
     el.innerHTML = drawForm(f, n === 2 ? (1 - Math.cos(Math.PI * k)) / 2 : k);
   }
 });
