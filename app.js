@@ -16,6 +16,7 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></
 const I = {
   food: svg('M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4'), train: svg('M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'),
   scan: svg('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'), stats: svg('M4 20V11M10 20V4M16 20v-7M22 20H2'),
+  cup: svg('M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3.5 1.2 5.2 3.8 5.5M16.5 5.5H20c0 3.5-1.2 5.2-3.8 5.5M12 14.5V18M8.5 20h7M10 18h4'),
   friends: svg('M9 11a3.5 3.5 0 1 0-.01 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6'),
   cal: svg('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'), saved: svg('M6 4h12v16l-6-4.5-6 4.5z'), fire: svg('M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5 .5 1.5 1.5 2 2 2 .5-3-.5-5 1.5-8z'), find: svg('M11 4a7 7 0 1 0 .01 0M16 16l5 5'), plus: svg('M12 5v14M5 12h14'), drop: svg('M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'), scale: svg('M4 4h16v16H4zM8 9a6 6 0 0 1 8 0M12 12l2-3'), copy: svg('M8 8h12v12H8zM4 16V4h12'), bolt: svg('M13 3L5 14h6l-1 7 8-11h-6z'), book: svg('M6 3h13v18H6zM10 8h5M10 12h5M3 7h3M3 12h3M3 17h3'), grid: svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6'), body: svg('M12 3a2 2 0 1 0 .01 0M5 9h14M12 9v6M8 21l4-6 4 6'),
   gear: svg('M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5'), left: svg('M15 5l-7 7 7 7'), right: svg('M9 5l7 7-7 7'), x: svg('M6 6l12 12M18 6L6 18'), tick: svg('M5 13l4 4L19 7')
@@ -351,11 +352,38 @@ function viewStats() {
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section><section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>`
   }[part]()}</div>`;
 }
+/* ---------- personal records: the most weight lifted for at least one rep ---------- */
+const BIG3 = [['Bench press', 'Barbell bench press'], ['Squat', 'Back squat'], ['Deadlift', 'Deadlift']];
+let prq = '';
+function records() { // exercise -> its best set. Warm-up sets don't count. Without weight it is the most reps or the longest time.
+  const m = new Map;
+  for (const w of [...S.workouts].reverse()) for (const x of w.x) for (const s of x.s) {
+    if (s.t === 'W' || !(s.r > 0)) continue; const b = m.get(x.n);
+    if (!b || s.w > b.w || (s.w === b.w && s.r > b.r)) m.set(x.n, { w: s.w, r: s.r, d: w.d });
+  }
+  return m;
+}
+const prBig = (n, b) => b.w ? `${out(b.w)} ${S.set.unit}` : `${b.r} ${COUNT[countOf(n)][1]}`;
+const prSub = (n, b) => `${b.w ? `for ${b.r} ${countOf(n) === 'r' ? `rep${b.r === 1 ? '' : 's'}` : COUNT[countOf(n)][1]} · ` : ''}${short(b.d)}`;
+const prRow = (n, b) => b ? `<button class="row" data-a="graph" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${prSub(n, b)}</small></span><b class="num pr">${prBig(n, b)}</b></button>`
+  : `<div class="row">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>You haven't logged this one yet</small></span></div>`;
+function prList() {
+  const all = records(), q = prq.trim();
+  if (q) {
+    exTab = 'main'; exMuscle = exHead = ''; const low = q.toLowerCase(), found = exSearch(q).map(x => x.n), names = [...found, ...[...all.keys()].filter(n => !found.includes(n) && muscle(n) !== 'Warm-up' && n.toLowerCase().includes(low))];
+    const done = names.filter(n => all.has(n)), not = names.filter(n => !all.has(n)).slice(0, done.length ? 5 : 12);
+    return names.length ? `<div class="list">${[...done, ...not].map(n => prRow(n, all.get(n))).join('')}</div>` : '<p class="dim">No exercise with that name.</p>';
+  }
+  const rest = [...all].filter(([n]) => !BIG3.some(b => b[1] === n)).sort((a, b) => b[1].w - a[1].w || b[1].r - a[1].r);
+  return `<div class="big3">${BIG3.map(([t, n]) => { const b = all.get(n); return `<button class="card" data-a="graph" data-v="${n}" ${b ? '' : 'disabled'}>${formSvg(n)}<span><span class="dim">${t}</span><b class="num">${b ? prBig(n, b) : '–'}</b><small>${b ? prSub(n, b) : 'Not logged yet'}</small></span></button>`; }).join('')}</div>
+  ${rest.length ? `<section class="card"><h2>All my PRs</h2><div class="list">${rest.map(([n, b]) => prRow(n, b)).join('')}</div></section>` : `<p class="dim">${all.size ? '' : 'Finish a workout and your heaviest set of each exercise shows up here.'}</p>`}`;
+}
+const viewPrs = () => head('Personal records', `<input id="pq" type="search" value="${esc(prq)}" placeholder="Search an exercise" aria-label="Search your personal records" autocomplete="off">`) + `<div class="wrap" id="prs">${prList()}</div>`;
 function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .4)); else scrollTo(0, 0); }
 function render() {
-  $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats, friends: viewFriends }[view]();
+  $('#main').innerHTML = { day: viewDay, train: viewTrain, prs: viewPrs, stats: viewStats, friends: viewFriends }[view]();
   if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
-  $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
+  $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['prs', 'PRs', I.cup], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
   tick(); fadeGoals($('#main'));
 }
 
@@ -709,7 +737,7 @@ function calcSheet() {
 const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
-  go: v => { view = v; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); toNow(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
+  go: v => { view = v; prq = ''; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); toNow(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
   close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
@@ -765,6 +793,7 @@ const A = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.id === 'pq') { prq = t.value; $('#prs').innerHTML = prList(); }
   if (t.id === 'q') $('#res').innerHTML = foodRows(t.value);
   if (t.dataset.s && S.active) { const [i, j, k] = t.dataset.s.split('.'); S.active.x[i].s[j][k] = t.value.trim() === '' ? null : k === 'w' ? into(t.value) : k === 'l' ? num(t.value) : Math.round(num(t.value)); save(); $('#live').textContent = tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => s.ok) })) })); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }

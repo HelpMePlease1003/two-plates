@@ -115,9 +115,9 @@ const T = {
   floorpress: { f: [{ hip: [115, 138], t: 180, l: { h: [150, 146], e: -1 }, a: { e: [71, 113], h: [70, 88] } }, { hip: [115, 138], t: 180, l: { h: [150, 146], e: -1 }, a: { e: [81, 143], h: [82, 118] } }], c: ['Lie on the floor with knees bent', 'Lower until your upper arms touch the floor', 'Pause, then press up'] },
   decpushup: { f: [{ foot: [166, 106], t: 184, l: [4, 4], a: { e: [55, 121], h: [54, 146] } }, { foot: [166, 106], t: 168, l: [-12, -12], a: { e: [62, 122], h: [54, 146] } }], p: [['pad', 150, 118, 186, 118], ['post', 168, 120, 168, 148]], c: ['Feet on a bench, hands under your shoulders', 'Keep your body in one straight line', 'Lower until your chest is just off the floor'] },
   pike: { f: [{ foot: [146, 140], t: 132, l: [55, 55], a: { h: [62, 146], e: -1 } }, { foot: [146, 140], t: 118, l: [50, 50], a: { h: [62, 146], e: -1 } }], c: ['Hips high, like an upside-down V', 'Lower the top of your head towards the floor', 'Push back up through your shoulders'] },
-  hspu: { f: [{ hip: [100, 50], t: 90, hd: 90, l: [-90, -90], a: { h: [94, 146], e: 1 } }, { hip: [100, 73], t: 90, hd: 90, l: [-90, -90], a: { h: [94, 146], e: 1 } }], p: [['pad', 114, -30, 114, 146]], c: ['Heels on the wall, hands about shoulder width', 'Lower your head under control', 'Press until your arms are straight'] },
+  hspu: { f: [{ hip: [100, 50], t: 90, hd: 90, l: [-90, -90], a: { h: [94, 146], e: 1 } }, { hip: [100, 73], t: 90, hd: 90, l: [-90, -90], a: { e: [90, 124], h: [94, 146] } }], p: [['pad', 114, -30, 114, 146]], c: ['Heels on the wall, hands about shoulder width', 'Lower your head under control', 'Press until your arms are straight'] },
   hang: { f: [{ hip: [100, 92], t: -88, l: [80, 155], a: { h: [104, -4], e: 1 } }], p: [['dot', 104, -4, 4]], c: ['Hold the bar with your whole hand', 'Let your body hang long', 'Keep breathing and step down before you slip'] },
-  revcrunch: { f: [{ hip: [100, 140], t: 180, hd: 180, l: [-82, 18], a: [2, 2] }, { hip: [96, 128], t: 165, hd: 180, l: [-128, -22], a: [8, 8] }], c: ['Lie flat with your knees over your hips', 'Curl your hips off the floor', 'Lower slowly, do not swing your legs'] },
+  revcrunch: { f: [{ hip: [100, 140], t: 180, hd: 180, l: [-82, 18], a: [2, 2] }, { hip: [96, 128], t: 165, hd: 180, l: [-128, -74], a: [8, 8] }], c: ['Lie flat with your knees over your hips', 'Curl your hips off the floor', 'Lower slowly, do not swing your legs'] },
   toebar: { f: [{ hip: [100, 88], t: -90, l: [82, 150], a: { h: [102, -8], e: 1 } }, { hip: [112, 64], t: -140, l: [-96, -98], a: { h: [102, -8], e: 1 } }], p: [['dot', 102, -8, 4]], c: ['Hang tall with tight shoulders', 'Lift your feet all the way towards the bar', 'Lower slowly without swinging'] },
   hollow: { f: [{ hip: [96, 140], t: 194, hd: 206, l: [-14, -14], a: [200, 200] }], c: ['Lower back pressed into the floor', 'Arms and legs long and just off the floor', 'Bend your knees if your back lifts'] },
   flutter: { loop: 1800, f: [{ hip: [96, 140], t: 180, l: [-8, -8], m: [-28, -28], a: [2, 2] }, { hip: [96, 140], t: 180, l: [-28, -28], m: [-8, -8], a: [2, 2] }, { hip: [96, 140], t: 180, l: [-8, -8], m: [-28, -28], a: [2, 2] }], c: ['Press your lower back into the floor', 'Small, quick kicks from the hips', 'Raise your legs higher if your back lifts'] },
@@ -125,6 +125,11 @@ const T = {
   lsit: { f: [{ hip: [90, 112], t: -90, l: [0, 0], a: { h: [94, 116], e: 1 } }], p: [['pad', 78, 122, 110, 122], ['post', 84, 124, 84, 148], ['post', 104, 124, 104, 148]], c: ['Push down so your shoulders stay low', 'Legs straight and level', 'Bend your knees to make it easier'] },
   slam: { f: [stand({ a: [-84, -88] }), stand({ t: -28, l: [18, 112], a: [72, 78] })], c: ['Reach tall with the ball overhead', 'Throw it down hard and follow with your hips', 'Pick it up with a flat back'] },
   bear: { loop: 2600, f: [{ hip: [70, 96], t: 6, l: { h: [84, 140], e: -1 }, m: { h: [54, 140], e: -1 }, a: { h: [110, 146], e: -1 }, b: { h: [132, 146], e: -1 } }, { hip: [70, 96], t: 6, l: { h: [54, 140], e: -1 }, m: { h: [84, 140], e: -1 }, a: { h: [132, 146], e: -1 }, b: { h: [110, 146], e: -1 } }, { hip: [70, 96], t: 6, l: { h: [84, 140], e: -1 }, m: { h: [54, 140], e: -1 }, a: { h: [110, 146], e: -1 }, b: { h: [132, 146], e: -1 } }], c: ['Knees just off the floor', 'Move opposite hand and foot together', 'Keep your back flat and steps small'] },
+  sumosquat: { f: [stand({ t: -88, a: [84, 88] }), stand({ t: -76, l: [8, 110], a: [74, 78] })], c: ['Feet wide, toes turned out', 'Let the weight hang between your legs', 'Sit straight down, knees over your toes'] },
+  stiffleg: { f: [stand({ a: [86, 86] }), stand({ t: -8, l: [80, 92], a: [92, 92] })], c: ['Legs almost straight, knees just unlocked', 'Push your hips back with a flat back', 'Stop when your hamstrings are tight'] },
+  hangclean: { f: [stand({ t: -50, l: [54, 104], a: [94, 94] }), stand({ t: -84, a: { h: [106, 60], e: -1 } }), stand({ t: -78, l: [44, 112], a: [5, -150] })], pr: 21, c: ['Start with the bar just above your knees', 'Jump the bar up, keeping it close', 'Drop under and catch it on your shoulders'] },
+  dbthruster: { f: [stand({ t: -72, l: [6, 112], a: { e: [100, 88], h: [106, 65] } }), stand({ a: { h: [97, -22], e: 1 } })], c: ['Hold the weight at your shoulders', 'Squat, then drive up hard', 'Use that speed to send it overhead'] },
+  tdip: { f: [{ hip: [96, 68], t: -88, l: [88, 150], a: { h: [104, 73], e: 1 } }, { hip: [90, 95], t: -84, l: [88, 150], a: { h: [104, 73], e: 1 } }], p: [['pad', 70, 77, 138, 77], ['post', 134, 79, 134, 148]], c: ['Stay upright, elbows close to your sides', 'Lower until your upper arms are about level', 'Push back up to straight arms'] },
   /* cardio */
   walk: { loop: 2600, f: swap({ hip: [96, 74], t: -87 }, { h: [116, 142], e: -1 }, { h: [78, 141], e: -1 }, [110, 92], [68, 50]), p: TREAD, c: ['Stand tall and look ahead', 'Let your arms swing', 'Clip the safety cord on before you start'] },
   incwalk: { loop: 2600, f: swap({ hip: [96, 62], t: -78 }, { h: [116, 126], e: -1 }, { h: [78, 134], e: -1 }, [115, 90], [68, 45]), p: [['pad', 40, 150, 152, 128], ['post', 150, 126, 158, 58], ['pad', 146, 58, 162, 58]], c: ['Lean in slightly from your ankles', 'Take full steps and push through your heels', 'Avoid hanging on to the rails'] },
@@ -135,7 +140,7 @@ const T = {
   airbike: { loop: 2000, f: pedal({ hip: [72, 74], t: -74 }, [110, 56], [136, 54]), p: BIKE, c: ['Push and pull the handles as you pedal', 'Sit tall', 'Short hard efforts, easy pedalling between'] },
   ellip: { loop: 2200, f: swap({ hip: [94, 68], t: -87 }, { h: [114, 134], e: -1 }, { h: [74, 130], e: -1 }, { h: [112, 60], e: 1 }, { h: [138, 52], e: 1 }), p: [['pad', 62, 142, 132, 142], ['post', 150, 40, 150, 148], ['pad', 44, 149, 164, 149]], c: ['Stand tall with your whole foot down', 'Push and pull the handles', 'Keep a steady rhythm'] },
   ski: { f: [stand({ t: -80, l: [80, 98], a: { h: [116, -10], e: 1 } }), stand({ t: -34, l: [52, 104], a: [96, 112] })], from: [150, -36], c: ['Reach tall', 'Drive your hands down past your hips', 'Hinge at your hips, then stand back up'] },
-  rope: { v: 'front', loop: 1500, f: [{ a: [66, 20], rp: -56, j: 0 }, { a: [66, 20], rp: 60, j: 0 }, { a: [66, 20], rp: 181, j: 12 }, { a: [66, 20], rp: 60, j: 0 }, { a: [66, 20], rp: -56, j: 0 }], c: ['Turn the rope with your wrists', 'Small jumps, just clear of the floor', 'Land softly on the balls of your feet'] },
+  rope: { v: 'front', loop: 1500, f: [{ a: [82, 20], rp: -56, j: 0 }, { a: [82, 20], rp: 60, j: 0 }, { a: [82, 20], rp: 181, j: 12 }, { a: [82, 20], rp: 60, j: 0 }, { a: [82, 20], rp: -56, j: 0 }], c: ['Turn the rope with your wrists', 'Small jumps, just clear of the floor', 'Land softly on the balls of your feet'] },
   ropes: { loop: 1300, f: swap({ hip: [70, 98], t: -62 }, { h: [82, 146], e: -1 }, { h: [82, 146], e: -1 }, { h: [128, 44], e: 1 }, { h: [124, 86], e: 1 }, 1), from: [194, 144], c: ['Sit into a quarter squat', 'Make fast waves, one arm after the other', 'Keep your stomach tight'] },
   boxing: { loop: 1800, f: swap({ hip: [92, 78], t: -84 }, { h: [112, 146], e: -1 }, { h: [70, 142], e: -1 }, [-4, -4], [52, -72], 1), c: ['Hands up by your chin', 'Turn your hips into each punch', 'Bring your hand straight back'] },
   highknee: { loop: 1700, f: swap({ hip: [96, 72], t: -88 }, [-8, 96], [90, 91], [130, 40], [50, -40]), c: ['Run on the spot', 'Drive your knees up to hip height', 'Stay light on your feet'] },
@@ -147,13 +152,13 @@ const T = {
   kneehug: { f: [{ ...ONE, l: UP }, { ...ONE, l: [-38, 98], a: { h: [121, 66], e: 1 }, b: { h: [121, 66], e: 1 } }], c: ['Stand tall on one leg', 'Pull your knee gently to your chest', 'Hold a moment, then swap'] },
   quadstretch: { f: [{ ...ONE, l: UP }, { ...ONE, l: [95, -132], a: { h: [71, 77], e: -1 }, b: [40, 20] }], c: ['Hold something for balance', 'Bring your heel towards your glutes', 'Knees close together, stand tall'] },
   hamstretch: { f: [{ hip: [76, 78], t: -84, l: { h: [122, 130], e: -1 }, m: { h: [74, 146], e: -1 }, a: [80, 70] }, { hip: [74, 80], t: -30, l: { h: [122, 130], e: -1 }, m: { h: [74, 146], e: -1 }, a: { h: [124, 102], e: 1 } }], p: [['box', 104, 136, 146, 148]], c: ['Heel on a low step, knee soft', 'Lean forward from your hips with a flat back', 'Stop at a gentle stretch'] },
-  calfstretch: { f: [{ hip: [84, 80], t: -80, l: { h: [106, 146], e: -1 }, m: { h: [52, 143], e: -1 }, a: { h: [136, 50], e: 1 } }, { hip: [94, 82], t: -72, l: { h: [106, 146], e: -1 }, m: { h: [52, 143], e: -1 }, a: { h: [136, 50], e: 1 } }], p: [['pad', 141, 0, 141, 146]], c: ['Hands on a wall, one foot back', 'Back heel stays on the floor', 'Lean in until you feel your calf'] },
+  calfstretch: { f: [{ hip: [84, 80], t: -80, m: { h: [106, 146], e: -1 }, l: { h: [52, 143], e: -1 }, a: { h: [136, 38], e: 1 } }, { hip: [94, 82], t: -72, m: { h: [106, 146], e: -1 }, l: { h: [52, 143], e: -1 }, a: { h: [136, 38], e: 1 } }], p: [['pad', 141, 0, 141, 146]], c: ['Hands on a wall, one foot back', 'Back heel stays on the floor', 'Lean in until you feel your calf'] },
   anklerock: { f: [{ hip: [80, 104], t: -86, l: { h: [114, 146], e: -1 }, m: [96, 180], a: { h: [112, 100], e: 1 } }, { hip: [92, 108], t: -80, l: { h: [114, 146], e: -1 }, m: [116, 180], a: { h: [126, 104], e: 1 } }], p: [['pad', 150, 30, 150, 146]], c: ['One knee down, front foot flat near a wall', 'Push your front knee over your toes', 'Keep your front heel down'] },
-  hipflex: { f: [{ hip: [80, 104], t: -88, l: { h: [116, 146], e: -1 }, m: [96, 180], a: [88, 82] }, { hip: [92, 108], t: -92, l: { h: [116, 146], e: -1 }, m: [116, 180], a: [88, 82] }], c: ['One knee down, other foot in front', 'Squeeze your glutes and tuck your hips under', 'Move forward until you feel the front of your hip'] },
-  lungereach: { f: [{ hip: [74, 112], t: -28, l: { h: [116, 146], e: -1 }, m: [150, 165], a: { h: [112, 144], e: -1 }, b: { h: [124, 144], e: -1 } }, { hip: [74, 112], t: -32, l: { h: [116, 146], e: -1 }, m: [150, 165], a: { h: [112, 144], e: -1 }, b: [-84, -88] }], c: ['Step into a long lunge, hands on the floor', 'Turn and reach one arm to the ceiling', 'Bring it back, then swap sides'] },
+  hipflex: { f: [{ hip: [80, 104], t: -88, m: { h: [116, 146], e: -1 }, l: [98, 180], a: { h: [108, 102], e: 1 } }, { hip: [90, 110], t: -91, m: { h: [116, 146], e: -1 }, l: [122, 178], a: { h: [116, 104], e: 1 } }], c: ['One knee down, other foot in front', 'Squeeze your glutes and tuck your hips under', 'Move forward until you feel the front of your hip'] },
+  lungereach: { f: [{ hip: [80, 98], t: -88, m: { h: [116, 146], e: -1 }, l: { h: [32, 140], e: -1 }, a: [88, 82], b: [88, 82] }, { hip: [74, 112], t: -28, m: { h: [116, 146], e: -1 }, l: { h: [10, 140], e: -1 }, a: { h: [112, 144], e: -1 }, b: { h: [124, 144], e: -1 } }, { hip: [74, 112], t: -32, m: { h: [116, 146], e: -1 }, l: { h: [10, 140], e: -1 }, a: { h: [112, 144], e: -1 }, b: [-84, -88] }], c: ['Step into a long lunge, then put your hands on the floor', 'Turn and reach one arm to the ceiling', 'Bring it back, then swap sides'] },
   pigeon: { f: [{ hip: [88, 134], t: -86, l: [10, 172], m: [172, 178], a: { h: [104, 142], e: 1 } }, { hip: [88, 134], t: -26, l: [10, 172], m: [172, 178], a: { h: [160, 142], e: 1 } }], c: ['Front shin across, back leg long', 'Keep your hips level', 'Lean forward slowly. Ease off if your knee hurts'] },
   deepsquat: { f: [stand({ t: -86, a: { h: [116, 56], e: 1 } }), stand({ t: -66, l: [-14, 118], a: { h: [112, 96], e: 1 } })], c: ['Feet a bit wider than your hips', 'Sit as low as is comfortable, heels down', 'Use your elbows to ease your knees out'] },
-  bwmorning: { f: [stand({ a: { e: [104, 24], h: [90, 10] } }), stand({ t: -18, l: [68, 94], a: { e: [150, 42], h: [148, 58] } })], c: ['Hands lightly behind your head', 'Push your hips back with soft knees', 'Keep your back flat, then stand tall'] },
+  bwmorning: { f: [stand({ a: { e: [104, 24], h: [90, 10] } }), stand({ t: -18, l: [68, 94], a: { e: [135, 71], h: [143, 53] } })], c: ['Hands lightly behind your head', 'Push your hips back with soft knees', 'Keep your back flat, then stand tall'] },
   inchworm: { f: [{ foot: [44, 144], t: -90, l: UP, a: [88, 82] }, { foot: [44, 144], t: 50, l: [100, 100], a: { h: [98, 146], e: -1 } }, { foot: [44, 142], t: -22, l: [158, 158], a: { h: [152, 146], e: 1 } }], c: ['Fold down and put your hands on the floor', 'Walk your hands out to a plank', 'Walk back in and stand up'] },
   downdog: { f: [{ foot: [44, 142], t: -22, l: [158, 158], a: { h: [152, 146], e: 1 } }, { foot: [44, 142], t: 38, l: [122, 122], a: { h: [152, 146], e: 1 } }], c: ['Start in a plank', 'Push your hips up and back', 'Reach your heels towards the floor'] },
   pogo: { loop: 1300, f: [{ foot: [95, 144], g: 14, t: -90, l: [84, 97], a: [100, 40] }, { foot: [95, 130], g: 55, t: -90, l: UP, a: [100, 40] }, { foot: [95, 144], g: 14, t: -90, l: [84, 97], a: [100, 40] }], c: ['Bounce on the balls of your feet', 'Knees stay almost straight', 'Small, quick and quiet'] },
@@ -162,7 +167,7 @@ const T = {
   pullapart: { v: 'top', f: [{ a: [-80, -90] }, { a: [4, -2] }], c: ['Hold a light band at chest height', 'Pull it apart with straight arms', 'Squeeze your shoulder blades, then return slowly'] },
   extrot: { v: 'front', f: [{ a: [86, 160] }, { a: [86, 10] }], c: ['Elbows bent and tucked into your sides', 'Turn your hands outward against a light band', 'Return slowly'] },
   wallslide: { v: 'front', f: [{ a: [34, -86] }, { a: [-60, -86] }], c: ['Back and arms against a wall', 'Slide your arms up overhead', 'Keep your ribs down'] },
-  scappull: { f: [{ hip: [100, 92], t: -88, l: [80, 155], a: { h: [104, -4], e: 1 } }, { hip: [98, 84], t: -92, l: [80, 155], a: { h: [104, -4], e: 1 } }], p: [['dot', 104, -4, 4]], c: ['Hang with straight arms', 'Pull your shoulder blades down', 'A small move, your elbows hardly bend'] },
+  scappull: { f: [{ hip: [100, 92], t: -88, l: [80, 155], a: { h: [104, -4], e: 1 } }, { hip: [99, 88], t: -91, l: [80, 155], a: { h: [104, -4], e: 1 } }], p: [['dot', 104, -4, 4]], c: ['Hang with straight arms', 'Pull your shoulder blades down', 'A small move, your elbows hardly bend'] },
   armswing: { v: 'top', loop: 2600, f: [{ a: [10, 0] }, { a: [-80, -150] }, { a: [10, 0] }], c: ['Swing your arms wide open', 'Then across your body, like a hug', 'Stay loose and easy'] },
   doorway: { v: 'top', f: [{ a: [-8, -84] }, { a: [14, -80] }], c: ['Forearms on each side of a doorway', 'Lean through until you feel your chest', 'Breathe and hold, no bouncing'] },
   catcow: { v: 'cat', f: [{ z: 15 }, { z: -14 }], c: ['Hands under shoulders, knees under hips', 'Round your back up, then let it dip', 'Move slowly with your breath'] },
@@ -271,14 +276,14 @@ Box jump|boxjump||plyometric legs
 Sled push|sled||s cardio legs
 Dumbbell squat|dbsquat|db|quads
 Pause squat|squat|bar|barbell quads|Hold the bottom for two seconds
-Sumo squat|goblet|db|plie wide inner thigh|Feet wide and toes turned out
+Sumo squat|sumosquat|db|plie wide inner thigh
 Heels-raised goblet squat|goblet|db|cyclist quads|Heels on a small plate or wedge
 Pendulum squat|hack||machine quads
 Jump squat|jumpsquat||plyometric bodyweight
 Single-leg press|legpress||machine quads one leg|One foot in the middle of the plate
 Barbell lunge|barlunge|bar|lunges
 Smith machine lunge|barlunge|bar|lunges split squat
-Stiff-leg deadlift|rdl|bar|hamstrings straight leg|Legs almost straight, only go as low as your back stays flat
+Stiff-leg deadlift|stiffleg|bar|hamstrings straight leg
 Staggered Romanian deadlift|rdl|db|b stance hamstrings|Most of your weight on the front foot, back toes just for balance
 45-degree hip extension|backext||glutes hyperextension|Turn your toes out a little and squeeze your glutes
 Reverse hyperextension|revhyper||glutes hamstrings machine
@@ -364,7 +369,7 @@ Single-arm pushdown|pushdown|handle|triceps cable one arm
 Cable overhead triceps extension|ohext|handle|tricep rope french
 Dumbbell skull crusher|skull|db|triceps lying extension
 Cable triceps kickback|kickback|handle|tricep
-Triceps dip|dip||parallel bars|Stay upright and keep your elbows close
+Triceps dip|tdip||parallel bars
 Dead hang|hang||s grip forearm bar`,
   Cardio: `Stair master|stairs||m stairmaster stair climber stepper stepmill
 Treadmill run|run||m running jog
@@ -385,9 +390,9 @@ Power clean|clean|bar|olympic
 Farmer's carry|carry|db|s walk grip farmers
 Burpee|burpee||cardio
 Jumping jack|jack||cardio star jump
-Dumbbell thruster|thruster|db|squat press
-Wall ball|thruster|ball|squat throw medicine|Throw the ball to a target, catch it and go straight down
-Hang clean|clean|bar|olympic|Start with the bar just above your knees
+Dumbbell thruster|dbthruster|db|squat press
+Wall ball|dbthruster|ball|squat throw medicine|Throw the ball to a target, catch it and go straight down
+Hang clean|hangclean|bar|olympic
 Medicine ball slam|slam|ball|
 Bear crawl|bear||s bodyweight`
 };
@@ -560,6 +565,11 @@ Landmine press:fdelt uchest|sdelt tri
 T-bar row:ulat rhom mtrap|llat rdelt bi lback
 dbsquat:vasti lglute|rf add flex
 jumpsquat:vasti lglute|rf calves hams
+sumosquat:vasti add lglute|rf uglute
+stiffleg:hams lglute|uglute lback flex
+hangclean:glutes hams quads|utrap lback fdelt
+dbthruster:vasti fdelt|rf glutes sdelt tri
+tdip:tri|lchest fdelt
 barlunge:vasti lglute|rf uglute hams add
 slbridge:glutes hams|abd lback
 donkey:glutes|hams abs
@@ -628,7 +638,6 @@ Underhand lat pulldown:lats bi|rhom ltrap brach
 Wide-grip pull-up:ulat|llat bi brach rhom ltrap flex
 Neutral-grip pull-up:lats|bi brach rhom ltrap flex
 Squeeze press:mchest|uchest lchest fdelt trilat trimed
-Sumo squat:vasti add lglute|rf uglute
 Heels-raised goblet squat:quads|lglute abs
 45-degree hip extension:glutes hams|lback
 Machine hip thrust:glutes|hams vasti
@@ -636,7 +645,6 @@ Reverse wrist curl:ext|brad
 Rope hammer curl:brach brad|bi
 Cross-body hammer curl:brach brad|bi
 Zottman curl:bi brad|brach ext
-Triceps dip:tri|lchest fdelt
 Suitcase carry:obl flex|abs utrap abd`.split('\n')) {
   const [k, v] = l.split(':'), [a, b] = v.split('|').map(x => x.split(' ').flatMap(m => (ALL[m] || m).split(' ')).filter(Boolean)); WORK[k] = [a, b.filter(m => !a.includes(m))];
 }
@@ -724,7 +732,7 @@ function figure(t, q, gear, w) {
   if (t.at === 'wheel') front += plateAt(ha, 11);
   const face = hd + 90 * F1, nose = go(go(head, hd, -1), face, 9.5);
   s += stroke([sh, go(sh, hd, 10)], 8, 'skin') + circle(nose, 2.4, 'skin') + circle(head, 9.5, 'skin') + `<path d="M${fx(go(head, hd, 9.5))}A9.5 9.5 0 0 ${F1 > 0 ? 0 : 1} ${fx(go(go(head, hd, -3), face + 180, 9))}L${fx(go(head, face + 180, 2))}Z" fill="var(--hair)"/>`;
-  s += stroke([an, toe(an)], 6.5, 'skin') + bodyPart('shank', kn, an, F1, w) + (t.at === 'farankle' ? bodyPart('torso', hip, sh, -F1, w) + bodyPart('thigh', hip, kn, F1, w) : bodyPart('thigh', hip, kn, F1, w) + bodyPart('torso', hip, sh, -F1, w));
+  s += stroke([an, toe(an)], 6.5, 'skin') + bodyPart('shank', kn, an, F1, w) + (t.at === 'farankle' ? bodyPart('torso', hip, sh, -F1, w) + bodyPart('thigh', hip, kn, F1, [[], []]) : bodyPart('thigh', hip, kn, F1, w) + bodyPart('torso', hip, sh, -F1, w));
   const arm = bodyPart('fore', el, ha, F1, w) + bodyPart('upper', sh, el, F1, w) + circle(ha, 3.4, 'skin') + (q.w == null ? '' : stroke([ha, hand], 5, 'skin'));
   return s + (load ? load() : held(gear, hand, t.pr)) + arm + front;
 }
