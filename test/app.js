@@ -28,7 +28,7 @@ const TEST = location.pathname.includes('/test/'), KEY = TEST ? 'twoplates.test'
 if (!TEST) try { localStorage.removeItem('twoplates.test'); localStorage.removeItem('twoplates.test.last'); } catch {}
 else if (!localStorage.getItem(KEY)) { location.replace('../'); throw 'Test opens from Settings in the live app'; }
 if (!TEST) { PROGRAMS.splice(NOTLIVE.from); for (const id of NOTLIVE.plans) PLANS.splice(PLANS.findIndex(p => p[0] === id), 1); }
-const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, check: null, rests: {}, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
+const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, check: null, rests: {}, notes: {}, bars: {}, breaks: [], set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
   const o = JSON.parse(raw), b = blank();
@@ -40,7 +40,7 @@ function load(raw) {
   out.plan = isObj(o.plan) && Array.isArray(o.plan.days) && o.plan.days.length === 7 && isObj(o.plan.done) ? o.plan : null;
   if (out.plan && !isObj(out.plan.edit)) out.plan.edit = {};
   const pre = PLANS.find(p => p[0] === out.plan?.id); if (pre) Object.assign(out.plan, { n: pre[1], days: [...pre[2]] }); // ready-made splits follow the current version
-  if (!isObj(out.rests)) out.rests = {}; if (!isObj(out.check)) out.check = null;
+  for (const k of ['rests', 'notes', 'bars']) if (!isObj(out[k])) out[k] = {}; out.breaks = Array.isArray(out.breaks) ? out.breaks.filter(b => Array.isArray(b) && typeof b[0] === 'string') : []; if (!isObj(out.check)) out.check = null;
   for (const d of Object.values(out.days)) if (!Array.isArray(d.e)) d.e = [];
   return out;
 }
@@ -250,12 +250,12 @@ function viewTrain() {
   if (a) return `<header class="top"><div class="bar"><h1>${esc(a.n)}</h1>${a.d ? `<span class="tag">${short(a.d)}</span>` : '<b class="num" id="el" style="font-size:26px"></b>'}</div><p>${a.x.reduce((t, x) => t + x.s.filter(s => s.ok).length, 0)} of ${a.x.reduce((t, x) => t + x.s.length, 0)} sets done · <b id="live">${tot(volume({ x: a.x.map(x => ({ s: x.s.filter(s => s.ok) })) }))}</b> ${totalUnit()} lifted</p>${trainTabs()}</header>
   <div class="wrap cols">${a.x.map((x, i) => {
     const pr = last(x.n), c = countOf(x.n), bare = noLoad(x.n), warm = isWarm(x);
-    return `<section class="card"><div class="bar">${formSvg(x.n)}<h3 style="flex:1">${esc(x.n)}</h3>${warm ? '<span class="tag">Warm-up</span>' : ''}</div><div class="bar" style="justify-content:start;gap:18px;margin:-8px 0">${FORMS[x.n] ? `<button class="link" data-a="form" data-v="${esc(x.n)}">Form</button>` : ''}<button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button>${a.d || warm || c === 'm' ? '' : `<button class="link" data-a="restset" data-v="${i}">Rest ${restOf(x.n) ? clock(restOf(x.n)) : 'off'}</button>`}<button class="link" data-a="exmenu" data-v="${i}">Options</button></div>
+    return `<section class="card"><div class="bar">${formSvg(x.n)}<div class="exname"><h3>${esc(x.n)}</h3>${noteLine(x)}</div>${warm ? '<span class="tag">Warm-up</span>' : ''}</div><div class="bar" style="justify-content:start;gap:18px;margin:-8px 0">${FORMS[x.n] ? `<button class="link" data-a="form" data-v="${esc(x.n)}">Form</button>` : ''}<button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button>${a.d || warm || c === 'm' ? '' : `<button class="link" data-a="restset" data-v="${i}">Rest ${restOf(x.n) ? clock(restOf(x.n)) : 'off'}</button>`}<button class="link" data-a="exmenu" data-v="${i}">Options</button></div>
     ${tipRow(x, i)}<div class="set head ${bare ? 'bare' : ''}"><span>Set</span>${bare ? '' : `<span>${c === 'm' ? 'Level' : S.set.unit}</span>`}<span>${COUNT[c][0]}</span><span>Done</span></div>
     ${x.s.map((s, j) => { const p = pr[j]; return `<div class="set ${s.ok ? 'ok' : ''} ${bare ? 'bare' : ''}"><button data-a="settype" data-v="${i}.${j}" aria-label="Set ${j + 1} type: ${{ W: 'warm-up', D: 'drop set' }[s.t] || 'normal'}. Tap to change">${s.t || j + 1}</button>
     ${bare ? '' : c === 'm' ? `<input inputmode="decimal" data-s="${i}.${j}.l" aria-label="Level, set ${j + 1}" value="${s.l ?? ''}" placeholder="${p?.l || '–'}">` : `<input inputmode="decimal" data-s="${i}.${j}.w" aria-label="Weight, set ${j + 1}" value="${s.w == null ? '' : out(s.w)}" placeholder="${p ? out(p.w) : 0}">`}<input inputmode="numeric" data-s="${i}.${j}.r" aria-label="${COUNT[c][0]}, set ${j + 1}" value="${s.r ?? ''}" placeholder="${p?.r || x.r || 0}">
     <button class="ic tick" data-a="tick" data-v="${i}.${j}" aria-pressed="${!!s.ok}" aria-label="Set ${j + 1} done">${I.tick}</button></div>`; }).join('')}
-    ${pr.length ? `<p class="dim">Last time: ${pr.map(s => setText(x.n, s)).join(', ')}</p>` : ''}
+    ${plateRow(x, i)}${pr.length ? `<p class="dim">Last time: ${pr.map(s => setText(x.n, s)).join(', ')}</p>` : ''}
     <div class="btns"><button class="sec" data-a="addset" data-v="${i}">Add set</button>${x.s.length > 1 ? `<button class="sec" data-a="rmset" data-v="${i}">Remove last</button>` : ''}</div></section>`;
   }).join('')}
   <div class="card span"><h3>Add to this workout</h3><div class="g2"><button class="sec" data-a="addex">Add exercise</button><button class="sec" data-a="addex" data-v="warm">Add warm-up</button></div>${changedPlan(a) ? `<label class="check"><input type="checkbox" id="keep" ${a.keep === false ? '' : 'checked'}><span>Keep these exercises for my next ${esc(planW(a.src).n)} days</span></label>` : ''}${a.d ? `<label>Minutes (optional)<input id="pmin" inputmode="numeric" placeholder="45" value="${a.mins || ''}"></label>` : ''}<button class="pri" data-a="finish">${a.d ? `Save to ${short(a.d)}` : 'Finish workout'}</button><button class="link" data-a="discard">Discard workout</button>
@@ -288,6 +288,73 @@ function tipRow(x, i) {
   if (x.s.some(s => s.ok && !s.t)) return ''; const t = nextWeight(x); if (!t) return '';
   const open = x.s.filter(s => !s.ok && !s.t), set = open.length && open.every(s => s.w != null && Math.abs(out(s.w) - t.w) < .06);
   return `<div class="tip"><span><b>${t.up ? `${t.t} ${t.w} ${S.set.unit}${t.t === 'Try' ? ' today' : ''}` : t.t}</b><small>${t.d}</small></span>${t.up && open.length ? set ? '<span class="tag">Filled in</span>' : `<button class="sec" data-a="usew" data-v="${i}">Use it</button>` : ''}</div>`;
+}
+/* ---------- plates on each side of the bar ---------- */
+const BARS = [['std', 'Standard bar', 20, 45], ['mid', 'Lighter bar', 15, 35], ['short', 'Short bar', 10, 25], ['ez', 'EZ curl bar', 7.5, 15], ['trap', 'Trap bar', 25, 55], ['none', "Don't count the bar", 0, 0]];
+const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
+const barred = n => /^trap bar/i.test(n) || FORMS[n]?.gear === 'bar' && !/t-bar|landmine|machine hip/i.test(n); // loaded evenly on both sides
+const barOf = n => BARS.find(b => b[0] === (S.bars[n] || (/^smith/i.test(n) ? 'none' : /^ez/i.test(n) ? 'ez' : /^trap/i.test(n) ? 'trap' : 'std')));
+const barKg = b => b[S.set.unit === 'lb' ? 3 : 2], myPlates = () => PLATES[S.set.unit].filter(p => !(S.set.noplate || []).includes(S.set.unit + p));
+function plates(total, bar) { // fewest plates a side that reach the weight, or the closest weight under it. Counted in quarters.
+  const want = Math.max(0, Math.floor(((total - bar) / 2 + .03) * 4)), have = myPlates(), n = [0], from = [];
+  for (let i = 1; i <= Math.min(want, 2400); i++) { n[i] = Infinity; for (const p of have) if (i >= p * 4 && n[i - p * 4] + 1 < n[i]) { n[i] = n[i - p * 4] + 1; from[i] = p; } }
+  let i = Math.min(want, 2400), l = []; while (i && n[i] === Infinity) i--; const got = bar + i / 2; while (i) { l.push(from[i]); i -= from[i] * 4; }
+  return { l: l.sort((a, b) => b - a), got };
+}
+function barArt(l, big) { // the end of the bar with its plates
+  const top = PLATES[S.set.unit][0], h = p => 26 + 64 * Math.sqrt(p / top), w = p => big ? p >= 10 ? 24 : 21 : p >= 10 ? 12 : 8; let x = big ? 46 : 26;
+  const s = l.map(p => { const a = x, W = w(p); x += W + 2; return `<rect x="${a}" y="${(50 - h(p) / 2).toFixed(1)}" width="${W}" height="${h(p).toFixed(1)}" rx="3" fill="${p === top ? '#f4f4f5' : p >= 15 ? '#c4c4ca' : p >= 10 ? '#94949c' : '#6a6a72'}"/>${big ? `<text x="${a + W / 2}" y="54" text-anchor="middle" font-size="${String(p).length > 3 ? 9 : 11}" font-weight="600" fill="${p >= 10 ? '#0a0a0b' : '#fff'}">${p}</text>` : ''}`; }).join('');
+  const end = Math.max(x + 12, big ? 200 : 80); return `<svg class="barart" viewBox="0 0 ${end} 100" aria-hidden="true"><rect y="47" width="${big ? 36 : 18}" height="6" fill="#8b8b93"/><rect x="${big ? 36 : 18}" y="38" width="6" height="24" rx="2" fill="#8b8b93"/><rect x="${big ? 42 : 24}" y="45" width="${end - (big ? 46 : 28)}" height="10" rx="2" fill="#4a4a51"/>${s}</svg>`;
+}
+const count = l => [...new Set(l)].map(p => { const n = l.filter(x => x === p).length; return n > 1 ? `${n} × ${p}` : p; }).join(' + ');
+function nextLoad(x) { const p = last(x.n), j = x.s.findIndex(s => !s.ok), s = x.s[j < 0 ? x.s.length - 1 : j], kg = s?.w ?? p[j < 0 ? x.s.length - 1 : j]?.w; return kg > 0 ? out(kg) : 0; } // the next set still to do
+function plateLine(x) {
+  const w = nextLoad(x), b = barKg(barOf(x.n)), u = S.set.unit; if (!w) return `${barArt([])}<span><b>Plates</b><small>Type a weight to see what to load</small></span>`;
+  const { l, got } = plates(w, b); return `${barArt(l)}<span><b>${l.length ? `${count(l)} ${u} each side` : w < b ? `Lighter than the ${b} ${u} bar` : 'Just the bar'}</b><small>For ${w} ${u}${l.length && got < w - .3 ? `, closest is ${r1(got)}` : ''}</small></span>`;
+}
+const plateRow = (x, i) => S.active.d || !barred(x.n) ? '' : `<button class="plates" data-a="plates" data-v="${i}" id="pl${i}" aria-label="Plates for ${esc(x.n)}">${plateLine(x)}</button>`;
+function plateSheet(i) {
+  const n = S.active.x[i].n, u = S.set.unit, k = u === 'lb' ? 3 : 2, w0 = nextLoad(S.active.x[i]);
+  openSheet('Plates', `<div class="g2 plw">${field('plw', `Weight, ${u}`, w0 || '')}<label>Bar<select id="plb">${BARS.map(b => `<option value="${b[0]}" ${b === barOf(n) ? 'selected' : ''}>${b[1]}${b[k] ? `, ${b[k]} ${u}` : ''}</option>`).join('')}</select></label></div>
+  <div id="plo" aria-live="polite"></div>${/^smith/i.test(n) ? '<p class="dim">Smith machine bars all weigh different amounts, so the bar is left out unless you pick one.</p>' : ''}
+  <h3>Plates at your gym</h3><div class="seg rests">${PLATES[u].map(p => `<button type="button" data-a="hasplate" data-v="${p}" aria-pressed="${myPlates().includes(p)}">${p}</button>`).join('')}</div><p class="dim">Tap to switch off any your gym doesn't have. Your bar is remembered for ${esc(n)}.</p>`);
+  const show = () => {
+    const w = num(F('plw')), b = barKg(barOf(n)), { l, got } = plates(w, b);
+    $('#plo').innerHTML = !w ? '<p class="dim">Type the total weight.</p>' : `${barArt(l, 1)}<p><b>${l.length ? `${count(l)} ${u} on each side` : w < b ? `That's lighter than the bar on its own (${b} ${u})` : 'Just the bar'}</b></p>${got < w - .3 ? `<p class="dim">Closest you can load is ${r1(got)} ${u}.</p>` : ''}`;
+  };
+  sheet.plates = show; $('#plw').oninput = show; $('#plb').onchange = e => { S.bars[n] = e.target.value; save(); show(); render(); }; sheet.onsub = closeSheet; show();
+}
+/* ---------- notes that stay with an exercise ---------- */
+const noteLine = x => `<button class="note ${S.notes[x.n] ? 'has' : ''}" data-a="note" data-v="${esc(x.n)}">${S.notes[x.n] ? esc(S.notes[x.n]) : 'Add a note'}</button>`;
+function noteSheet(n) {
+  openSheet('Note', `<label>${esc(n)}<textarea id="nt" rows="3" maxlength="200" placeholder="Seat on 4, narrow grip">${esc(S.notes[n] || '')}</textarea></label><button class="pri">Save note</button>${S.notes[n] ? `<button type="button" class="link" data-a="notedel" data-v="${esc(n)}">Delete note</button>` : ''}<p class="dim">Shows every time you do this exercise. Only you can see it.</p>`);
+  sheet.onsub = () => { const t = F('nt').trim(); if (t) S.notes[n] = t; else delete S.notes[n]; closeSheet(); changed(); };
+}
+/* ---------- training calendar and weekly streak ---------- */
+const monday = k => shift(k, -((toDate(k).getDay() + 6) % 7)), onBreak = m => S.breaks.some(([a, b]) => m >= a && (!b || m <= b));
+let calm = 0; // months back from this one
+function streak() { // weeks in a row with at least one workout, run or swim. Paused weeks are skipped, and this week can't break it yet.
+  const t = new Set([...S.workouts, ...S.cardio].map(w => monday(w.d))), now = monday(key()), first = [...t].sort()[0]; let n = 0, best = 0;
+  if (first) for (let m = first; m <= now; m = shift(m, 7)) { if (t.has(m)) best = Math.max(best, ++n); else if (m !== now && !onBreak(m)) n = 0; }
+  return { n, best, now: t.has(now), missed: !!first && first < shift(now, -7) && !t.has(shift(now, -7)) && !onBreak(shift(now, -7)) };
+}
+const paused = () => S.breaks.some(b => !b[1]);
+function calCard() {
+  const now = new Date(), a = new Date(now.getFullYear(), now.getMonth() - calm, 1), n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate(), pad = (a.getDay() + 6) % 7, s = streak(), today = key();
+  const lift = new Set(S.workouts.map(w => w.d)), move = new Set(S.cardio.map(c => c.d)), ds = [...Array(n)].map((_, i) => shift(key(a), i)), wk = k => `week${k === 1 ? '' : 's'}`;
+  return `<section class="card span"><h2>Training calendar</h2><div class="nums strk"><div><b class="num">${s.n}</b><span>${wk(s.n)} in a row</span></div><div><b class="num">${s.best}</b><span>Best</span></div><div><b class="num">${ds.filter(d => lift.has(d) || move.has(d)).length}</b><span>Days this month</span></div></div>
+  <div class="bar"><button class="ic" data-a="calm" data-v="1" aria-label="Month before">${I.left}</button><h3>${a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3><button class="ic" data-a="calm" data-v="-1" ${calm ? '' : 'disabled'} aria-label="Month after">${I.right}</button></div>
+  <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="dim">${d}</span>`).join('')}${'<span></span>'.repeat(pad)}${ds.map((d, i) => { const l = lift.has(d), m = move.has(d), c = `${l ? 'lift' : m ? 'move' : ''} ${l && m ? 'both' : ''} ${d === today ? 'now' : ''} ${d > today ? 'soon' : ''}`; return l || m ? `<button class="${c}" data-a="calday" data-v="${d}" aria-label="${fmt(d)}: ${l ? 'workout' : ''}${l && m ? ' and ' : ''}${m ? 'run or swim' : ''}">${i + 1}</button>` : `<span class="${c}">${i + 1}</span>`; }).join('')}</div>
+  <p class="dim key"><i class="lift"></i>Workout<i class="move"></i>Run or swim</p>
+  ${paused() ? `<p class="dim">Your streak is paused, so missed weeks don't count against you.</p><button class="sec" data-a="unpause">Resume my streak</button>` : `<p class="dim">${!s.n ? 'Train once this week to start a streak.' : s.now ? "This week is done. One workout, run or swim a week keeps it going." : 'Train once before Sunday night to keep it going.'}</p>${s.best ? `<button class="link" style="justify-self:start" data-a="pause">Sick or away? Pause it</button>` : ''}`}</section>`;
+}
+function pauseSheet() {
+  const s = streak(), m = monday(key());
+  openSheet('Pause your streak', `<p>Missed weeks won't break it. Weeks you do train still count.</p><button type="button" class="pri" data-a="pausego" data-v="${m}">Pause from this week</button>${s.missed ? `<button type="button" class="sec" data-a="pausego" data-v="${shift(m, -7)}">Include last week too</button>` : ''}<p class="dim">Tap Resume when you're back.</p>`);
+}
+function calDay(d) {
+  const w = S.workouts.filter(w => w.d === d), c = S.cardio.filter(c => c.d === d);
+  openSheet(fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }), `<div class="list">${w.map(logRow).join('')}${c.map(moveRow).join('')}</div>`);
 }
 /* ---------- keep the screen on during a workout ---------- */
 let lock = null, locking = false;
@@ -432,7 +499,7 @@ function viewStats() {
   wk.forEach(w => w.x.forEach(x => ['Cardio', 'Warm-up'].includes(muscle(x.n)) || isWarm(x) || (mus[muscle(x.n)] = (mus[muscle(x.n)] || 0) + x.s.filter(s => s.t !== 'W').length)));
   const kg = Object.keys(S.days).filter(d => S.days[d].kg).sort().slice(-180).map(d => [d, out(S.days[d].kg)]);
   return head('Progress', `<p>${wk.length} workout${wk.length === 1 ? '' : 's'} and ${logged.length} day${logged.length === 1 ? '' : 's'} of food logged in the last 7 days</p>${tabs('part', part, [['lift', 'Weightlifting'], ['fit', 'Fitness'], ['body', 'Food and body']])}`) + `<div class="wrap cols">${{
-    lift: () => `${lifted()}${exerciseGraphs()}<section class="card span"><h2>Sets per muscle, last 7 days</h2>${Object.keys(mus).length ? Object.entries(mus).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="mus"><span>${esc(m)}</span><div><i style="width:${n / Math.max(...Object.values(mus)) * 100}%"></i></div><b>${n}</b></div>`).join('') : '<p class="dim">No sets this week yet.</p>'}</section>`,
+    lift: () => `${calCard()}${lifted()}${exerciseGraphs()}<section class="card span"><h2>Sets per muscle, last 7 days</h2>${Object.keys(mus).length ? Object.entries(mus).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="mus"><span>${esc(m)}</span><div><i style="width:${n / Math.max(...Object.values(mus)) * 100}%"></i></div><b>${n}</b></div>`).join('') : '<p class="dim">No sets this week yet.</p>'}</section>`,
     fit: cardioStats,
     body: () => `${checkCard(true)}<section class="card"><h2>Calories, last 7 days</h2><p class="dim">${logged.length ? `Average ${r0(logged.reduce((a, b) => a + b, 0) / logged.length)} on days you logged, target ${r0(S.set.kcal)}` : 'Nothing logged yet.'}</p>
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section><section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>`
@@ -835,14 +902,11 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30', list: [
-  ['Next weight suggestions', 'Each exercise tells you what to lift today, based on your last sessions. Tap Use it to fill in the weight.', 'Train, then start a workout'],
-  ['Rest time for each exercise', "Heavy lifts can rest longer than small ones, and it's remembered for next time.", 'In a workout, tap Rest under the exercise name'],
-  ['Screen stays on', "Your phone won't go dark in the middle of a workout. You can switch this off.", 'Settings'],
-  ['Weekly calorie check-in', 'Compares what you ate with how your weight moved, then suggests keeping or changing your target. It needs 2 to 3 weeks of logs.', 'Food, and Progress > Food and body'],
-  ['New ready-made workouts', 'Rewritten from how Olympia winners train. Push, Pull, Legs now has two versions of each day.', 'Train, then View workout'],
-  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top', 1],
-  ['Realistic workout times', 'Now counts warming up, changing weights and moving between machines.', 'On each workout']
+const NEWS = { id: '2026-12-30b', list: [
+  ['Plate calculator', 'Barbell exercises show which plates go on each side for your next set. Tap it for a bigger picture, a different bar, or to pick the plates your gym has.', 'In a workout, under the sets of a barbell exercise', 1],
+  ['Exercise notes', "Write something like \"seat on 4\" once and it's there every time you do that exercise. Only you can see it.", 'In a workout, under the exercise name', 1],
+  ['Training calendar and weekly streak', "See the days you trained and how many weeks in a row you've kept going. You can pause it when you're sick or away.", 'Progress > Weightlifting', 1],
+  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top', 1]
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -901,6 +965,10 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
+  plates: v => plateSheet(+v), hasplate: (v, b) => { const id = S.set.unit + v, off = S.set.noplate || [], has = off.includes(id); if (!has && myPlates().length === 1) return toast('Keep at least one plate on'); S.set.noplate = has ? off.filter(x => x !== id) : [...off, id]; b.setAttribute('aria-pressed', has); save(); sheet.plates(); render(); },
+  note: noteSheet, notedel: v => { const was = S.notes[v]; delete S.notes[v]; closeSheet(); changed(); toast('Note deleted', () => { S.notes[v] = was; }); },
+  calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
+  unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
   checkin: v => {
     const o = S.set, was = { kcal: o.kcal, c: o.c, f: o.f }, had = S.check, k = +v; S.check = { d: key() };
@@ -929,7 +997,7 @@ document.addEventListener('input', e => {
   if (t.id === 'pmin' && S.active) { S.active.mins = Math.min(600, Math.round(num(t.value))); save(); }
   if (t.id === 'pq') { prq = t.value; paintPrs(); }
   if (t.id === 'q') $('#res').innerHTML = foodRows(t.value);
-  if (t.dataset.s && S.active) { const [i, j, k] = t.dataset.s.split('.'); S.active.x[i].s[j][k] = t.value.trim() === '' ? null : k === 'w' ? into(t.value) : k === 'l' ? num(t.value) : Math.round(num(t.value)); save(); $('#live').textContent = tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => s.ok) })) })); }
+  if (t.dataset.s && S.active) { const [i, j, k] = t.dataset.s.split('.'); if (k === 'w') setTimeout(() => { if (S.active && $('#pl' + i)) $('#pl' + i).innerHTML = plateLine(S.active.x[i]); }); S.active.x[i].s[j][k] = t.value.trim() === '' ? null : k === 'w' ? into(t.value) : k === 'l' ? num(t.value) : Math.round(num(t.value)); save(); $('#live').textContent = tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => s.ok) })) })); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
 document.addEventListener('change', e => { if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
