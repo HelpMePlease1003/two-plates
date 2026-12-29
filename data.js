@@ -190,15 +190,6 @@ White wine|82|0.1|2.6|0|glass|147`.split('\n').map((l, i) => {
   const [n, k, p, c, f, s, g] = l.split('|');
   return { id: 'b' + i, n, k: +k, p: +p, c: +c, f: +f, s, g: +g };
 });
-const EXERCISES = {
-  Chest: ['Barbell bench press', 'Incline barbell press', 'Dumbbell bench press', 'Incline dumbbell press', 'Machine chest press', 'Cable fly', 'Pec deck', 'Push-up', 'Dip'],
-  Back: ['Deadlift', 'Barbell row', 'Dumbbell row', 'Chest-supported row', 'Seated cable row', 'Lat pulldown', 'Pull-up', 'Chin-up', 'Straight-arm pulldown'],
-  Shoulders: ['Overhead press', 'Seated dumbbell press', 'Machine shoulder press', 'Lateral raise', 'Cable lateral raise', 'Rear delt fly', 'Face pull', 'Shrug'],
-  Legs: ['Back squat', 'Front squat', 'Hack squat', 'Leg press', 'Bulgarian split squat', 'Walking lunge', 'Leg extension', 'Romanian deadlift', 'Lying leg curl', 'Seated leg curl', 'Standing calf raise', 'Seated calf raise', 'Goblet squat'],
-  Glutes: ['Hip thrust', 'Glute bridge', 'Cable kickback', 'Hip abduction'],
-  Arms: ['Barbell curl', 'Dumbbell curl', 'Hammer curl', 'Incline curl', 'Preacher curl', 'Triceps pushdown', 'Overhead triceps extension', 'Skull crusher', 'Close-grip bench press'],
-  Core: ['Plank', 'Hanging leg raise', 'Cable crunch', 'Ab wheel rollout']
-};
 const PROGRAMS = [
   ['Full body A', [['Back squat', 3, 6], ['Dumbbell bench press', 3, 10], ['Lat pulldown', 3, 10], ['Romanian deadlift', 2, 10], ['Lateral raise', 2, 15]]],
   ['Full body B', [['Leg press', 3, 10], ['Overhead press', 3, 8], ['Seated cable row', 3, 10], ['Lying leg curl', 2, 12], ['Dumbbell curl', 2, 12], ['Triceps pushdown', 2, 12]]],

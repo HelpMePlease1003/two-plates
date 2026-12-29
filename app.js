@@ -112,7 +112,7 @@ function viewTrain() {
   if (a) return `<header class="top"><div class="bar"><h1>${esc(a.n)}</h1><b class="num" id="el" style="font-size:26px"></b></div><p>${a.x.reduce((t, x) => t + x.s.filter(s => s.ok).length, 0)} of ${a.x.reduce((t, x) => t + x.s.length, 0)} sets done · <b id="live">${tot(volume({ x: a.x.map(x => ({ s: x.s.filter(s => s.ok) })) }))}</b> ${totalUnit()} lifted</p>${trainTabs()}</header>
   <div class="wrap cols">${a.x.map((x, i) => {
     const pr = last(x.n);
-    return `<section class="card"><div class="bar"><h3>${esc(x.n)}</h3><span><button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button> <button class="link" data-a="exmenu" data-v="${i}">Options</button></span></div>
+    return `<section class="card"><div class="bar"><h3>${esc(x.n)}</h3><span>${FORMS[x.n] ? `<button class="link" data-a="form" data-v="${esc(x.n)}">Form</button> ` : ''}<button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button> <button class="link" data-a="exmenu" data-v="${i}">Options</button></span></div>
     <div class="set head"><span>Set</span><span>${S.set.unit}</span><span>Reps</span><span>Done</span></div>
     ${x.s.map((s, j) => { const p = pr[j]; return `<div class="set ${s.ok ? 'ok' : ''}"><button data-a="settype" data-v="${i}.${j}" aria-label="Set ${j + 1} type: ${{ W: 'warm-up', D: 'drop set' }[s.t] || 'normal'}. Tap to change">${s.t || j + 1}</button>
     <input inputmode="decimal" data-s="${i}.${j}.w" aria-label="Weight, set ${j + 1}" value="${s.w == null ? '' : out(s.w)}" placeholder="${p ? out(p.w) : 0}"><input inputmode="numeric" data-s="${i}.${j}.r" aria-label="Reps, set ${j + 1}" value="${s.r ?? ''}" placeholder="${p?.r || x.r || 0}">
@@ -123,7 +123,7 @@ function viewTrain() {
   <div class="card span"><h3>Add an exercise</h3><p class="dim">Pick one, then set your sets, reps and weight.</p><button class="sec" data-a="addex">Add exercise</button><button class="pri" data-a="finish">Finish workout</button><button class="link" data-a="discard">Discard workout</button>
   <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up) or D (drop set).</p></div></div>`;
   const card = r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span>${r.built ? '' : `<button class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button>`}<button class="pri" data-a="start" data-v="${esc(r.id)}" aria-label="Start ${esc(r.n)}">Start</button></div>`;
-  return head('Train', trainTabs()) + `<div class="wrap cols">${S.move ? `<button class="sec span" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}<button class="pri span" data-a="empty">Start an empty workout</button>
+  return head('Train', trainTabs()) + `<div class="wrap cols">${S.move ? `<button class="sec span" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}<button class="pri span" data-a="empty">Start an empty workout</button><button class="sec span" data-a="library">Exercise library and form</button>
   <section class="card"><div class="bar"><h2>My routines</h2><button class="link" data-a="routine" data-v="">New</button></div>${S.routines.length ? `<div class="list">${S.routines.map(card).join('')}</div>` : '<p class="dim">Build a routine with your own exercises and it will show up here.</p>'}</section>
   <section class="card"><h2>Ready-made</h2><div class="list">${PROGRAMS.map(card).join('')}</div></section>
   <section class="card span"><h2>History</h2>${S.workouts.length ? `<div class="list">${S.workouts.slice(0, 60).map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'}</section></div>`;
@@ -446,18 +446,29 @@ function tick() {
 setInterval(tick, 500);
 function begin(n, x) { area = 'lift'; S.active = { id: uid(), n, at: Date.now(), x: x.map(([n, s, r]) => ({ n, r, s: [...Array(s)].map(() => ({ w: null, r: null })) })) }; view = 'train'; save(); render(); scrollTo(0, 0); }
 let onPick;
-function exSheet(cb) {
-  onPick = cb; openSheet('Choose an exercise', '<input id="xq" type="search" placeholder="Search or name a new one" aria-label="Search exercises" autocomplete="off"><div id="xr"></div>');
-  const show = () => {
-    const q = F('xq').trim(), l = q.toLowerCase(), all = [...Object.entries(EXERCISES).flatMap(([m, a]) => a.map(n => [n, m])), ...S.exercises.map(x => [x.n, x.m])];
-    const hit = all.filter(([n, m]) => `${n} ${m}`.toLowerCase().includes(l));
-    $('#xr').innerHTML = `<div class="list">${hit.map(([n, m]) => `<button type="button" class="row" data-a="pickex" data-v="${esc(n)}"><span><b>${esc(n)}</b></span><small>${esc(m)}</small></button>`).join('')}</div>` + (q && !all.some(([n]) => n.toLowerCase() === l) ? `<label>Muscle group for “${esc(q)}”<select id="xm">${[...Object.keys(EXERCISES), 'Other'].map(m => `<option>${m}</option>`).join('')}</select></label><br><button type="button" class="pri wide" data-a="newex">Create it</button>` : '');
-  }; show(); $('#xq').oninput = show; sheet.onsub = () => {};
+let exMuscle = '';
+function exSearch(q) { // start of a word first, so "lat" finds lateral raises and lat pulldowns
+  const all = [...Object.values(FORMS), ...S.exercises.map(x => ({ n: x.n, m: x.m, words: '' }))].filter(x => !exMuscle || x.m === exMuscle);
+  const flat = t => ` ${t.toLowerCase().replace(/[-']/g, ' ')} `, w = flat(q).trim().split(/\s+/).filter(Boolean); if (!w.length) return all;
+  return all.map(x => {
+    const n = flat(x.n), o = flat(`${x.words || ''} ${x.m} ${x.n.replace(/[- ]/g, '')}`); let sc = n.length / 100;
+    for (const v of w) { const a = n.startsWith(' ' + v) ? 0 : n.includes(' ' + v) ? 1 : o.includes(' ' + v) ? 3 : v.length > 2 && n.includes(v) ? 5 : null; if (a == null) return null; sc += a; }
+    return [sc, x];
+  }).filter(Boolean).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
+function exSheet(cb, title = 'Choose an exercise') {
+  onPick = cb; exMuscle = ''; openSheet(title, '<input id="xq" type="search" placeholder="Search, like lat or curl" aria-label="Search exercises" autocomplete="off"><div class="chips scroll" id="xc"></div><div id="xr"></div>');
+  const show = () => {
+    const q = F('xq').trim(), hit = exSearch(q), known = FORMS[q] || [...Object.keys(FORMS), ...S.exercises.map(x => x.n)].some(n => n.toLowerCase() === q.toLowerCase());
+    $('#xc').innerHTML = ['', ...Object.keys(EXERCISES)].map(m => `<button type="button" data-a="muscle" data-v="${m}" aria-pressed="${m === exMuscle}">${m || 'All'}</button>`).join('');
+    $('#xr').innerHTML = `<div class="list">${hit.map(({ n, m }) => `<button type="button" class="row" data-a="pickex" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${esc(m)}</small></span></button>`).join('')}</div>` + (q && !known ? `<label>Not listed? Muscle group for “${esc(q)}”<select id="xm">${[...Object.keys(EXERCISES), 'Other'].map(m => `<option>${m}</option>`).join('')}</select></label><br><button type="button" class="pri wide" data-a="newex">Create it</button>` : '');
+  }; sheet.exShow = show; show(); $('#xq').oninput = show; sheet.onsub = () => {};
+}
+const formSheet = n => openSheet(n, FORMS[n] ? `${formCard(n)}<p class="dim">Works: ${esc(FORMS[n].m.toLowerCase())}. A general guide, not coaching. Start light, and stop if something hurts.</p><button type="button" class="sec" data-a="graph" data-v="${esc(n)}">My progress on this</button>` : '<p>There is no picture for exercises you created yourself.</p>');
 let draft;
 function planEx(n) {
   const p = last(n).filter(s => s.t !== 'W'), top = p[0];
-  openSheet(n, `<div class="g3">${field('es', 'Sets', p.length || 3, 'inputmode="numeric"')}${field('er', 'Reps', top?.r || 10, 'inputmode="numeric"')}${field('ew', `Weight, ${S.set.unit}`, top?.w ? out(top.w) : '', 'inputmode="decimal" placeholder="0"')}</div>
+  openSheet(n, `${formCard(n)}<div class="g3">${field('es', 'Sets', p.length || 3, 'inputmode="numeric"')}${field('er', 'Reps', top?.r || 10, 'inputmode="numeric"')}${field('ew', `Weight, ${S.set.unit}`, top?.w ? out(top.w) : '', 'inputmode="decimal" placeholder="0"')}</div>
   ${p.length ? `<p class="dim">Last time: ${p.map(s => `${out(s.w)} × ${s.r}`).join(', ')}</p>` : ''}<button class="pri">Add to workout</button><p class="dim">You can still change any set as you go.</p>`);
   sheet.onsub = () => {
     const c = Math.round(num(F('es'))), r = Math.round(num(F('er'))), w = F('ew').trim() ? into(F('ew')) : null;
@@ -558,7 +569,7 @@ const A = {
   unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
   range: v => { range = v; render(); },
   rest: v => { restEnd = +v ? restEnd + v * 1000 : 0; tick(); },
-  addex: () => exSheet(planEx), graph: v => graph(v), metric: v => graph(sheet.graph, v),
+  addex: () => exSheet(planEx), library: () => exSheet(formSheet, 'Exercise library'), form: v => formSheet(v), muscle: v => { exMuscle = v; sheet.exShow(); }, graph: v => graph(v), metric: v => graph(sheet.graph, v),
   exmenu: v => { const i = +v, l = S.active.x; openSheet(l[i].n, `<button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button><button type="button" class="link" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
   moveex: v => { const [i, d] = at(v), l = S.active.x; [l[i], l[i + d]] = [l[i + d], l[i]]; closeSheet(); changed(); },
   swapex: v => exSheet(n => { const x = S.active.x[+v]; x.n = n; x.s = x.s.map(() => ({ w: null, r: null })); closeSheet(); changed(); }),
