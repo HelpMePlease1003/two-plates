@@ -23,7 +23,10 @@ const I = {
 };
 
 /* ---------- saved data (this device only) ---------- */
-const KEY = 'twoplates.v1';
+// The copy in test/ runs the same code on its own copy of the data. Live starts by clearing that copy.
+const TEST = location.pathname.includes('/test/'), KEY = TEST ? 'twoplates.test' : 'twoplates.v1';
+if (!TEST) try { localStorage.removeItem('twoplates.test'); } catch {}
+else if (!localStorage.getItem(KEY)) { location.replace('../'); throw 'Test opens from Settings in the live app'; }
 const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
@@ -703,6 +706,7 @@ function settings() {
   const s = S.set;
   openSheet('Settings', `<h3>Daily targets</h3><div class="g4">${field('sk', 'kcal', s.kcal)}${field('sp', 'Protein', s.p)}${field('sc', 'Carbs', s.c)}${field('sf', 'Fat', s.f)}</div><button type="button" class="sec" data-a="calc">Work out my targets</button>
   <div class="g2"><label>Weight unit<select id="su"><option value="lb">Pounds</option><option value="kg" ${s.unit === 'kg' ? 'selected' : ''}>Kilograms</option></select></label>${field('sr', 'Rest timer, seconds', s.rest, 'inputmode="numeric"')}</div><button class="pri">Save settings</button>
+  ${TEST || friends?.tester() ? `<h3>Version</h3>${tabs('ver', TEST ? 'test' : 'live', [['live', 'Live'], ['test', 'Test']]).replaceAll('<button', '<button type="button"')}<p class="dim">${TEST ? 'You are trying changes on a copy of your logs. Nothing you log here is kept, and Friends is look-only.' : 'Only you see this. Test shows new changes first, on a copy of your logs.'}</p>` : ''}
   ${friends?.signedIn() ? '<h3>Friends</h3><button type="button" class="sec" data-a="fr" data-v="account">Friends account and sharing</button>' : ''}
   <h3>Backup</h3><p class="dim">Your logs are kept on this phone. If you use Friends, a copy of your finished workouts is online too. Save a backup now and then, and before you change phones or delete the app.</p>
   <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
@@ -766,6 +770,12 @@ const A = {
     const p = last(x.n)[j]; s.w ??= p?.w ?? 0; s.r ??= p?.r ?? (x.r || null); s.l ??= p?.l; if (!s.r) return toast(`Enter the ${COUNT[countOf(x.n)][0].toLowerCase()} first`); s.ok = 1;
     if (S.set.rest && !S.active.d && s.t !== 'W' && countOf(x.n) !== 'm') { restEnd = Date.now() + S.set.rest * 1000; try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
   },
+  ver: async v => {
+    if (v === (TEST ? 'test' : 'live')) return; if (TEST) return location.assign('../');
+    try { if (!(await fetch('test/index.html')).ok) throw 0; } catch { return toast('Test needs a connection to open'); }
+    try { localStorage.setItem('twoplates.test', JSON.stringify(S)); } catch { return toast('Not enough space on this phone for a test copy'); }
+    location.assign('test/');
+  },
   fr: (v, b) => friends.act(v, b), frload: loadFriends,
   area: v => { area = v; render(); scrollTo(0, 0); }, part: v => { part = v; render(); scrollTo(0, 0); },
   sport: v => { sport = v; render(); }, miles: v => { S.set.miles = !!v; changed(); },
@@ -806,4 +816,4 @@ let seen = key();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) closeSheet(); } else if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
 render(); toNow(); loadBig(); if (S.social) loadFriends();
 navigator.storage?.persist?.().catch(() => {});
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!TEST && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

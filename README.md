@@ -12,6 +12,11 @@ A calorie and workout tracker for your phone. No account needed, no build step: 
 In this repository: Settings > Pages > Deploy from a branch > `main`, `/ (root)` > Save.
 Open the link on your phone, then Share > Add to Home Screen.
 
+## Test before release
+`test/` is a full copy of the app that only tester accounts can switch to (Settings > Version). `TESTERS` in `friends.js` lists their account IDs.
+1. Make changes in `test/` only, and push. Nobody on the live app sees them.
+2. Once approved, run `sh release.sh`, then push. It copies `test/` over the live files and renews the offline copy in `sw.js`.
+
 ## Friends
 Optional Google login through Firebase. Only a display name and finished workouts are shared, with friends you accept. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
 

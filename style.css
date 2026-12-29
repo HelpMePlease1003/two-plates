@@ -40,6 +40,8 @@ dialog::backdrop{background:#000b}
 .sh{padding:12px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
 .sh>.bar:first-child{position:sticky;top:0;background:var(--card);z-index:2;padding:4px 0}
 .foot{position:sticky;bottom:0;background:linear-gradient(#15151700,var(--card) 30%);padding:18px 0 4px;margin-bottom:-4px}.foot button{width:100%;min-height:54px}
+/* only shown in the test copy */
+#testbar{display:flex;align-items:center;justify-content:space-between;background:var(--warm);color:#0a0a0b;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;font-size:14px}#testbar a{color:inherit;font-weight:600;padding:10px 0}#testbar:not([hidden])~main .top:not(.foodtop){padding-top:14px}
 /* pills and chips */
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;background:var(--up);border:1px solid #36363c;border-radius:99px;font-size:14px;font-weight:500;padding:6px 16px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}

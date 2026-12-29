@@ -9,6 +9,9 @@ const app = initializeApp({
   apiKey: 'AIzaSyBrQ-9X_lQyilsU5VBuRWSEAsJWgSv8DmQ', authDomain: 'two-plates-9559b.firebaseapp.com', projectId: 'two-plates-9559b',
   storageBucket: 'two-plates-9559b.firebasestorage.app', messagingSenderId: '28088366665', appId: '1:28088366665:web:7097b72688ff1e455b7198'
 });
+// Accounts that get the Live / Test switch in Settings. An account ID is not a secret and gives no access to anything.
+const TESTERS = [];
+export const tester = () => !!st.user && TESTERS.includes(st.user.uid);
 const auth = getAuth(app), db = getFirestore(app);
 const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '', loaded: false, best: null, bestAt: 0 };
 const show = () => { if (view === 'friends') render(); else if (view === 'prs') paintPrs(); };
@@ -62,6 +65,7 @@ export function board() {
 let timer, running = false;
 export function sync() { clearTimeout(timer); timer = setTimeout(push, 1200); }
 async function push() {
+  if (TEST) return; // nothing leaves the test copy
   const c = S.social; if (!st.user || !st.me || !c || c.uid !== st.user.uid) return;
   if (running) return sync();
   const want = c.on ? S.workouts.filter(w => w.at >= c.since).slice(0, 200) : [], ids = new Set(want.map(w => w.id));
@@ -79,6 +83,7 @@ async function push() {
 
 onAuthStateChanged(auth, async u => {
   st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.note = ''; st.loaded = false; st.best = null; bestRun++;
+  if (TEST && u && !tester()) return location.replace('../');
   if (!u) { st.state = 'out'; return show(); }
   try {
     const p = await getDoc(doc(db, 'people', u.uid)); if (st.user !== u) return;
@@ -124,10 +129,12 @@ export async function act(v, btn) {
   if (k === 'in') { // must stay the first thing after the tap, or phones block the window
     try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { toast(problem(e)); } return;
   }
+  if (TEST && !['see', 'who', 'share', 'refresh'].includes(k)) return toast('Friends is look-only in Test');
+  if (k === 'copyid') { try { await navigator.clipboard.writeText(st.user.uid); toast('Account ID copied'); } catch { toast('Press and hold the ID to copy it'); } return; }
   if (k === 'setup') return setup();
   if (k === 'see') { const f = st.feed[+id]; if (!f) return; const w = f.w; return openSheet(`${nameOf(f.u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${x.s.map(s => setText(x.n, s)).join(', ')}</small></span></div>`).join('')}</div>`); }
   if (k === 'who') return openSheet(nameOf(other(l)), `${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts.</p>`);
-  if (k === 'share') { const text = `Add me on Two Plates. My friend code is ${st.me.code}. Get the app: ${new URL('.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
+  if (k === 'share') { const text = `Add me on Two Plates. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
   if (k === 'account') return account();
   if (btn) btn.disabled = true;
   try {
@@ -151,7 +158,8 @@ function account() {
   const c = S.social || {};
   openSheet('Friends account', `<p class="dim">Signed in as ${esc(st.user.email)}. Friends never see this address.</p>${field('anm', 'Name your friends see', st.me.name, 'maxlength="40"')}
   <label>Share my finished workouts<select id="aon"><option value="1">Yes</option><option value="0" ${c.on ? '' : 'selected'}>No, and remove the ones already shared</option></select></label><button class="pri">Save</button>
-  <button type="button" class="sec" data-a="fr" data-v="newcode">Get a new friend code</button><button type="button" class="sec" data-a="fr" data-v="out">Sign out</button><button type="button" class="link" data-a="fr" data-v="erase">Delete friends account</button>`);
+  <button type="button" class="sec" data-a="fr" data-v="newcode">Get a new friend code</button><button type="button" class="sec" data-a="fr" data-v="out">Sign out</button><button type="button" class="link" data-a="fr" data-v="erase">Delete friends account</button>
+  <div class="row"><span><b>Account ID</b><small style="-webkit-user-select:all;user-select:all;overflow-wrap:anywhere">${esc(st.user.uid)}</small></span><button type="button" class="sec" data-a="fr" data-v="copyid">Copy</button></div>`);
   sheet.onsub = async () => {
     const name = F('anm').trim(), on = F('aon') === '1'; if (!name) return toast('Enter a name first');
     try {
