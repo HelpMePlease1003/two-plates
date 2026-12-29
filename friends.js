@@ -10,8 +10,8 @@ const app = initializeApp({
   storageBucket: 'two-plates-9559b.firebasestorage.app', messagingSenderId: '28088366665', appId: '1:28088366665:web:7097b72688ff1e455b7198'
 });
 const auth = getAuth(app), db = getFirestore(app);
-const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '' };
-const show = () => { if (view === 'friends') render(); };
+const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '', loaded: false, best: null, bestAt: 0 };
+const show = () => { if (view === 'friends') render(); else if (view === 'prs') paintPrs(); };
 const mine = () => collection(db, 'users', st.user.uid, 'workouts');
 const other = l => l.users.find(u => u !== st.user.uid);
 const nameOf = u => st.names[u] || 'Someone';
@@ -34,9 +34,28 @@ async function refresh() {
     await Promise.all(st.links.map(async l => { const u = other(l), p = await getDoc(doc(db, 'people', u)).catch(() => null); if (p?.exists()) st.names[u] = String(p.data().name).slice(0, 40); }));
     const ok = st.links.filter(l => l.status === 'accepted').map(other);
     const all = await Promise.all(ok.map(async u => (await getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(15))).catch(() => ({ docs: [] }))).docs.map(d => ({ u, w: tidy(d.id, d.data()) }))));
-    st.feed = all.flat().sort((a, b) => b.w.at - a.w.at).slice(0, 60);
+    st.feed = all.flat().sort((a, b) => b.w.at - a.w.at).slice(0, 60); st.loaded = true; st.bestAt = 0;
   } catch (e) { st.note = problem(e); }
-  show();
+  show(); if (view === 'prs') best();
+}
+/* friends' heaviest lifts, worked out from the workouts they share. Only fetched when the PRs page is open. */
+let bestRun = 0;
+const pals = () => st.links.filter(l => l.status === 'accepted').map(other), haveAll = () => !!st.best && pals().every(u => st.best.has(u));
+export async function best() {
+  if (!st.me || !st.loaded || (haveAll() && Date.now() - st.bestAt < 3e5)) return;
+  const run = ++bestRun, l = await Promise.all(pals().map(u => getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(200))).then(r => [u, records(r.docs.map(d => tidy(d.id, d.data())))], () => [u, null])));
+  if (run !== bestRun || !st.me) return; st.best = new Map(l); st.bestAt = Date.now(); show();
+}
+export function board() {
+  if (st.state === 'out' || (st.state === 'in' && !st.me)) return joinCard('Add your friends to see who lifts the most on bench press, squat and deadlift.');
+  const card = x => `<section class="card"><div class="bar"><h2>Friends ranking</h2><button class="link" data-a="fr" data-v="refresh">Refresh</button></div>${x}</section>`;
+  if (st.note) return card(`<p>${esc(st.note)}</p>`);
+  if (st.loaded && !pals().length) return joinCard('Once a friend accepts your request, you both show up here.');
+  if (!st.loaded || !haveAll()) return card('<p class="dim">Loading…</p>');
+  const [t, n] = BIG3[rank], all = [{ me: 1, name: 'You', b: records().get(n) }, ...pals().map(u => { const r = st.best.get(u); return { name: nameOf(u), b: r?.get(n), lost: !r }; })].map(p => p.b?.w ? p : { ...p, b: null });
+  const beats = (a, b) => a.w > b.w || (a.w === b.w && a.r > b.r), up = all.filter(p => p.b).sort((a, b) => b.b.w - a.b.w || b.b.r - a.b.r), not = all.filter(p => !p.b);
+  return card(`${tabs('rank', rank, BIG3.map(([t], i) => [i, t]))}<div class="list rank">${up.map(p => { const at = 1 + up.filter(o => beats(o.b, p.b)).length; return `<div class="row ${p.me ? 'me' : ''}"><b class="num at ${at === 1 ? 'first' : ''}">${at}</b><span><b>${esc(p.name)}</b><small>${prSub(n, p.b)}</small></span><b class="num pr">${prBig(n, p.b)}</b></div>`; }).join('')}
+  ${not.map(p => `<div class="row"><b class="num at">–</b><span><b>${esc(p.name)}</b><small>${p.lost ? 'Could not load their workouts' : p.me ? `You haven't logged ${t.toLowerCase()} yet` : `No ${t.toLowerCase()} shared yet`}</small></span></div>`).join('')}</div>`);
 }
 
 /* keep the shared copy matching this phone */
@@ -59,7 +78,7 @@ async function push() {
 }
 
 onAuthStateChanged(auth, async u => {
-  st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.note = '';
+  st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.note = ''; st.loaded = false; st.best = null; bestRun++;
   if (!u) { st.state = 'out'; return show(); }
   try {
     const p = await getDoc(doc(db, 'people', u.uid)); if (st.user !== u) return;
