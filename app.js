@@ -12,18 +12,18 @@ const shift = (k, n) => { const d = toDate(k); d.setDate(d.getDate() + n); retur
 const fmt = (k, o = { weekday: 'short', month: 'short', day: 'numeric' }) => toDate(k).toLocaleDateString(undefined, o);
 const short = k => fmt(k, { month: 'short', day: 'numeric', ...(k.slice(0, 4) === key().slice(0, 4) ? {} : { year: 'numeric' }) });
 const dayName = k => k === key() ? 'Today' : k === shift(key(), -1) ? 'Yesterday' : fmt(k);
-const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I = {
-  day: svg('M12 3a9 9 0 1 0 .01 0M12 9a3 3 0 1 0 .01 0'), train: svg('M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'),
+  food: svg('M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4'), train: svg('M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'),
   scan: svg('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'), stats: svg('M4 20V11M10 20V4M16 20v-7M22 20H2'),
   friends: svg('M9 11a3.5 3.5 0 1 0-.01 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6'),
+  cal: svg('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'), fire: svg('M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5 .5 1.5 1.5 2 2 2 .5-3-.5-5 1.5-8z'), find: svg('M11 4a7 7 0 1 0 .01 0M16 16l5 5'), plus: svg('M12 5v14M5 12h14'), drop: svg('M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'), scale: svg('M4 4h16v16H4zM8 9a6 6 0 0 1 8 0M12 12l2-3'), copy: svg('M8 8h12v12H8zM4 16V4h12'), bolt: svg('M13 3L5 14h6l-1 7 8-11h-6z'), book: svg('M6 3h13v18H6zM10 8h5M10 12h5M3 7h3M3 12h3M3 17h3'), grid: svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6'), body: svg('M12 3a2 2 0 1 0 .01 0M5 9h14M12 9v6M8 21l4-6 4 6'),
   gear: svg('M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5'), left: svg('M15 5l-7 7 7 7'), right: svg('M9 5l7 7-7 7'), x: svg('M6 6l12 12M18 6L6 18'), tick: svg('M5 13l4 4L19 7')
 };
 
 /* ---------- saved data (this device only) ---------- */
 const KEY = 'twoplates.v1';
-const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], cardio: [], move: null, active: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
+const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
   const o = JSON.parse(raw), b = blank();
@@ -31,6 +31,7 @@ function load(raw) {
   const out = { ...b, ...o, set: { ...b.set, ...(isObj(o.set) ? o.set : {}) } };
   for (const k of ['workouts', 'foods', 'routines', 'exercises', 'cardio']) if (!Array.isArray(out[k])) out[k] = [];
   out.social = isObj(o.social) && isObj(o.social.sent) && typeof o.social.uid === 'string' ? o.social : null;
+  out.plan = isObj(o.plan) && Array.isArray(o.plan.days) && o.plan.days.length === 7 && isObj(o.plan.done) ? o.plan : null;
   for (const d of Object.values(out.days)) if (!Array.isArray(d.e)) d.e = [];
   return out;
 }
@@ -79,30 +80,87 @@ const head = (title, sub = '') => `<header class="top"><div class="bar"><h1>${ti
 function plate(t) {
   const g = S.set.kcal, left = g - t.k, C = 2 * Math.PI * 104, pc = Math.min(1, g ? t.k / g : 0);
   return `<svg class="plate" viewBox="0 0 280 280" role="img" aria-label="${r0(t.k)} of ${r0(g)} calories eaten">
-  <circle cx="140" cy="146" r="132" fill="#0005"/><circle cx="140" cy="138" r="134" fill="#3d3d3d"/><circle cx="140" cy="138" r="126" fill="none" stroke="#5c5c5c" stroke-width="2"/>
+  <circle cx="140" cy="146" r="132" fill="#0005"/><circle cx="140" cy="138" r="134" fill="#2c2c31"/><circle cx="140" cy="138" r="126" fill="none" stroke="#5c5c5c" stroke-width="2"/>
   <circle cx="140" cy="138" r="104" fill="none" stroke="#262626" stroke-width="20"/>
   <circle class="arc" cx="140" cy="138" r="104" fill="none" stroke="#fff" stroke-width="20" ${pc ? 'stroke-linecap="round"' : ''} stroke-dasharray="${C}" stroke-dashoffset="${pc ? C * (1 - pc) : C}" ${pc ? '' : 'opacity="0"'} transform="rotate(-90 140 138)"/>
   <circle cx="140" cy="138" r="84" fill="#2e2e2e"/><circle cx="140" cy="138" r="84" fill="none" stroke="#5c5c5c" stroke-width="2"/>
   <text x="140" y="148" text-anchor="middle" fill="#fff" class="num" font-size="58">${r0(Math.abs(left))}</text>
   <text x="140" y="174" text-anchor="middle" fill="#dcdcdc" font-size="17">${left < 0 ? 'kcal over' : 'kcal left'}</text></svg>`;
 }
+const hourName = h => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' }).toUpperCase();
+const hourOf = x => x.h ?? [8, 12, 18, 15][x.m] ?? 12; // entries saved before the timeline only know their meal
+let early = false;
 function viewDay() {
-  const t = total(date), d = day(date), s = S.set;
-  const mac = [['Protein', t.p, s.p], ['Carbs', t.c, s.c], ['Fat', t.f, s.f]];
-  return `<header class="top"><div class="bar"><button class="ic" data-a="date" data-v="-1" aria-label="Previous day">${I.left}</button><h2>${dayName(date)}</h2>
-  <span><button class="ic" data-a="date" data-v="1" aria-label="Next day" ${date >= key() ? 'disabled' : ''}>${I.right}</button><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></span></div>
-  <div class="hero">${plate(t)}<div class="macros">${mac.map(([n, v, g]) => `<div><span>${n}</span><div><b class="num">${r0(v)}</b> <span>/ ${g} g</span></div><div class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></div></div>`).join('')}</div></div></header>
-  <div class="wrap cols">${broken ? '<div class="card span"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
-  ${s.done ? '' : `<div class="card span"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`}
-  ${MEALS.map((m, i) => {
-    const l = d.e.filter(x => x.m === i), y = day(shift(date, -1)).e.some(x => x.m === i);
-    return `<section class="card"><div class="bar"><h3>${m}</h3><span class="dim">${l.length ? r0(l.reduce((a, x) => a + x.k, 0)) + ' kcal' : ''}</span></div>
-    ${l.length ? `<div class="list">${l.map(x => `<button class="row" data-a="entry" data-v="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${r0(x.p)}P ${r0(x.c)}C ${r0(x.f)}F</small></span><b>${r0(x.k)}</b></button>`).join('')}</div>` : ''}
-    <div class="btns"><button class="sec" data-a="add" data-v="${i}">Add food</button>${!l.length && y ? `<button class="sec" data-a="copy" data-v="${i}">Copy yesterday</button>` : ''}</div></section>`;
-  }).join('')}
-  <section class="card"><div class="bar"><h3>Water</h3><span class="dim">${d.water || 0} glasses</span></div><div class="g2"><button class="sec" data-a="water" data-v="-1" ${d.water ? '' : 'disabled'}>Remove one</button><button class="sec" data-a="water" data-v="1">Add a glass</button></div></section>
-  <section class="card"><div class="bar"><h3>Body weight</h3><span class="dim">${d.kg ? out(d.kg) + ' ' + s.unit : 'Not logged'}</span></div><button class="sec" data-a="weigh">${d.kg ? 'Change' : 'Log weight'}</button></section></div>`;
+  const t = total(date), d = day(date), s = S.set, today = date === key(), now = new Date().getHours(), first = early ? 0 : Math.min(6, ...d.e.map(hourOf), today ? now : 6);
+  const mon = shift(date, -((toDate(date).getDay() + 6) % 7)), left = s.kcal - t.k;
+  const bars = [[`<em aria-label="Calories">kcal</em>`, t.k, s.kcal], ['<em aria-label="Protein">P</em>', t.p, s.p], ['<em aria-label="Carbs">C</em>', t.c, s.c], ['<em aria-label="Fat">F</em>', t.f, s.f]];
+  return `<header class="top foodtop"><div class="bar"><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button>
+  <span class="pill">${I.cal}<span>${today ? 'Today' : fmt(date, { month: 'short', day: 'numeric' })}</span><input type="date" id="pick" value="${date}" max="${key()}" aria-label="Choose a date"></span>
+  <button class="pill" data-a="daysheet" aria-label="${r0(Math.abs(left))} calories ${left < 0 ? 'over' : 'left'}. Open day summary">${I.fire}${r0(Math.abs(left))} ${left < 0 ? 'over' : 'left'}</button></div>
+  <div class="days">${[...Array(7)].map((_, i) => { const k = shift(mon, i); return `<button data-a="pickday" data-v="${k}" aria-pressed="${k === date}" ${k > key() ? 'disabled' : ''} aria-label="${fmt(k)}">${fmt(k, { weekday: 'short' }).toUpperCase()}<b>${toDate(k).getDate()}</b><i class="${k === date ? 'on' : day(k).e.length ? 'log' : ''}"></i></button>`; }).join('')}</div>
+  <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g]) => `<div><span>${n}<span><b>${Math.round(v)}</b>/${g}</span></span><span class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></span></div>`).join('')}</button></header>
+  <div class="wrap">${broken ? '<div class="card"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
+  ${s.done ? '' : `<div class="card"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`}
+  <div>${first ? '<button class="link" data-a="early">Show earlier hours</button>' : ''}${[...Array(24 - first)].map((_, i) => {
+    const h = i + first, l = d.e.filter(x => hourOf(x) === h);
+    return `<div class="hour ${today && h === now ? 'now' : ''}"><b>${hourName(h)}</b><button class="ic" data-a="add" data-v="${h}" aria-label="Add food at ${hourName(h)}">${I.plus}</button>
+    ${l.length ? `<div class="list">${l.map(x => `<button class="row" data-a="entry" data-v="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${r0(x.p)}P ${r0(x.c)}C ${r0(x.f)}F</small></span><b>${r0(x.k)}</b></button>`).join('')}</div>` : ''}</div>`;
+  }).join('')}</div></div>
+  <div class="quick chips" style="margin-inline:auto"><button class="chip" data-a="add" data-v="now">${I.find}Search</button><button class="chip" data-a="scan" data-v="day">${I.scan}Scan</button><button class="chip" data-a="quick" data-v="now">${I.bolt}Quick cals</button>
+  ${!d.e.length && day(shift(date, -1)).e.length ? `<button class="chip" data-a="copy">${I.copy}Copy day before</button>` : ''}<button class="chip" data-a="water" data-v="1" aria-label="Add a glass of water, ${d.water || 0} so far">${I.drop}Water ${d.water || 0}</button><button class="chip" data-a="weigh">${I.scale}${d.kg ? out(d.kg) + ' ' + s.unit : 'Weight'}</button></div>`;
 }
+function daySheet() {
+  const t = total(date), d = day(date), s = S.set;
+  openSheet(dayName(date), `${plate(t)}<div class="macros">${[['Protein', t.p, s.p], ['Carbs', t.c, s.c], ['Fat', t.f, s.f]].map(([n, v, g]) => `<div><span>${n}</span><div><b class="num">${r0(v)}</b> <span>/ ${g} g</span></div><div class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></div></div>`).join('')}</div>
+  <div class="row"><span><b>Water</b><small>${d.water || 0} glasses</small></span><button type="button" class="sec" data-a="water" data-v="-1" ${d.water ? '' : 'disabled'} aria-label="Remove a glass">−</button><button type="button" class="sec" data-a="water" data-v="1" aria-label="Add a glass">+</button></div>
+  <div class="row"><span><b>Body weight</b><small>${d.kg ? out(d.kg) + ' ' + s.unit : 'Not logged'}</small></span><button type="button" class="sec" data-a="weigh">${d.kg ? 'Change' : 'Log'}</button></div>
+  <button type="button" class="sec" data-a="settings">Change my targets</button>`); sheet.day = true;
+}
+/* ---------- weekly plan ---------- */
+const allW = () => [...S.routines, ...PROGRAMS, ...SESSIONS.flatMap(c => c[1])], findW = id => allW().find(r => r.id === id);
+const plan = () => S.plan || { id: 'ppl', n: PLANS[0][1], days: PLANS[0][2], done: {} };
+const planDone = (w, i) => { const v = plan().done[`${w}.${i}`]; return v === 'rest' || !!v && S.workouts.some(x => x.id === v); };
+let at7 = null; // [week, day] being looked at, or null for the next one to do
+function nextDay() { for (let w = 0; w < 520; w++) for (let i = 0; i < 7; i++) if (!planDone(w, i)) return [w, i]; return [0, 0]; }
+const setsOf = r => r.x.reduce((t, x) => t + +x[1], 0), minsOf = r => Math.max(5, Math.round(setsOf(r) * (40 + (r.lv ? 30 : S.set.rest || 60)) / 300) * 5);
+function worked(r) { // muscles over the whole workout: [hardest, helping]
+  const n = {}; for (const [e, s] of r.x) { const w = FORMS[e]?.w; if (w) { w[0].forEach(m => n[m] = (n[m] || 0) + 2 * s); w[1].forEach(m => n[m] = (n[m] || 0) + s * .5); } }
+  const l = Object.entries(n).sort((a, b) => b[1] - a[1]), max = l[0]?.[1] || 1; return [l.filter(x => x[1] >= max * .45).map(x => x[0]), l.filter(x => x[1] < max * .45).map(x => x[0])];
+}
+const art = w => `<svg class="art" viewBox="0 0 390 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2f"/><stop offset="1" stop-color="#111113"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#111113" stop-opacity="0"/><stop offset="1" stop-color="#111113"/></linearGradient></defs><rect width="390" height="330" fill="url(#ga)"/>
+  <g stroke="#fff" stroke-linecap="round"><path d="M-10 62L92 34M250 40L400 8" stroke-width="7" opacity=".85"/><path d="M-10 62L92 34M250 40L400 8" stroke-width="22" opacity=".08"/></g><path d="M0 262H390" stroke="#3a3a40" stroke-width="2"/><g fill="none" stroke="#3a3a40" stroke-width="5"><path d="M22 262V120H78V262M22 160H78M22 200H78M322 262V120H372V262M322 170H372"/></g>
+  <g transform="translate(130 36) scale(1.28)">${bodyMap(w, 0)}</g><g transform="translate(258 36) scale(1.28)">${bodyMap(w, 1)}</g><rect width="390" height="330" fill="url(#gb)"/></svg>`;
+const cap = t => t[0].toUpperCase() + t.slice(1);
+function heroCard() {
+  const p = plan(), [w, i] = at7 || nextDay(), id = p.days[i], r = id && findW(id), done = planDone(w, i);
+  const strip = `<div class="bar"><button class="ic" data-a="planweek" data-v="${w - 1}" ${w ? '' : 'disabled'} aria-label="Previous week">${I.left}</button><h3>Week ${w + 1}</h3><button class="ic" data-a="planweek" data-v="${w + 1}" aria-label="Next week">${I.right}</button></div>
+  <div class="days">${p.days.map((_, j) => `<button data-a="planday" data-v="${w}.${j}" aria-pressed="${j === i}" aria-label="Day ${j + 1}${planDone(w, j) ? ', done' : ''}"><i class="${j === i ? 'on' : ''}"></i>DAY${planDone(w, j) ? `<span class="ok">${I.tick}</span>` : `<b>${j + 1}</b>`}</button>`).join('')}</div>`;
+  if (!r) return strip + `<section class="hero"><div style="padding-top:22px;display:grid;gap:8px"><h2>Rest day</h2><p class="dim">${id ? 'The workout for this day was deleted. Pick another in your plan.' : 'Nothing planned. Eat, sleep, recover.'}</p></div><div class="g2"><button class="sec" data-a="plan">Change plan</button><button class="pri" data-a="restday" data-v="${w}.${i}">${done ? 'Undo' : 'Mark as done'}</button></div></section>`;
+  const m = worked(r);
+  return strip + `<section class="hero">${art(m)}<div class="over"><h2>${esc(r.n)}</h2><div class="tags">${m[0].slice(0, 4).map(x => `<span class="tag">${cap(MNAME[x])}</span>`).join('')}</div></div>
+  <div class="nums"><div><b class="num">${r.x.length}</b><span>Exercises</span></div><div><b class="num">${setsOf(r)}</b><span>Sets</span></div><div><b class="num">${minsOf(r)}</b><span>Minutes</span></div></div>
+  <div class="g2"><button class="sec" data-a="view" data-v="${esc(r.id)}.${w}.${i}">View workout</button><button class="pri" data-a="start" data-v="${esc(r.id)}.${w}.${i}">${done ? 'Do it again' : `Start Day ${i + 1}`}</button></div></section>`;
+}
+function viewWorkout(v) {
+  const [id, w, i] = v.split('.'), r = findW(id); if (!r) return;
+  openSheet(r.n, `<p class="dim">${r.x.length} exercises · ${setsOf(r)} sets · about ${minsOf(r)} min</p><div class="list">${r.x.map(([n, s, k]) => `<button type="button" class="row" data-a="form" data-v="${esc(n)}" data-back="${esc(v)}">${formSvg(n).replace('class="thumb"', 'class="thumb big"') || '<i class="thumb big"></i>'}<span><b>${esc(n)}</b><small class="reps">Reps: ${Array(Math.min(12, +s)).fill(k).join('  ')}</small></span></button>`).join('')}</div>
+  <div class="foot"><button type="button" class="pri" data-a="start" data-v="${esc(v)}">Start workout</button></div>`);
+}
+function planSheet() {
+  const p = plan(), opt = v => `<option value="">Rest</option>${[['My workouts', S.routines], ...SESSIONS.map(([c, l]) => [c, l]).reverse()].filter(g => g[1].length).map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(r => `<option value="${esc(r.id)}" ${r.id === v ? 'selected' : ''}>${esc(r.n)}</option>`).join('')}</optgroup>`).join('')}`;
+  openSheet('My plan', `<div class="list">${PLANS.map(([id, n, d]) => `<button type="button" class="row" data-a="setplan" data-v="${id}"><span><b>${n}</b><small>${d.filter(Boolean).length} workouts a week</small></span>${p.id === id ? '<span class="tag">Current</span>' : ''}</button>`).join('')}</div>
+  <h3>Or choose each day yourself</h3><div class="g2">${p.days.map((v, i) => `<label>Day ${i + 1}<select id="pd${i}">${opt(v)}</select></label>`).join('')}</div><button class="pri">Save my own plan</button><p class="dim">Starting a new plan begins again at week 1. Your workout logs are kept.</p>`);
+  sheet.onsub = () => { const d = p.days.map((_, i) => F('pd' + i)); if (!d.some(Boolean)) return toast('Choose at least one workout'); S.plan = { id: 'own', n: 'My plan', days: d, done: p.id === 'own' ? p.done : {} }; at7 = null; closeSheet(); changed(); };
+}
+let cat = null;
+function sessions() {
+  const l = [...(S.routines.length ? [['My workouts', S.routines]] : []), ...SESSIONS], c = l.find(x => x[0] === cat) || l[0];
+  return `<section style="display:grid;gap:12px"><div><h2>Start any time</h2><p class="dim">Browse by type</p></div><div class="chips" role="group" aria-label="Workout type">${l.map(([n]) => `<button data-a="cat" data-v="${n}" aria-pressed="${n === c[0]}">${n}</button>`).join('')}</div>
+  <div>${c[1].map(r => `<button class="sess" data-a="view" data-v="${esc(r.id)}"><span class="tile" style="flex:none"><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(worked(r), ['lats', 'uback', 'hams', 'glutes', 'rdelt', 'tri', 'abd'].includes(worked(r)[0][0]) ? 1 : 0)}</svg></span><span><b>${esc(r.n)}</b>${r.lv ? `<span class="lvl">${[1, 2, 3].map(n => `<i class="${n <= r.lv ? 'f' : ''}"></i>`).join('')}<em>${['', 'Beginner', 'Intermediate', 'Advanced'][r.lv]}</em></span>` : ''}<span class="n"><span><strong>${minsOf(r)}</strong> min</span><span><strong>${r.x.length}</strong> exercises</span></span></span>${I.right}</button>`).join('')}</div></section>`;
+}
+const logs = () => openSheet('Workout logs', S.workouts.length ? `<div class="list">${S.workouts.slice(0, 200).map(w => `<button type="button" class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>');
+const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`).join('')}</div>` : '<p class="dim">Your own workouts will be listed here. You can also add them to your weekly plan.</p>'}`);
+const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="#fafafa"/><circle cx="21" cy="17" r="12" fill="#77777d" stroke="#0a0a0b" stroke-width="2"/><circle cx="21" cy="17" r="3.5" fill="#0a0a0b"/></svg>';
 let area = S.move && !S.active ? 'fit' : 'lift', part = 'lift'; // open subsection of Train and of Progress
 const tabs = (act, now, l) => `<div class="seg tabs" role="group" aria-label="Section">${l.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === now}">${n}</button>`).join('')}</div>`;
 const trainTabs = () => tabs('area', area, [['lift', 'Weightlifting'], ['fit', 'Fitness']]);
@@ -112,7 +170,7 @@ function viewTrain() {
   if (a) return `<header class="top"><div class="bar"><h1>${esc(a.n)}</h1><b class="num" id="el" style="font-size:26px"></b></div><p>${a.x.reduce((t, x) => t + x.s.filter(s => s.ok).length, 0)} of ${a.x.reduce((t, x) => t + x.s.length, 0)} sets done · <b id="live">${tot(volume({ x: a.x.map(x => ({ s: x.s.filter(s => s.ok) })) }))}</b> ${totalUnit()} lifted</p>${trainTabs()}</header>
   <div class="wrap cols">${a.x.map((x, i) => {
     const pr = last(x.n);
-    return `<section class="card"><div class="bar"><h3>${esc(x.n)}</h3><span>${FORMS[x.n] ? `<button class="link" data-a="form" data-v="${esc(x.n)}">Form</button> ` : ''}<button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button> <button class="link" data-a="exmenu" data-v="${i}">Options</button></span></div>
+    return `<section class="card"><div class="bar">${formSvg(x.n)}<h3 style="flex:1">${esc(x.n)}</h3></div><div class="bar" style="justify-content:start;gap:18px;margin:-8px 0">${FORMS[x.n] ? `<button class="link" data-a="form" data-v="${esc(x.n)}">Form</button>` : ''}<button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button><button class="link" data-a="exmenu" data-v="${i}">Options</button></div>
     <div class="set head"><span>Set</span><span>${S.set.unit}</span><span>Reps</span><span>Done</span></div>
     ${x.s.map((s, j) => { const p = pr[j]; return `<div class="set ${s.ok ? 'ok' : ''}"><button data-a="settype" data-v="${i}.${j}" aria-label="Set ${j + 1} type: ${{ W: 'warm-up', D: 'drop set' }[s.t] || 'normal'}. Tap to change">${s.t || j + 1}</button>
     <input inputmode="decimal" data-s="${i}.${j}.w" aria-label="Weight, set ${j + 1}" value="${s.w == null ? '' : out(s.w)}" placeholder="${p ? out(p.w) : 0}"><input inputmode="numeric" data-s="${i}.${j}.r" aria-label="Reps, set ${j + 1}" value="${s.r ?? ''}" placeholder="${p?.r || x.r || 0}">
@@ -122,11 +180,11 @@ function viewTrain() {
   }).join('')}
   <div class="card span"><h3>Add an exercise</h3><p class="dim">Pick one, then set your sets, reps and weight.</p><button class="sec" data-a="addex">Add exercise</button><button class="pri" data-a="finish">Finish workout</button><button class="link" data-a="discard">Discard workout</button>
   <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up) or D (drop set).</p></div></div>`;
-  const card = r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span>${r.built ? '' : `<button class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button>`}<button class="pri" data-a="start" data-v="${esc(r.id)}" aria-label="Start ${esc(r.n)}">Start</button></div>`;
-  return head('Train', trainTabs()) + `<div class="wrap cols">${S.move ? `<button class="sec span" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}<button class="pri span" data-a="empty">Start an empty workout</button><button class="sec span" data-a="library">Exercise library and form</button>
-  <section class="card"><div class="bar"><h2>My routines</h2><button class="link" data-a="routine" data-v="">New</button></div>${S.routines.length ? `<div class="list">${S.routines.map(card).join('')}</div>` : '<p class="dim">Build a routine with your own exercises and it will show up here.</p>'}</section>
-  <section class="card"><h2>Ready-made</h2><div class="list">${PROGRAMS.map(card).join('')}</div></section>
-  <section class="card span"><h2>History</h2>${S.workouts.length ? `<div class="list">${S.workouts.slice(0, 60).map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'}</section></div>`;
+  const item = (a, i, t, d) => `<button class="row" data-a="${a}">${i}<span><b>${t}</b><small>${d}</small></span>${I.right}</button>`, n = S.workouts.length;
+  return `<header class="top"><div class="bar"><button class="plan" data-a="plan" aria-label="Plan: ${esc(plan().n)}. Change plan">${LOGO}<span>${esc(plan().n)} ${I.right.replace('<svg', '<svg class="go"')}<small>Weekly plan</small></span></button><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${trainTabs()}</header>
+  <div class="wrap">${S.move ? `<button class="sec" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}${heroCard()}
+  <div class="list menu">${item('logs', I.book, 'Workout logs', n ? `${n} finished` : 'Your finished sessions')}${item('library', I.body, 'Exercise library', `${Object.keys(FORMS).length} exercises with form clips`)}${item('builder', I.grid, 'Workout builder', 'Make your own')}${item('empty', I.plus, 'Empty workout', 'Start now, add as you go')}</div>
+  ${sessions()}</div>`;
 }
 function line(pts, unit, f = x => x) {
   if (pts.length < 2) return `<p class="dim">${pts.length ? `${f(pts[0][1])} ${unit} so far. One more entry draws the line.` : 'Nothing logged yet.'}</p>`;
@@ -231,9 +289,11 @@ function viewStats() {
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section><section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>`
   }[part]()}</div>`;
 }
+function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .45)); else scrollTo(0, 0); }
 function render() {
   $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats, friends: viewFriends }[view]();
-  $('#nav').innerHTML = [['day', 'Food', I.day], ['scan', 'Scan', I.scan], ['train', 'Train', I.train], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="${v === 'scan' ? 'scan' : 'go'}" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${i}${n}</button>`).join('');
+  if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
+  $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['scan', 'Scan', I.scan], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="${v === 'scan' ? 'scan' : 'go'}" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
   tick();
 }
 
@@ -251,8 +311,9 @@ const F = id => $('#' + id)?.value ?? '';
 const field = (id, label, v = '', x = 'inputmode="decimal"') => `<label>${label}<input id="${id}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
 
 /* food */
-let meal = 0;
-const autoMeal = () => { const h = new Date().getHours(); return h < 11 ? 0 : h < 15 ? 1 : h < 21 ? 2 : 3; };
+let hour = 12;
+const mealOf = h => h < 11 ? 0 : h < 15 ? 1 : h < 21 ? 2 : 3, nowHour = () => new Date().getHours();
+const timePick = () => `<label>Time<select id="hr">${[...Array(24)].map((_, h) => `<option value="${h}" ${h === hour ? 'selected' : ''}>${hourName(h)}</option>`).join('')}</select></label>`;
 function recents() {
   const seen = new Set, l = [];
   for (const d of Object.keys(S.days).sort().reverse()) { for (const x of [...S.days[d].e].reverse()) if (x.food && !seen.has(x.n)) { seen.add(x.n); l.push(x.food); } if (l.length > 24) break; }
@@ -326,14 +387,13 @@ async function online() {
   finally { clearTimeout(t); }
 }
 function addSheet() {
-  openSheet('Add to ' + MEALS[meal].toLowerCase(), `<input id="q" type="search" placeholder="Try: 30 ml olive oil" aria-label="Search foods" autocomplete="off">
+  openSheet(`Add food, ${hourName(hour)}`, `<input id="q" type="search" placeholder="Try: 30 ml olive oil" aria-label="Search foods" autocomplete="off">
   <div class="g3"><button type="button" class="pri" data-a="scan" data-v="keep">Scan</button><button type="button" class="sec" data-a="quick">Quick add</button><button type="button" class="sec" data-a="newfood">New food</button></div>
   <div class="list" id="res">${foodRows('')}</div>`);
 }
 function portion(f, entry, amt) {
   const us = unitsFor(f), ok = x => x && us.some(([k]) => k === x.u), init = entry && ok(entry) ? entry : ok(amt) ? amt : { q: 1, u: 's' };
-  openSheet(f.n, `${f.b ? `<p class="dim">${esc(f.b)}</p>` : ''}<div class="g2">${field('qty', 'Amount', init.q)}<label>Unit<select id="unit">${us.map(([k, n]) => `<option value="${k}" ${k === init.u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
-  <div class="seg" role="group" aria-label="Meal">${MEALS.map((m, i) => `<button type="button" data-a="meal" data-v="${i}" aria-pressed="${i === meal}">${m}</button>`).join('')}</div>
+  openSheet(f.n, `${f.b ? `<p class="dim">${esc(f.b)}</p>` : ''}<div class="g2">${field('qty', 'Amount', init.q)}<label>Unit<select id="unit">${us.map(([k, n]) => `<option value="${k}" ${k === init.u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>${timePick()}
   <div class="tot" id="tot"></div>${f.code ? '<p class="dim">Check the numbers against the package. Volunteers enter them, so some are wrong.</p>' : ''}
   <button class="pri">${entry ? 'Save' : 'Add'}</button><div class="btns"><button type="button" class="sec" data-a="fixfood">Correct this food</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}</div>`);
   sheet.food = f; sheet.entry = entry;
@@ -346,9 +406,9 @@ function portion(f, entry, amt) {
   };
 }
 function putEntry(x) {
-  const d = editDay(date); x.m = meal;
+  const d = editDay(date); if ($('#hr')) hour = +F('hr'); x.h = hour; x.m = mealOf(hour);
   if (x.id) { const i = d.e.findIndex(e => e.id === x.id); if (i < 0) d.e.push(x); else d.e[i] = x; } else { x.id = uid(); x.at = Date.now(); d.e.push(x); }
-  if (save()) toast(`${x.n} saved to ${MEALS[meal].toLowerCase()}`); closeSheet(); render();
+  if (save()) toast(`${x.n} added at ${hourName(hour)}`); closeSheet(); render();
 }
 function foodForm(f = {}, note = '', entry) {
   const m = f.g ? f.g / 100 : 1, v = n => f[n] == null ? '' : r1(f[n] * m);
@@ -365,7 +425,7 @@ function foodForm(f = {}, note = '', entry) {
 }
 function keepFood(f) { S.foods = [f, ...S.foods.filter(x => x.id !== f.id)]; save(); }
 function quick(entry) {
-  openSheet(entry ? 'Edit quick add' : 'Quick add', `${field('qn', 'Name (optional)', entry?.n, '')}<div class="g4">${field('qk', 'kcal', entry ? r1(entry.k) : '')}${field('qp', 'Protein', entry ? r1(entry.p) : '')}${field('qc', 'Carbs', entry ? r1(entry.c) : '')}${field('qf', 'Fat', entry ? r1(entry.f) : '')}</div><button class="pri">Save</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}`);
+  openSheet(entry ? 'Edit quick add' : 'Quick add', `${field('qn', 'Name (optional)', entry?.n, '')}<div class="g4">${field('qk', 'kcal', entry ? r1(entry.k) : '')}${field('qp', 'Protein', entry ? r1(entry.p) : '')}${field('qc', 'Carbs', entry ? r1(entry.c) : '')}${field('qf', 'Fat', entry ? r1(entry.f) : '')}</div>${timePick()}<button class="pri">Save</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}`);
   sheet.entry = entry;
   sheet.onsub = () => { if (!num(F('qk'))) return toast('Enter the calories first'); putEntry({ ...entry, n: F('qn').trim() || 'Quick add', k: num(F('qk')), p: num(F('qp')), c: num(F('qc')), f: num(F('qf')), d: 'Quick add' }); };
 }
@@ -388,7 +448,7 @@ async function decode(src) {
 }
 async function scan() {
   openSheet('Scan a barcode', `<div class="cam"><video id="vid" playsinline muted autoplay></video></div><p id="cmsg" role="status">Starting the camera…</p>
-  <div class="btns"><button type="button" class="sec" data-a="torch" id="torch" hidden>Light</button><label class="sec" style="border-radius:10px;padding:10px 14px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Use a photo<input id="photo" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
+  <div class="btns"><button type="button" class="sec" data-a="torch" id="torch" hidden>Light</button><label class="sec" style="border-radius:16px;padding:10px 14px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Use a photo<input id="photo" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
   ${field('code', 'Or type the number under the bars', '', 'inputmode="numeric"')}<button class="sec">Look up number</button>`);
   const run = camRun, msg = t => { if (run === camRun && $('#cmsg')) $('#cmsg').textContent = t; };
   sheet.onsub = () => { const c = F('code').replace(/\D/g, ''); if (c.length < 7 || c.length > 14) return toast('Barcodes have 8 to 14 digits'); lookup(c); };
@@ -444,7 +504,7 @@ function tick() {
   b.hidden = !restEnd; if (restEnd) { if (!b.innerHTML) b.innerHTML = '<span>Rest</span><button data-a="rest" data-v="-15">−15</button><b class="num" id="rl"></b><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button>'; $('#rl').textContent = clock(left); }
 }
 setInterval(tick, 500);
-function begin(n, x) { area = 'lift'; S.active = { id: uid(), n, at: Date.now(), x: x.map(([n, s, r]) => ({ n, r, s: [...Array(s)].map(() => ({ w: null, r: null })) })) }; view = 'train'; save(); render(); scrollTo(0, 0); }
+function begin(n, x, p) { area = 'lift'; S.active = { id: uid(), n, at: Date.now(), ...(p ? { p } : {}), x: x.map(([n, s, r]) => ({ n, r, s: [...Array(s)].map(() => ({ w: null, r: null })) })) }; view = 'train'; save(); render(); scrollTo(0, 0); }
 let onPick;
 let exMuscle = '';
 function exSearch(q) { // start of a word first, so "lat" finds lateral raises and lat pulldowns
@@ -464,7 +524,7 @@ function exSheet(cb, title = 'Choose an exercise') {
     $('#xr').innerHTML = `<div class="list">${hit.map(({ n, m }) => `<button type="button" class="row" data-a="pickex" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${esc(m)}</small></span></button>`).join('')}</div>` + (q && !known ? `<label>Not listed? Muscle group for “${esc(q)}”<select id="xm">${[...Object.keys(EXERCISES), 'Other'].map(m => `<option>${m}</option>`).join('')}</select></label><br><button type="button" class="pri wide" data-a="newex">Create it</button>` : '');
   }; sheet.exShow = show; show(); $('#xq').oninput = show; sheet.onsub = () => {};
 }
-const formSheet = n => openSheet(n, FORMS[n] ? `${formCard(n)}<p class="dim">Works: ${esc(FORMS[n].m.toLowerCase())}. A general guide, not coaching. Start light, and stop if something hurts.</p><button type="button" class="sec" data-a="graph" data-v="${esc(n)}">My progress on this</button>` : '<p>There is no picture for exercises you created yourself.</p>');
+const formSheet = (n, back) => openSheet(n, (back ? `<button type="button" class="sec" data-a="view" data-v="${esc(back)}">Back to the workout</button>` : '') + ( FORMS[n] ? `${formCard(n)}<p class="dim">Works: ${esc(FORMS[n].m.toLowerCase())}. A general guide, not coaching. Start light, and stop if something hurts.</p><button type="button" class="sec" data-a="graph" data-v="${esc(n)}">My progress on this</button>` : '<p>There is no picture for exercises you created yourself.</p>'));
 let draft;
 function planEx(n) {
   const p = last(n).filter(s => s.t !== 'W'), top = p[0];
@@ -491,7 +551,7 @@ function finish() {
   if (!x.length) return toast('Tick at least one set first');
   const w = { id: a.id, n: a.n, d: key(new Date(a.at)), at: a.at, end: Date.now(), x };
   const pr = [...new Set(x.map(e => e.n))].filter(n => { const b = best(n), m = Math.max(...x.filter(e => e.n === n).flatMap(e => e.s.map(e1))); return b && m > b + .01; });
-  S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); S.active = null; restEnd = 0; save(); render(); scrollTo(0, 0); showWorkout(w, pr);
+  S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); if (a.p) { S.plan = { ...plan(), done: { ...plan().done, [a.p]: a.id } }; at7 = null; } S.active = null; restEnd = 0; save(); render(); scrollTo(0, 0); showWorkout(w, pr);
 }
 function showWorkout(w, pr = []) {
   openSheet(w.n, `<p class="dim">${fmt(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${tot(volume(w))} ${totalUnit()} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
@@ -506,7 +566,7 @@ function settings() {
   <div class="g2"><label>Weight unit<select id="su"><option value="lb">Pounds</option><option value="kg" ${s.unit === 'kg' ? 'selected' : ''}>Kilograms</option></select></label>${field('sr', 'Rest timer, seconds', s.rest, 'inputmode="numeric"')}</div><button class="pri">Save settings</button>
   ${friends?.signedIn() ? '<h3>Friends</h3><button type="button" class="sec" data-a="fr" data-v="account">Friends account and sharing</button>' : ''}
   <h3>Backup</h3><p class="dim">Your logs are kept on this phone. If you use Friends, a copy of your finished workouts is online too. Save a backup now and then, and before you change phones or delete the app.</p>
-  <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:10px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
+  <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
   <p class="dim">Packaged products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:inherit">Open Food Facts</a>, under the Open Database License. A scan or online search sends them only the barcode or the words you typed. Generic foods come from the USDA National Nutrient Database, release 28.</p>`);
   sheet.onsub = () => { if (!num(F('sk'))) return toast('Enter a calorie target first'); Object.assign(s, { kcal: Math.round(num(F('sk'))), p: Math.round(num(F('sp'))), c: Math.round(num(F('sc'))), f: Math.round(num(F('sf'))), unit: F('su'), ...(F('su') !== s.unit ? { tonnes: false } : {}), rest: Math.round(num(F('sr'))), done: 1 }); save(); closeSheet(); render(); };
   $('#restore').onchange = async e => {
@@ -540,17 +600,19 @@ function calcSheet() {
 const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
-  go: v => { view = v; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); scrollTo(0, 0); }, date: v => { const n = shift(date, +v); if (n <= key()) { date = n; render(); } },
+  go: v => { view = v; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); toNow(); }, date: v => { const n = shift(date, +v); if (n <= key()) { date = n; render(); } },
   close: closeSheet, settings, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
-  add: v => { meal = +v; addSheet(); }, quick: () => quick(), newfood: () => foodForm(), scan: v => { if (v !== 'keep') { meal = autoMeal(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
-  food: v => portion(found[+v], null, want), online, reload: () => { loadBig(); $('#res').innerHTML = foodRows(F('q')); }, meal: (v, b) => { meal = +v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }, fixfood: () => foodForm(sheet.food, '', sheet.entry),
-  entry: v => { const x = day(date).e.find(e => e.id === v); if (!x) return; meal = x.m; x.food ? portion(x.food, x) : quick(x); },
+  add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, early: () => { early = true; render(); }, pickday: v => { date = v; render(); },
+  plan: planSheet, setplan: v => { const [id, n, d] = PLANS.find(p => p[0] === v); if (plan().id !== id) S.plan = { id, n, days: [...d], done: {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
+  restday: v => { const d = { ...plan().done }; planDone(...at(v)) ? delete d[v] : d[v] = 'rest'; S.plan = { ...plan(), done: d }; at7 = null; changed(); }, view: viewWorkout, logs, builder, cat: v => { cat = v; render(); }, newfood: () => foodForm(), scan: v => { if (v !== 'keep') { hour = nowHour(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
+  food: v => portion(found[+v], null, want), online, reload: () => { loadBig(); $('#res').innerHTML = foodRows(F('q')); }, fixfood: () => foodForm(sheet.food, '', sheet.entry),
+  entry: v => { const x = day(date).e.find(e => e.id === v); if (!x) return; hour = hourOf(x); x.food ? portion(x.food, x) : quick(x); },
   delentry: () => { const d = date, x = sheet.entry; S.days[d].e = S.days[d].e.filter(e => e.id !== x.id); closeSheet(); changed(); toast(`${x.n} deleted`, () => editDay(d).e.push(x)); },
-  copy: v => { const l = day(shift(date, -1)).e.filter(x => x.m === +v); editDay(date).e.push(...l.map(x => ({ ...x, id: uid(), at: Date.now() }))); changed(); },
-  water: v => { const d = editDay(date); d.water = Math.max(0, (d.water || 0) + +v); changed(); },
+  copy: () => { const l = day(shift(date, -1)).e; editDay(date).e.push(...l.map(x => ({ ...x, id: uid(), at: Date.now() }))); changed(); },
+  water: v => { const d = editDay(date); d.water = Math.max(0, (d.water || 0) + +v); changed(); if (sheet.open) daySheet(); else toast(`Water: ${d.water} glass${d.water === 1 ? '' : 'es'}`, () => d.water--); },
   weigh: () => { const k = date; openSheet('Body weight', `${field('bw', `${dayName(k)}, ${S.set.unit}`, day(k).kg ? out(day(k).kg) : '')}<button class="pri">Save weight</button>`); sheet.onsub = () => { const w = into(F('bw')); if (w && (w < 20 || w > 400)) return toast('Check that number'); editDay(k).kg = w || undefined; closeSheet(); changed(); }; $('#bw').focus(); },
   torch: () => { const t = cam?.getVideoTracks()[0]; if (t) t.applyConstraints({ advanced: [{ torch: sheet.lit = !sheet.lit }] }).catch(() => {}); },
-  empty: () => begin('Workout', []), start: v => { const r = [...S.routines, ...PROGRAMS].find(r => r.id === v); begin(r.n, r.x); },
+  empty: () => begin('Workout', []), start: v => { const [id, w, i] = v.split('.'), r = findW(id); if (!r) return; if (sheet.open) closeSheet(); begin(r.n, r.x, i ? `${w}.${i}` : null); },
   addset: v => { const s = S.active.x[+v].s, l = s.at(-1); s.push({ w: l?.w ?? null, r: null }); changed(); }, rmset: v => { S.active.x[+v].s.pop(); changed(); },
   settype: v => { const [i, j] = at(v), s = S.active.x[i].s[j]; s.t = { undefined: 'W', '': 'W', W: 'D', D: '' }[s.t]; changed(); },
   tick: v => {
@@ -569,7 +631,7 @@ const A = {
   unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
   range: v => { range = v; render(); },
   rest: v => { restEnd = +v ? restEnd + v * 1000 : 0; tick(); },
-  addex: () => exSheet(planEx), library: () => exSheet(formSheet, 'Exercise library'), form: v => formSheet(v), muscle: v => { exMuscle = v; sheet.exShow(); }, graph: v => graph(v), metric: v => graph(sheet.graph, v),
+  addex: () => exSheet(planEx), library: () => exSheet(n => formSheet(n), 'Exercise library'), form: (v, b) => formSheet(v, b.dataset.back), muscle: v => { exMuscle = v; sheet.exShow(); }, graph: v => graph(v), metric: v => graph(sheet.graph, v),
   exmenu: v => { const i = +v, l = S.active.x; openSheet(l[i].n, `<button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button><button type="button" class="link" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
   moveex: v => { const [i, d] = at(v), l = S.active.x; [l[i], l[i + d]] = [l[i + d], l[i]]; closeSheet(); changed(); },
   swapex: v => exSheet(n => { const x = S.active.x[+v]; x.n = n; x.s = x.s.map(() => ({ w: null, r: null })); closeSheet(); changed(); }),
@@ -592,6 +654,6 @@ document.addEventListener('input', e => {
 });
 let seen = key();
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) closeSheet(); } else if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
-render(); loadBig(); if (S.social) loadFriends();
+render(); toNow(); loadBig(); if (S.social) loadFriends();
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -16,4 +16,4 @@ Open the link on your phone, then Share > Add to Home Screen.
 Optional Google login through Firebase. Only a display name and finished workouts are shared, with friends you accept. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
 
 ## Credits
-`foods-au.txt` is a cleaned extract of [Open Food Facts](https://world.openfoodfacts.org), made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); barcode and online lookups use the same database. `foods-usda.txt` is from the USDA National Nutrient Database for Standard Reference, Release 28 (public domain). Barcode reader: zxing-wasm (MIT). Fonts: Barlow (OFL).
+`foods-au.txt` is a cleaned extract of [Open Food Facts](https://world.openfoodfacts.org), made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); barcode and online lookups use the same database. `foods-usda.txt` is from the USDA National Nutrient Database for Standard Reference, Release 28 (public domain). Barcode reader: zxing-wasm (MIT). Font: Lexend (OFL).

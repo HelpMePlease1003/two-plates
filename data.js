@@ -204,3 +204,25 @@ const DENSITY = Object.fromEntries(`Olive oil:.913 Canola oil:.92 Vegetable oil:
 for (const f of FOODS) if (DENSITY[f.n]) f.d = DENSITY[f.n];
 // Other names for the same thing, so either spelling finds it.
 const ALIAS = { capsicum: 'pepper', coriander: 'cilantro', rocket: 'arugula', prawn: 'shrimp', prawns: 'shrimp', mince: 'ground', beetroot: 'beet', rockmelon: 'cantaloupe', cornflour: 'cornstarch', aubergine: 'eggplant', courgette: 'zucchini', yoghurt: 'yogurt', biscuit: 'cookie', biscuits: 'cookies', lollies: 'candies', wholemeal: 'whole wheat', chilli: 'chili', porridge: 'oatmeal', kiwifruit: 'kiwi', sultanas: 'raisins', skim: 'nonfat', wholegrain: 'whole-grain', mandarin: 'tangerine', chips: 'fries', ketchup: 'tomato sauce', yogurt: 'yoghurt' };
+// Weekly plans: each day is a ready-made workout from PROGRAMS, or '' for rest.
+const PLANS = [
+  ['ppl', 'Push, Pull, Legs', ['p4', 'p5', 'p6', '', 'p4', 'p5', 'p6']],
+  ['ul', 'Upper and Lower', ['p2', 'p3', '', 'p2', 'p3', '', '']],
+  ['fb', 'Full Body', ['p0', '', 'p1', '', 'p0', '', '']]
+];
+// Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
+const SESSIONS = [
+  ['Warm up', [
+    ['Whole body warm-up', 1, [['Jumping jack', 1, 30], ['Bodyweight squat', 2, 10], ['Glute bridge', 2, 10], ['Bird dog', 1, 10], ['Incline push-up', 1, 10]]],
+    ['Shoulder warm-up', 1, [['Face pull', 2, 15], ['Rear delt fly', 2, 12], ['Incline push-up', 2, 10]]],
+    ['Hip and knee warm-up', 1, [['Glute bridge', 2, 12], ['Standing leg abduction', 2, 12], ['Bodyweight squat', 2, 10]]]]],
+  ['Short on time', [
+    ['Whole body, three moves', 1, [['Goblet squat', 3, 10], ['Dumbbell row', 3, 10], ['Dumbbell bench press', 3, 10]]],
+    ['Quick arms', 1, [['Dumbbell curl', 3, 12], ['Overhead triceps extension', 3, 12], ['Hammer curl', 2, 12]]],
+    ['Quick legs', 2, [['Leg press', 3, 12], ['Romanian deadlift', 3, 10], ['Standing calf raise', 2, 15]]]]],
+  ['No equipment', [
+    ['Bodyweight basics', 1, [['Bodyweight squat', 3, 15], ['Push-up', 3, 10], ['Reverse lunge', 3, 10], ['Glute bridge', 3, 15]]],
+    ['Core at home', 1, [['Dead bug', 3, 10], ['Crunch', 3, 15], ['Lying leg raise', 3, 10], ['Bird dog', 2, 10]]],
+    ['Bodyweight sweat', 2, [['Burpee', 4, 8], ['Mountain climber', 4, 20], ['Bodyweight squat', 4, 20], ['Push-up', 4, 10]]]]]
+].map(([c, l], i) => [c, l.map(([n, lv, x], j) => ({ id: `s${i}${j}`, n, lv, x, built: 1 }))]);
+SESSIONS.push(['Full gym', PROGRAMS]);
