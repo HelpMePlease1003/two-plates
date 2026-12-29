@@ -77,12 +77,15 @@ function toast(msg, undo) {
 /* ---------- views ---------- */
 let view = S.active ? 'train' : 'day', date = key();
 const head = (title, sub = '') => `<header class="top"><div class="bar"><h1>${title}</h1><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${sub}</header>`;
+// Red when far from the goal, through orange and yellow to green at 95-105%, then slowly back to red by 160%.
+const goalHue = (v, g) => { const x = g ? v / g : 0, near = x < .95 ? x / .95 : x <= 1.05 ? 1 : Math.max(0, 1 - (x - 1.05) / .55); return Math.round(near ** 1.5 * 135); };
+const goalColor = (v, g) => `hsl(${goalHue(v, g)} 78% 52%)`;
 function plate(t) {
   const g = S.set.kcal, left = g - t.k, C = 2 * Math.PI * 104, pc = Math.min(1, g ? t.k / g : 0);
   return `<svg class="plate" viewBox="0 0 280 280" role="img" aria-label="${r0(t.k)} of ${r0(g)} calories eaten">
   <circle cx="140" cy="146" r="132" fill="#0005"/><circle cx="140" cy="138" r="134" fill="#2c2c31"/><circle cx="140" cy="138" r="126" fill="none" stroke="#5c5c5c" stroke-width="2"/>
   <circle cx="140" cy="138" r="104" fill="none" stroke="#262626" stroke-width="20"/>
-  <circle class="arc" cx="140" cy="138" r="104" fill="none" stroke="#fff" stroke-width="20" ${pc ? 'stroke-linecap="round"' : ''} stroke-dasharray="${C}" stroke-dashoffset="${pc ? C * (1 - pc) : C}" ${pc ? '' : 'opacity="0"'} transform="rotate(-90 140 138)"/>
+  <circle class="arc" cx="140" cy="138" r="104" fill="none" stroke="${goalColor(t.k, g)}" stroke-width="20" ${pc ? 'stroke-linecap="round"' : ''} stroke-dasharray="${C}" stroke-dashoffset="${pc ? C * (1 - pc) : C}" ${pc ? '' : 'opacity="0"'} transform="rotate(-90 140 138)"/>
   <circle cx="140" cy="138" r="84" fill="#2e2e2e"/><circle cx="140" cy="138" r="84" fill="none" stroke="#5c5c5c" stroke-width="2"/>
   <text x="140" y="148" text-anchor="middle" fill="#fff" class="num" font-size="58">${r0(Math.abs(left))}</text>
   <text x="140" y="174" text-anchor="middle" fill="#dcdcdc" font-size="17">${left < 0 ? 'kcal over' : 'kcal left'}</text></svg>`;
@@ -96,9 +99,9 @@ function viewDay() {
   const bars = [[`<em aria-label="Calories">kcal</em>`, t.k, s.kcal], ['<em aria-label="Protein">P</em>', t.p, s.p], ['<em aria-label="Carbs">C</em>', t.c, s.c], ['<em aria-label="Fat">F</em>', t.f, s.f]];
   return `<header class="top foodtop"><div class="bar"><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button>
   <span class="pill">${I.cal}<span>${today ? 'Today' : fmt(date, { month: 'short', day: 'numeric' })}</span><input type="date" id="pick" value="${date}" max="${key()}" aria-label="Choose a date"></span>
-  <button class="pill" data-a="daysheet" aria-label="${r0(Math.abs(left))} calories ${left < 0 ? 'over' : 'left'}. Open day summary">${I.fire}${r0(Math.abs(left))} ${left < 0 ? 'over' : 'left'}</button></div>
+  <button class="pill" data-a="daysheet" aria-label="${r0(Math.abs(left))} calories ${left < 0 ? 'over' : 'left'}. Open day summary"><span style="color:${goalColor(t.k, s.kcal)}">${I.fire}</span>${r0(Math.abs(left))} ${left < 0 ? 'over' : 'left'}</button></div>
   <div class="days">${[...Array(7)].map((_, i) => { const k = shift(mon, i); return `<button data-a="pickday" data-v="${k}" aria-pressed="${k === date}" ${k > key() ? 'disabled' : ''} aria-label="${fmt(k)}">${fmt(k, { weekday: 'short' }).toUpperCase()}<b>${toDate(k).getDate()}</b><i class="${k === date ? 'on' : day(k).e.length ? 'log' : ''}"></i></button>`; }).join('')}</div>
-  <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g]) => `<div><span>${n}<span><b>${Math.round(v)}</b>/${g}</span></span><span class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></span></div>`).join('')}</button></header>
+  <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g]) => `<div><span>${n}<span><b>${Math.round(v)}</b>/${g}</span></span><span class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${goalColor(v, g)}"></i></span></div>`).join('')}</button></header>
   <div class="wrap">${broken ? '<div class="card"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
   ${s.done ? '' : `<div class="card"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`}
   <div>${first ? '<button class="link" data-a="early">Show earlier hours</button>' : ''}${[...Array(24 - first)].map((_, i) => {
@@ -111,7 +114,7 @@ function viewDay() {
 }
 function daySheet() {
   const t = total(date), d = day(date), s = S.set;
-  openSheet(dayName(date), `${plate(t)}<div class="macros">${[['Protein', t.p, s.p], ['Carbs', t.c, s.c], ['Fat', t.f, s.f]].map(([n, v, g]) => `<div><span>${n}</span><div><b class="num">${r0(v)}</b> <span>/ ${g} g</span></div><div class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%"></i></div></div>`).join('')}</div>
+  openSheet(dayName(date), `${plate(t)}<div class="macros">${[['Protein', t.p, s.p], ['Carbs', t.c, s.c], ['Fat', t.f, s.f]].map(([n, v, g]) => `<div><span>${n}</span><div><b class="num">${r0(v)}</b> <span>/ ${g} g</span></div><div class="track"><i style="width:${Math.min(100, g ? v / g * 100 : 0)}%;background:${goalColor(v, g)}"></i></div></div>`).join('')}</div>
   <div class="row"><span><b>Water</b><small>${d.water || 0} glasses</small></span><button type="button" class="sec" data-a="water" data-v="-1" ${d.water ? '' : 'disabled'} aria-label="Remove a glass">−</button><button type="button" class="sec" data-a="water" data-v="1" aria-label="Add a glass">+</button></div>
   <div class="row"><span><b>Body weight</b><small>${d.kg ? out(d.kg) + ' ' + s.unit : 'Not logged'}</small></span><button type="button" class="sec" data-a="weigh">${d.kg ? 'Change' : 'Log'}</button></div>
   <button type="button" class="sec" data-a="settings">Change my targets</button>`); sheet.day = true;
@@ -293,7 +296,7 @@ function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.do
 function render() {
   $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats, friends: viewFriends }[view]();
   if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
-  $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['scan', 'Scan', I.scan], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="${v === 'scan' ? 'scan' : 'go'}" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
+  $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
   tick();
 }
 
