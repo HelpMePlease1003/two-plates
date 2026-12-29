@@ -17,25 +17,34 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></
 const I = {
   day: svg('M12 3a9 9 0 1 0 .01 0M12 9a3 3 0 1 0 .01 0'), train: svg('M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'),
   scan: svg('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'), stats: svg('M4 20V11M10 20V4M16 20v-7M22 20H2'),
+  friends: svg('M9 11a3.5 3.5 0 1 0-.01 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6'),
   gear: svg('M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5'), left: svg('M15 5l-7 7 7 7'), right: svg('M9 5l7 7-7 7'), x: svg('M6 6l12 12M18 6L6 18'), tick: svg('M5 13l4 4L19 7')
 };
 
 /* ---------- saved data (this device only) ---------- */
 const KEY = 'twoplates.v1';
-const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], active: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
+const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], routines: [], exercises: [], active: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
   const o = JSON.parse(raw), b = blank();
   if (!isObj(o) || o.v !== 1 || !isObj(o.days) || !Array.isArray(o.workouts)) throw Error('Not a Two Plates backup');
   const out = { ...b, ...o, set: { ...b.set, ...(isObj(o.set) ? o.set : {}) } };
   for (const k of ['workouts', 'foods', 'routines', 'exercises']) if (!Array.isArray(out[k])) out[k] = [];
+  out.social = isObj(o.social) && isObj(o.social.sent) && typeof o.social.uid === 'string' ? o.social : null;
   for (const d of Object.values(out.days)) if (!Array.isArray(d.e)) d.e = [];
   return out;
 }
 let S = blank(), broken = false;
 try { const raw = localStorage.getItem(KEY); if (raw) S = load(raw); } catch (e) { broken = true; try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(KEY + '.damaged', raw); } catch {} }
+let friends = null, friendsErr = false; // friends.js, loaded only when it is needed
+async function loadFriends() {
+  friendsErr = false;
+  try { friends = await import('./friends.js'); } catch (e) { console.warn(e); friendsErr = true; }
+  if (view === 'friends') render();
+}
+const viewFriends = () => friends ? friends.html() : head('Friends') + `<div class="wrap">${friendsErr ? '<div class="card"><p>Friends needs a connection to load.</p><button class="sec" data-a="frload">Try again</button></div>' : '<p class="dim">Loading…</p>'}</div>`;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+  try { localStorage.setItem(KEY, JSON.stringify(S)); friends?.sync(); return true; }
   catch { toast('Not saved: this phone is out of space for the app. Make a backup in Settings.'); return false; }
 }
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { try { S = load(e.newValue); render(); } catch {} } });
@@ -137,25 +146,25 @@ function lifted() {
 }
 /* one point per day for an exercise, oldest first */
 const METRICS = { top: ['Heaviest', x => out(Math.max(...x.map(s => s.w)))], one: ['Est. 1-rep max', x => out(Math.max(...x.map(e1)))], vol: ['Total lifted', x => Math.round(out(x.reduce((t, s) => t + s.w * s.r, 0)))], reps: ['Best reps', x => Math.max(...x.map(s => s.r))] };
-function history(name) {
+function liftHistory(name) {
   const m = new Map;
   for (const w of [...S.workouts].reverse()) for (const x of w.x) if (x.n === name) { const l = x.s.filter(s => s.t !== 'W'); if (l.length) m.set(w.d, [...(m.get(w.d) || []), ...l]); }
   return [...m];
 }
-const points = (name, k) => history(name).map(([d, x]) => [d, METRICS[k][1](x)]);
-const mainMetric = name => history(name).some(([, x]) => x.some(s => s.w > 0)) ? 'top' : 'reps';
+const points = (name, k) => liftHistory(name).map(([d, x]) => [d, METRICS[k][1](x)]);
+const mainMetric = name => liftHistory(name).some(([, x]) => x.some(s => s.w > 0)) ? 'top' : 'reps';
 const change = (a, b, u) => b == null ? 'First session' : a > b ? `▲ Up ${r1(a - b)} ${u}` : a < b ? `▼ Down ${r1(b - a)} ${u}` : 'Same as last time';
 function spark(v) {
   if (v.length < 2) return ''; const l = v.slice(-12), lo = Math.min(...l), sp = Math.max(...l) - lo || 1, xy = l.map((y, i) => [4 + i / (l.length - 1) * 72, Math.max(...l) === lo ? 16 : 28 - (y - lo) / sp * 24].map(r1));
   return `<svg class="spark" viewBox="0 0 80 32" aria-hidden="true"><polyline points="${xy.map(p => p.join(' ')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3.5" fill="currentColor"/></svg>`;
 }
 function exerciseGraphs() {
-  const names = [...new Set(S.workouts.flatMap(w => w.x.map(x => x.n)))].filter(n => history(n).length);
+  const names = [...new Set(S.workouts.flatMap(w => w.x.map(x => x.n)))].filter(n => liftHistory(n).length);
   return `<section class="card span"><h2>Exercise progress</h2>${names.length ? `<p class="dim">Latest session against the one before. Tap an exercise for its graphs.</p><div class="list two">${names.map(n => { const k = mainMetric(n), v = points(n, k).map(p => p[1]), u = k === 'top' ? S.set.unit : 'reps'; return `<button class="row" data-a="graph" data-v="${esc(n)}"><span><b>${esc(n)}</b><small>${change(v.at(-1), v.at(-2), u)}</small></span>${spark(v)}<b>${v.at(-1)} ${u}</b></button>`; }).join('')}</div>` : '<p class="dim">Finish a workout and each exercise gets its own graph here.</p>'}</section>`;
 }
 function graph(name, k = mainMetric(name)) {
-  const h = history(name), p = points(name, k), u = k === 'reps' ? 'reps' : S.set.unit;
-  open(name, h.length ? `<div class="seg" role="group" aria-label="What to show">${Object.entries(METRICS).map(([m, [n]]) => `<button type="button" data-a="metric" data-v="${m}" aria-pressed="${m === k}">${n}</button>`).join('')}</div>
+  const h = liftHistory(name), p = points(name, k), u = k === 'reps' ? 'reps' : S.set.unit;
+  openSheet(name, h.length ? `<div class="seg" role="group" aria-label="What to show">${Object.entries(METRICS).map(([m, [n]]) => `<button type="button" data-a="metric" data-v="${m}" aria-pressed="${m === k}">${n}</button>`).join('')}</div>
   <div>${line(p, u)}</div>${p.length > 1 ? `<p><b>${change(p.at(-1)[1], p.at(-2)[1], u)}</b> <span class="dim">since the session before. Best: ${Math.max(...p.map(x => x[1])).toLocaleString()} ${u}</span></p>` : ''}
   <h3>Sessions</h3><div class="list">${h.slice(-30).reverse().map(([d, x]) => `<div class="row"><span><b>${short(d)}</b><small>${x.map(s => `${out(s.w)} × ${s.r}`).join(', ')}</small></span></div>`).join('')}</div>` : '<p>No finished sessions with this exercise yet. Its graph starts after your first one.</p>');
   sheet.graph = name;
@@ -172,20 +181,20 @@ function viewStats() {
   <section class="card"><h2>Sets per muscle, last 7 days</h2>${Object.keys(mus).length ? Object.entries(mus).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="mus"><span>${esc(m)}</span><div><i style="width:${n / Math.max(...Object.values(mus)) * 100}%"></i></div><b>${n}</b></div>`).join('') : '<p class="dim">No sets this week yet.</p>'}</section></div>`;
 }
 function render() {
-  $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats }[view]();
-  $('#nav').innerHTML = [['day', 'Food', I.day], ['scan', 'Scan', I.scan], ['train', 'Train', I.train], ['stats', 'Progress', I.stats]].map(([v, n, i]) => `<button data-a="${v === 'scan' ? 'scan' : 'go'}" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${i}${n}</button>`).join('');
+  $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats, friends: viewFriends }[view]();
+  $('#nav').innerHTML = [['day', 'Food', I.day], ['scan', 'Scan', I.scan], ['train', 'Train', I.train], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="${v === 'scan' ? 'scan' : 'go'}" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${i}${n}</button>`).join('');
   tick();
 }
 
 /* ---------- sheets ---------- */
 const sheet = $('#sheet');
-function open(title, html) {
-  stopCam(); sheet.innerHTML = `<form class="sh" novalidate><div class="bar"><h2>${esc(title)}</h2><button type="button" class="ic" data-a="close" aria-label="Close">${I.x}</button></div>${html}</form>`;
+function openSheet(title, html) {
+  stopCam(); const t = $('#toast'); if (sheet.contains(t)) document.body.append(t); sheet.innerHTML = `<form class="sh" novalidate><div class="bar"><h2>${esc(title)}</h2><button type="button" class="ic" data-a="close" aria-label="Close">${I.x}</button></div>${html}</form>`;
   sheet.onsub = null; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0;
 }
-const close = () => sheet.close();
+const closeSheet = () => sheet.close();
 sheet.addEventListener('close', () => { stopCam(); document.body.append($('#toast')); });
-sheet.addEventListener('click', e => { if (e.target === sheet) close(); });
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 sheet.addEventListener('submit', e => { e.preventDefault(); sheet.onsub?.(); });
 const F = id => $('#' + id)?.value ?? '';
 const field = (id, label, v = '', x = 'inputmode="decimal"') => `<label>${label}<input id="${id}" value="${esc(v)}" autocomplete="off" ${x}></label>`;
@@ -266,13 +275,13 @@ async function online() {
   finally { clearTimeout(t); }
 }
 function addSheet() {
-  open('Add to ' + MEALS[meal].toLowerCase(), `<input id="q" type="search" placeholder="Try: 30 ml olive oil" aria-label="Search foods" autocomplete="off">
+  openSheet('Add to ' + MEALS[meal].toLowerCase(), `<input id="q" type="search" placeholder="Try: 30 ml olive oil" aria-label="Search foods" autocomplete="off">
   <div class="g3"><button type="button" class="pri" data-a="scan" data-v="keep">Scan</button><button type="button" class="sec" data-a="quick">Quick add</button><button type="button" class="sec" data-a="newfood">New food</button></div>
   <div class="list" id="res">${foodRows('')}</div>`);
 }
 function portion(f, entry, amt) {
   const us = unitsFor(f), ok = x => x && us.some(([k]) => k === x.u), init = entry && ok(entry) ? entry : ok(amt) ? amt : { q: 1, u: 's' };
-  open(f.n, `${f.b ? `<p class="dim">${esc(f.b)}</p>` : ''}<div class="g2">${field('qty', 'Amount', init.q)}<label>Unit<select id="unit">${us.map(([k, n]) => `<option value="${k}" ${k === init.u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
+  openSheet(f.n, `${f.b ? `<p class="dim">${esc(f.b)}</p>` : ''}<div class="g2">${field('qty', 'Amount', init.q)}<label>Unit<select id="unit">${us.map(([k, n]) => `<option value="${k}" ${k === init.u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>
   <div class="seg" role="group" aria-label="Meal">${MEALS.map((m, i) => `<button type="button" data-a="meal" data-v="${i}" aria-pressed="${i === meal}">${m}</button>`).join('')}</div>
   <div class="tot" id="tot"></div>${f.code ? '<p class="dim">Check the numbers against the package. Volunteers enter them, so some are wrong.</p>' : ''}
   <button class="pri">${entry ? 'Save' : 'Add'}</button><div class="btns"><button type="button" class="sec" data-a="fixfood">Correct this food</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}</div>`);
@@ -288,11 +297,11 @@ function portion(f, entry, amt) {
 function putEntry(x) {
   const d = editDay(date); x.m = meal;
   if (x.id) { const i = d.e.findIndex(e => e.id === x.id); if (i < 0) d.e.push(x); else d.e[i] = x; } else { x.id = uid(); x.at = Date.now(); d.e.push(x); }
-  if (save()) toast(`${x.n} saved to ${MEALS[meal].toLowerCase()}`); close(); render();
+  if (save()) toast(`${x.n} saved to ${MEALS[meal].toLowerCase()}`); closeSheet(); render();
 }
 function foodForm(f = {}, note = '', entry) {
   const m = f.g ? f.g / 100 : 1, v = n => f[n] == null ? '' : r1(f[n] * m);
-  open(f.n ? 'Edit food' : 'New food', `${note ? `<p>${esc(note)}</p>` : ''}${field('fn', 'Name', f.n, '')}<div class="g2">${field('fs', 'Serving', f.s || 'serving', '')}${field('fg', 'Grams per serving', f.ng ? '' : f.g || '', 'inputmode="decimal" placeholder="Optional"')}</div>
+  openSheet(f.n ? 'Edit food' : 'New food', `${note ? `<p>${esc(note)}</p>` : ''}${field('fn', 'Name', f.n, '')}<div class="g2">${field('fs', 'Serving', f.s || 'serving', '')}${field('fg', 'Grams per serving', f.ng ? '' : f.g || '', 'inputmode="decimal" placeholder="Optional"')}</div>
   <p class="dim">Numbers for one serving, from the label</p><div class="g4">${field('fk', 'kcal', f.k == null ? '' : r1(f.k * m))}${field('fp', 'Protein', v('p'))}${field('fc', 'Carbs', v('c'))}${field('ff', 'Fat', v('f'))}</div>${field('fj', 'Label only shows kJ? Type it here', '')}<button class="pri">Save and choose amount</button>`);
   $('#fj').oninput = () => { if (num(F('fj'))) $('#fk').value = r1(num(F('fj')) / 4.184); };
   sheet.onsub = () => {
@@ -305,7 +314,7 @@ function foodForm(f = {}, note = '', entry) {
 }
 function keepFood(f) { S.foods = [f, ...S.foods.filter(x => x.id !== f.id)]; save(); }
 function quick(entry) {
-  open(entry ? 'Edit quick add' : 'Quick add', `${field('qn', 'Name (optional)', entry?.n, '')}<div class="g4">${field('qk', 'kcal', entry ? r1(entry.k) : '')}${field('qp', 'Protein', entry ? r1(entry.p) : '')}${field('qc', 'Carbs', entry ? r1(entry.c) : '')}${field('qf', 'Fat', entry ? r1(entry.f) : '')}</div><button class="pri">Save</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}`);
+  openSheet(entry ? 'Edit quick add' : 'Quick add', `${field('qn', 'Name (optional)', entry?.n, '')}<div class="g4">${field('qk', 'kcal', entry ? r1(entry.k) : '')}${field('qp', 'Protein', entry ? r1(entry.p) : '')}${field('qc', 'Carbs', entry ? r1(entry.c) : '')}${field('qf', 'Fat', entry ? r1(entry.f) : '')}</div><button class="pri">Save</button>${entry ? '<button type="button" class="sec" data-a="delentry">Delete</button>' : ''}`);
   sheet.entry = entry;
   sheet.onsub = () => { if (!num(F('qk'))) return toast('Enter the calories first'); putEntry({ ...entry, n: F('qn').trim() || 'Quick add', k: num(F('qk')), p: num(F('qp')), c: num(F('qc')), f: num(F('qf')), d: 'Quick add' }); };
 }
@@ -327,7 +336,7 @@ async function decode(src) {
   return r ? (r.format === 'UPC-E' && r.text.length === 8 ? upcE(r.text) : r.text) : '';
 }
 async function scan() {
-  open('Scan a barcode', `<div class="cam"><video id="vid" playsinline muted autoplay></video></div><p id="cmsg" role="status">Starting the camera…</p>
+  openSheet('Scan a barcode', `<div class="cam"><video id="vid" playsinline muted autoplay></video></div><p id="cmsg" role="status">Starting the camera…</p>
   <div class="btns"><button type="button" class="sec" data-a="torch" id="torch" hidden>Light</button><label class="sec" style="border-radius:10px;padding:10px 14px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Use a photo<input id="photo" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
   ${field('code', 'Or type the number under the bars', '', 'inputmode="numeric"')}<button class="sec">Look up number</button>`);
   const run = camRun, msg = t => { if (run === camRun && $('#cmsg')) $('#cmsg').textContent = t; };
@@ -362,7 +371,7 @@ function fromOFF(p, code) {
 }
 async function lookup(code) {
   const bare = c => c.replace(/^0+/, ''), mine = S.foods.find(f => f.code && bare(f.code) === bare(code)); if (mine) return portion(mine);
-  open('Looking it up', `<p>Finding ${esc(code)}…</p>`); const run = camRun, ac = new AbortController, t = setTimeout(() => ac.abort(), 12000);
+  openSheet('Looking it up', `<p>Finding ${esc(code)}…</p>`); const run = camRun, ac = new AbortController, t = setTimeout(() => ac.abort(), 12000);
   let miss = 'That product is not in the food database yet. Copy the label once and the app will remember it.', got = null;
   try {
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}?fields=product_name,brands,serving_size,serving_quantity,nutriments`, { signal: ac.signal });
@@ -386,7 +395,7 @@ setInterval(tick, 500);
 function begin(n, x) { S.active = { id: uid(), n, at: Date.now(), x: x.map(([n, s, r]) => ({ n, r, s: [...Array(s)].map(() => ({ w: null, r: null })) })) }; view = 'train'; save(); render(); scrollTo(0, 0); }
 let onPick;
 function exSheet(cb) {
-  onPick = cb; open('Choose an exercise', '<input id="xq" type="search" placeholder="Search or name a new one" aria-label="Search exercises" autocomplete="off"><div id="xr"></div>');
+  onPick = cb; openSheet('Choose an exercise', '<input id="xq" type="search" placeholder="Search or name a new one" aria-label="Search exercises" autocomplete="off"><div id="xr"></div>');
   const show = () => {
     const q = F('xq').trim(), l = q.toLowerCase(), all = [...Object.entries(EXERCISES).flatMap(([m, a]) => a.map(n => [n, m])), ...S.exercises.map(x => [x.n, x.m])];
     const hit = all.filter(([n, m]) => `${n} ${m}`.toLowerCase().includes(l));
@@ -396,22 +405,22 @@ function exSheet(cb) {
 let draft;
 function planEx(n) {
   const p = last(n).filter(s => s.t !== 'W'), top = p[0];
-  open(n, `<div class="g3">${field('es', 'Sets', p.length || 3, 'inputmode="numeric"')}${field('er', 'Reps', top?.r || 10, 'inputmode="numeric"')}${field('ew', `Weight, ${S.set.unit}`, top?.w ? out(top.w) : '', 'inputmode="decimal" placeholder="0"')}</div>
+  openSheet(n, `<div class="g3">${field('es', 'Sets', p.length || 3, 'inputmode="numeric"')}${field('er', 'Reps', top?.r || 10, 'inputmode="numeric"')}${field('ew', `Weight, ${S.set.unit}`, top?.w ? out(top.w) : '', 'inputmode="decimal" placeholder="0"')}</div>
   ${p.length ? `<p class="dim">Last time: ${p.map(s => `${out(s.w)} × ${s.r}`).join(', ')}</p>` : ''}<button class="pri">Add to workout</button><p class="dim">You can still change any set as you go.</p>`);
   sheet.onsub = () => {
     const c = Math.round(num(F('es'))), r = Math.round(num(F('er'))), w = F('ew').trim() ? into(F('ew')) : null;
     if (c < 1 || c > 20) return toast('Choose 1 to 20 sets'); if (!r) return toast('Enter the reps first');
-    S.active.x.push({ n, r, s: [...Array(c)].map(() => ({ w, r })) }); close(); changed(); scrollTo(0, document.body.scrollHeight);
+    S.active.x.push({ n, r, s: [...Array(c)].map(() => ({ w, r })) }); closeSheet(); changed(); scrollTo(0, document.body.scrollHeight);
   };
 }
 function routineSheet() {
-  open(draft.id ? 'Edit routine' : 'New routine', `${field('rn', 'Name', draft.n, '')}<div class="list">${draft.x.map((x, i) => `<div class="row"><span><b>${esc(x[0])}</b></span><input style="width:58px" inputmode="numeric" data-r="${i}.1" aria-label="Sets of ${esc(x[0])}" value="${x[1]}"><small>×</small><input style="width:58px" inputmode="numeric" data-r="${i}.2" aria-label="Reps of ${esc(x[0])}" value="${x[2]}"><button type="button" class="ic" data-a="rmr" data-v="${i}" aria-label="Remove ${esc(x[0])}">${I.x}</button></div>`).join('') || '<p class="dim">Add your first exercise. Each one gets sets × reps.</p>'}</div>
+  openSheet(draft.id ? 'Edit routine' : 'New routine', `${field('rn', 'Name', draft.n, '')}<div class="list">${draft.x.map((x, i) => `<div class="row"><span><b>${esc(x[0])}</b></span><input style="width:58px" inputmode="numeric" data-r="${i}.1" aria-label="Sets of ${esc(x[0])}" value="${x[1]}"><small>×</small><input style="width:58px" inputmode="numeric" data-r="${i}.2" aria-label="Reps of ${esc(x[0])}" value="${x[2]}"><button type="button" class="ic" data-a="rmr" data-v="${i}" aria-label="Remove ${esc(x[0])}">${I.x}</button></div>`).join('') || '<p class="dim">Add your first exercise. Each one gets sets × reps.</p>'}</div>
   <button type="button" class="sec" data-a="addr">Add exercise</button><button class="pri">Save routine</button>${draft.id ? '<button type="button" class="link" data-a="delr">Delete routine</button>' : ''}`);
   $('#rn').oninput = () => draft.n = F('rn');
   sheet.onsub = () => {
     if (!draft.n.trim()) return toast('Name the routine first'); if (!draft.x.length) return toast('Add an exercise first');
     const r = { id: draft.id || uid(), n: draft.n.trim(), x: draft.x.map(([n, s, r]) => [n, Math.min(20, Math.max(1, Math.round(num(s)))), Math.round(num(r))]) }, i = S.routines.findIndex(x => x.id === r.id);
-    i < 0 ? S.routines.push(r) : S.routines[i] = r; save(); close(); render();
+    i < 0 ? S.routines.push(r) : S.routines[i] = r; save(); closeSheet(); render();
   };
 }
 function finish() {
@@ -422,7 +431,7 @@ function finish() {
   S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); S.active = null; restEnd = 0; save(); render(); scrollTo(0, 0); showWorkout(w, pr);
 }
 function showWorkout(w, pr = []) {
-  open(w.n, `<p class="dim">${fmt(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${tot(volume(w))} ${totalUnit()} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
+  openSheet(w.n, `<p class="dim">${fmt(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${tot(volume(w))} ${totalUnit()} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
   <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${x.s.map(s => `${out(s.w)} ${S.set.unit} × ${s.r}${s.t ? ` (${{ W: 'warm-up', D: 'drop' }[s.t]})` : ''}`).join(', ')}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`);
 }
@@ -430,15 +439,16 @@ function showWorkout(w, pr = []) {
 /* ---------- settings ---------- */
 function settings() {
   const s = S.set;
-  open('Settings', `<h3>Daily targets</h3><div class="g4">${field('sk', 'kcal', s.kcal)}${field('sp', 'Protein', s.p)}${field('sc', 'Carbs', s.c)}${field('sf', 'Fat', s.f)}</div><button type="button" class="sec" data-a="calc">Work out my targets</button>
+  openSheet('Settings', `<h3>Daily targets</h3><div class="g4">${field('sk', 'kcal', s.kcal)}${field('sp', 'Protein', s.p)}${field('sc', 'Carbs', s.c)}${field('sf', 'Fat', s.f)}</div><button type="button" class="sec" data-a="calc">Work out my targets</button>
   <div class="g2"><label>Weight unit<select id="su"><option value="lb">Pounds</option><option value="kg" ${s.unit === 'kg' ? 'selected' : ''}>Kilograms</option></select></label>${field('sr', 'Rest timer, seconds', s.rest, 'inputmode="numeric"')}</div><button class="pri">Save settings</button>
-  <h3>Backup</h3><p class="dim">Everything is stored only on this phone. Save a backup now and then, and before you change phones or delete the app.</p>
+  ${friends?.signedIn() ? '<h3>Friends</h3><button type="button" class="sec" data-a="fr" data-v="account">Friends account and sharing</button>' : ''}
+  <h3>Backup</h3><p class="dim">Your logs are kept on this phone. If you use Friends, a copy of your finished workouts is online too. Save a backup now and then, and before you change phones or delete the app.</p>
   <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:10px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
   <p class="dim">Packaged products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:inherit">Open Food Facts</a>, under the Open Database License. A scan or online search sends them only the barcode or the words you typed. Generic foods come from the USDA National Nutrient Database, release 28.</p>`);
-  sheet.onsub = () => { if (!num(F('sk'))) return toast('Enter a calorie target first'); Object.assign(s, { kcal: Math.round(num(F('sk'))), p: Math.round(num(F('sp'))), c: Math.round(num(F('sc'))), f: Math.round(num(F('sf'))), unit: F('su'), ...(F('su') !== s.unit ? { tonnes: false } : {}), rest: Math.round(num(F('sr'))), done: 1 }); save(); close(); render(); };
+  sheet.onsub = () => { if (!num(F('sk'))) return toast('Enter a calorie target first'); Object.assign(s, { kcal: Math.round(num(F('sk'))), p: Math.round(num(F('sp'))), c: Math.round(num(F('sc'))), f: Math.round(num(F('sf'))), unit: F('su'), ...(F('su') !== s.unit ? { tonnes: false } : {}), rest: Math.round(num(F('sr'))), done: 1 }); save(); closeSheet(); render(); };
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; S = n; broken = false; save(); close(); render(); toast('Backup restored'); }
+    try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; S = n; broken = false; save(); closeSheet(); render(); toast('Backup restored'); }
     catch { toast('That file is not a Two Plates backup'); }
   };
 }
@@ -450,7 +460,7 @@ async function backup() {
 function calcSheet() {
   const lb = S.set.unit === 'lb', kg = Object.keys(S.days).sort().reverse().map(d => S.days[d].kg).find(Boolean), b = S.set.body || {};
   const opt = (id, l, o, v) => `<label>${l}<select id="${id}">${o.map(([a, t]) => `<option value="${a}" ${String(a) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
-  open('Work out my targets', `<div class="g2">${opt('xs', 'Sex', [['m', 'Male'], ['f', 'Female']], b.s)}${field('xa', 'Age', b.a || '', 'inputmode="numeric"')}</div>
+  openSheet('Work out my targets', `<div class="g2">${opt('xs', 'Sex', [['m', 'Male'], ['f', 'Female']], b.s)}${field('xa', 'Age', b.a || '', 'inputmode="numeric"')}</div>
   <div class="${lb ? 'g3' : 'g2'}">${lb ? field('xft', 'Height, ft', b.h ? Math.floor(Math.round(b.h / 2.54) / 12) : '') + field('xin', 'Inches', b.h ? Math.round(b.h / 2.54) % 12 : '') : field('xcm', 'Height, cm', b.h ? Math.round(b.h) : '')}${field('xw', `Weight, ${S.set.unit}`, kg || b.w ? out(kg || b.w) : '')}</div>
   ${opt('xact', 'Activity', [[1.2, 'Mostly sitting, little exercise'], [1.375, 'Training 1 to 3 days a week'], [1.55, 'Training 3 to 5 days a week'], [1.725, 'Training 6 to 7 days a week']], b.x || 1.375)}${opt('xg', 'Goal', [[.82, 'Lose fat'], [1, 'Maintain'], [1.1, 'Build muscle']], b.g || 1)}
   <button class="pri">Set my targets</button><p class="dim">An estimate for adults (Mifflin-St Jeor formula). Adjust it after two or three weeks of real weigh-ins. If you're pregnant or have a medical condition, get your numbers from a clinician.</p>`);
@@ -459,7 +469,7 @@ function calcSheet() {
     if (a && a < 18) return toast('This formula is for adults, 18 and over'); if (!a || a > 110 || h < 100 || h > 250 || w < 30 || w > 350) return toast('Check your age, height and weight');
     const k = Math.round(Math.max(m ? 1500 : 1200, (10 * w + 6.25 * h - 5 * a + (m ? 5 : -161)) * act * g) / 10) * 10;
     const p = Math.round(Math.min(w * (g < 1 ? 2 : 1.8), k * .35 / 4)), f = Math.round(k * .27 / 9);
-    Object.assign(S.set, { kcal: k, p, f, c: Math.round((k - p * 4 - f * 9) / 4), done: 1, body: { s: F('xs'), a, h, w, x: act, g } }); save(); close(); render(); toast(`Target set: ${r0(k)} kcal, ${p} g protein`);
+    Object.assign(S.set, { kcal: k, p, f, c: Math.round((k - p * 4 - f * 9) / 4), done: 1, body: { s: F('xs'), a, h, w, x: act, g } }); save(); closeSheet(); render(); toast(`Target set: ${r0(k)} kcal, ${p} g protein`);
   };
 }
 
@@ -467,15 +477,15 @@ function calcSheet() {
 const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
-  go: v => { view = v; if (v === 'day') date = key(); render(); scrollTo(0, 0); }, date: v => { const n = shift(date, +v); if (n <= key()) { date = n; render(); } },
-  close, settings, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
+  go: v => { view = v; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); scrollTo(0, 0); }, date: v => { const n = shift(date, +v); if (n <= key()) { date = n; render(); } },
+  close: closeSheet, settings, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { meal = +v; addSheet(); }, quick: () => quick(), newfood: () => foodForm(), scan: v => { if (v !== 'keep') { meal = autoMeal(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
   food: v => portion(found[+v], null, want), online, reload: () => { loadBig(); $('#res').innerHTML = foodRows(F('q')); }, meal: (v, b) => { meal = +v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); }, fixfood: () => foodForm(sheet.food, '', sheet.entry),
   entry: v => { const x = day(date).e.find(e => e.id === v); if (!x) return; meal = x.m; x.food ? portion(x.food, x) : quick(x); },
-  delentry: () => { const d = date, x = sheet.entry; S.days[d].e = S.days[d].e.filter(e => e.id !== x.id); close(); changed(); toast(`${x.n} deleted`, () => editDay(d).e.push(x)); },
+  delentry: () => { const d = date, x = sheet.entry; S.days[d].e = S.days[d].e.filter(e => e.id !== x.id); closeSheet(); changed(); toast(`${x.n} deleted`, () => editDay(d).e.push(x)); },
   copy: v => { const l = day(shift(date, -1)).e.filter(x => x.m === +v); editDay(date).e.push(...l.map(x => ({ ...x, id: uid(), at: Date.now() }))); changed(); },
   water: v => { const d = editDay(date); d.water = Math.max(0, (d.water || 0) + +v); changed(); },
-  weigh: () => { const k = date; open('Body weight', `${field('bw', `${dayName(k)}, ${S.set.unit}`, day(k).kg ? out(day(k).kg) : '')}<button class="pri">Save weight</button>`); sheet.onsub = () => { const w = into(F('bw')); if (w && (w < 20 || w > 400)) return toast('Check that number'); editDay(k).kg = w || undefined; close(); changed(); }; $('#bw').focus(); },
+  weigh: () => { const k = date; openSheet('Body weight', `${field('bw', `${dayName(k)}, ${S.set.unit}`, day(k).kg ? out(day(k).kg) : '')}<button class="pri">Save weight</button>`); sheet.onsub = () => { const w = into(F('bw')); if (w && (w < 20 || w > 400)) return toast('Check that number'); editDay(k).kg = w || undefined; closeSheet(); changed(); }; $('#bw').focus(); },
   torch: () => { const t = cam?.getVideoTracks()[0]; if (t) t.applyConstraints({ advanced: [{ torch: sheet.lit = !sheet.lit }] }).catch(() => {}); },
   empty: () => begin('Workout', []), start: v => { const r = [...S.routines, ...PROGRAMS].find(r => r.id === v); begin(r.n, r.x); },
   addset: v => { const s = S.active.x[+v].s, l = s.at(-1); s.push({ w: l?.w ?? null, r: null }); changed(); }, rmset: v => { S.active.x[+v].s.pop(); changed(); },
@@ -485,22 +495,23 @@ const A = {
     const p = last(x.n)[j]; s.w ??= p?.w ?? 0; s.r ??= p?.r ?? (x.r || null); if (!s.r) return toast('Enter the reps first'); s.ok = 1;
     if (S.set.rest) { restEnd = Date.now() + S.set.rest * 1000; try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
   },
+  fr: (v, b) => friends.act(v, b), frload: loadFriends,
   unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
   range: v => { range = v; render(); },
   rest: v => { restEnd = +v ? restEnd + v * 1000 : 0; tick(); },
   addex: () => exSheet(planEx), graph: v => graph(v), metric: v => graph(sheet.graph, v),
-  exmenu: v => { const i = +v, l = S.active.x; open(l[i].n, `<button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button><button type="button" class="link" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
-  moveex: v => { const [i, d] = at(v), l = S.active.x; [l[i], l[i + d]] = [l[i + d], l[i]]; close(); changed(); },
-  swapex: v => exSheet(n => { const x = S.active.x[+v]; x.n = n; x.s = x.s.map(() => ({ w: null, r: null })); close(); changed(); }),
-  rmex: v => { const [x] = S.active.x.splice(+v, 1), a = S.active; close(); changed(); toast(`${x.n} removed`, () => a.x.splice(+v, 0, x)); },
+  exmenu: v => { const i = +v, l = S.active.x; openSheet(l[i].n, `<button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button><button type="button" class="link" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
+  moveex: v => { const [i, d] = at(v), l = S.active.x; [l[i], l[i + d]] = [l[i + d], l[i]]; closeSheet(); changed(); },
+  swapex: v => exSheet(n => { const x = S.active.x[+v]; x.n = n; x.s = x.s.map(() => ({ w: null, r: null })); closeSheet(); changed(); }),
+  rmex: v => { const [x] = S.active.x.splice(+v, 1), a = S.active; closeSheet(); changed(); toast(`${x.n} removed`, () => a.x.splice(+v, 0, x)); },
   pickex: v => onPick(v), newex: () => { const n = F('xq').trim(); S.exercises.push({ n, m: F('xm') }); save(); onPick(n); },
   finish, discard: () => { const a = S.active; S.active = null; restEnd = 0; changed(); toast('Workout discarded', () => S.active ||= a); },
-  workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); close(); begin(w.n, w.x.map(x => [x.n, x.s.length, x.s[0].r])); },
-  delw: v => { const w = S.workouts.find(w => w.id === v); S.workouts = S.workouts.filter(x => x !== w); close(); changed(); toast('Workout deleted', () => { S.workouts.push(w); S.workouts.sort((a, b) => b.at - a.at); }); },
+  workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); closeSheet(); begin(w.n, w.x.map(x => [x.n, x.s.length, x.s[0].r])); },
+  delw: v => { const w = S.workouts.find(w => w.id === v); S.workouts = S.workouts.filter(x => x !== w); closeSheet(); changed(); toast('Workout deleted', () => { S.workouts.push(w); S.workouts.sort((a, b) => b.at - a.at); }); },
   wtor: v => { const w = S.workouts.find(w => w.id === v); draft = { n: w.n, x: w.x.map(x => [x.n, x.s.length, x.s[0].r]) }; routineSheet(); },
   routine: v => { draft = v ? structuredClone(S.routines.find(r => r.id === v)) : { n: '', x: [] }; routineSheet(); },
   addr: () => exSheet(n => { draft.x.push([n, 3, 10]); routineSheet(); }), rmr: v => { draft.x.splice(+v, 1); routineSheet(); },
-  delr: () => { const r = S.routines.find(r => r.id === draft.id); S.routines = S.routines.filter(x => x !== r); close(); changed(); toast('Routine deleted', () => S.routines.push(r)); }
+  delr: () => { const r = S.routines.find(r => r.id === draft.id); S.routines = S.routines.filter(x => x !== r); closeSheet(); changed(); toast('Routine deleted', () => S.routines.push(r)); }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
@@ -510,7 +521,7 @@ document.addEventListener('input', e => {
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
 let seen = key();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) close(); } else if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
-render(); loadBig();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) closeSheet(); } else if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
+render(); loadBig(); if (S.social) loadFriends();
 navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function on() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function link(u) { return /databases/$(db)/documents/friendships/$(pair(me(), u)); }
+
+    // Display name. Seen only by you and people you have a request or friendship with.
+    match /people/{u} {
+      allow get: if on() && (me() == u || exists(link(u)));
+      allow create, update: if on() && me() == u
+        && request.resource.data.keys().hasOnly(['name', 'code'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.code is string && request.resource.data.code.size() == 8;
+      allow delete: if on() && me() == u;
+    }
+
+    // Friend codes can be looked up one at a time, never listed.
+    match /codes/{c} {
+      allow get: if on();
+      allow create: if on() && c.matches('^[A-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == me();
+      allow delete: if on() && resource.data.uid == me();
+    }
+
+    // Only the person who received a request can accept it. Either can end it.
+    match /friendships/{id} {
+      allow read: if on() && me() in resource.data.users;
+      allow create: if on()
+        && request.resource.data.keys().hasOnly(['users', 'from', 'status', 'at'])
+        && request.resource.data.users is list && request.resource.data.users.size() == 2
+        && me() in request.resource.data.users
+        && request.resource.data.users[0] < request.resource.data.users[1]
+        && id == request.resource.data.users[0] + '_' + request.resource.data.users[1]
+        && request.resource.data.from == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.at is number;
+      allow update: if on() && me() in resource.data.users && resource.data.from != me()
+        && resource.data.status == 'pending' && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if on() && me() in resource.data.users;
+    }
+
+    // Finished workouts: yours to write, accepted friends may read.
+    match /users/{u}/workouts/{w} {
+      allow read: if on() && (me() == u
+        || (exists(link(u)) && get(link(u)).data.status == 'accepted'));
+      allow create, update: if on() && me() == u
+        && request.resource.data.keys().hasOnly(['n', 'd', 'at', 'end', 'x'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 100
+        && request.resource.data.d is string && request.resource.data.d.size() == 10
+        && request.resource.data.at is number && request.resource.data.end is number
+        && request.resource.data.x is list && request.resource.data.x.size() <= 100;
+      allow delete: if on() && me() == u;
+    }
+  }
+}
