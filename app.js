@@ -25,7 +25,7 @@ const I = {
 /* ---------- saved data (this device only) ---------- */
 // The copy in test/ runs the same code on its own copy of the data. Live starts by clearing that copy.
 const TEST = location.pathname.includes('/test/'), KEY = TEST ? 'twoplates.test' : 'twoplates.v1';
-if (!TEST) try { localStorage.removeItem('twoplates.test'); } catch {}
+if (!TEST) try { localStorage.removeItem('twoplates.test'); localStorage.removeItem('twoplates.test.last'); } catch {}
 else if (!localStorage.getItem(KEY)) { location.replace('../'); throw 'Test opens from Settings in the live app'; }
 const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routines: [], exercises: [], cardio: [], move: null, active: null, plan: null, social: null, set: { kcal: 2200, p: 150, c: 230, f: 75, unit: 'lb', rest: 90 } });
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -88,7 +88,14 @@ function toast(msg, undo) {
 }
 
 /* ---------- views ---------- */
-let view = 'train', date = key(); // the app always opens on the lifting page
+// Opens on the lifting page. With a workout or run going, it opens where you were instead.
+const busy = () => !!(S.active || S.move);
+const [view0, area0] = (() => {
+  if (!busy()) return ['train', 'lift'];
+  try { const [v, a] = JSON.parse(localStorage.getItem(KEY + '.last')); if (['train', 'day', 'prs', 'stats', 'friends'].includes(v) && ['lift', 'fit'].includes(a)) return [v, a]; } catch {}
+  return ['train', S.active ? 'lift' : 'fit'];
+})();
+let view = view0, date = key();
 const head = (title, sub = '') => `<header class="top"><div class="bar"><h1>${title}</h1><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${sub}</header>`;
 // Red when far from the goal, through orange and yellow to green at 95-105%, then slowly back to red by 160%.
 // Protein stays green once it is reached.
@@ -219,7 +226,7 @@ const logRow = w => `<button type="button" class="row" data-a="workout" data-v="
 const logs = () => openSheet('Workout logs', (S.workouts.length ? `<div class="list">${S.workouts.slice(0, 200).map(w => logRow(w)).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'));
 const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`).join('')}</div>` : '<p class="dim">Your own workouts will be listed here. You can also use them in a custom split.</p>'}`);
 const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="#fafafa"/><circle cx="21" cy="17" r="12" fill="#77777d" stroke="#0a0a0b" stroke-width="2"/><circle cx="21" cy="17" r="3.5" fill="#0a0a0b"/></svg>';
-let area = 'lift', part = 'lift'; // open subsection of Train and of Progress
+let area = area0, part = 'lift'; // open subsection of Train and of Progress
 const tabs = (act, now, l) => `<div class="seg tabs" role="group" aria-label="Section">${l.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === now}">${n}</button>`).join('')}</div>`;
 const trainTabs = () => tabs('area', area, [['lift', 'Weightlifting'], ['fit', 'Fitness']]);
 function viewTrain() {
@@ -381,6 +388,7 @@ function prList() {
 const viewPrs = () => head('Personal records', `<input id="pq" type="search" value="${esc(prq)}" placeholder="Search an exercise" aria-label="Search your personal records" autocomplete="off">`) + `<div class="wrap" id="prs">${prList()}</div>`;
 function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .4)); else scrollTo(0, 0); }
 function render() {
+  if (busy()) try { localStorage.setItem(KEY + '.last', JSON.stringify([view, area])); } catch {}
   $('#main').innerHTML = { day: viewDay, train: viewTrain, prs: viewPrs, stats: viewStats, friends: viewFriends }[view]();
   if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
   $('#nav').innerHTML = [['train', 'Train', I.train], ['day', 'Food', I.food], ['prs', 'PRs', I.cup], ['stats', 'Progress', I.stats], ['friends', 'Friends', I.friends]].map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''} aria-label="${n}">${i}</button>`).join('');
@@ -814,8 +822,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => { if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
 let seen = key(), left = 0; // left: when the app was last put in the background
 document.addEventListener('visibilitychange', () => { if (document.hidden) { left = Date.now(); if (cam) closeSheet(); return; }
-  if (Date.now() - left > 18e5 && !sheet.open && view !== 'train') { area = 'lift'; A.go('train'); } // back after half an hour counts as opening it again
+  if (Date.now() - left > 18e5 && !busy() && !sheet.open && view !== 'train') { area = 'lift'; A.go('train'); } // back after half an hour counts as opening it again
   if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
-render(); toNow(); loadBig(); if (S.social) loadFriends();
+render(); toNow(); loadBig(); if (S.social || view === 'friends') loadFriends();
 navigator.storage?.persist?.().catch(() => {});
 if (!TEST && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
