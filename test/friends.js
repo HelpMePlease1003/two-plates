@@ -10,7 +10,7 @@ const app = initializeApp({
   storageBucket: 'two-plates-9559b.firebasestorage.app', messagingSenderId: '28088366665', appId: '1:28088366665:web:7097b72688ff1e455b7198'
 });
 // Accounts that get the Live / Test switch in Settings. An account ID is not a secret and gives no access to anything.
-const TESTERS = [];
+const TESTERS = ['ZlebSuLrKcNYPoTETGZ6rOUwZFo1'];
 export const tester = () => !!st.user && TESTERS.includes(st.user.uid);
 const auth = getAuth(app), db = getFirestore(app);
 const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '', loaded: false, best: null, bestAt: 0 };
