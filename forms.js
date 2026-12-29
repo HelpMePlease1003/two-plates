@@ -240,112 +240,125 @@ const FORMS = {}, EXERCISES = {};
 for (const [m, s] of Object.entries(LIB)) EXERCISES[m] = s.split('\n').map(l => { const [n, k, gear, words, tip] = l.split('|'); FORMS[n] = { n, m, k, gear, words, tip }; return n; });
 
 /* ---------- muscles ---------- */
-const MNAME = { chest: 'chest', fdelt: 'front delts', sdelt: 'side delts', rdelt: 'rear delts', traps: 'traps', uback: 'upper back', lats: 'lats', lback: 'lower back', bi: 'biceps', tri: 'triceps', fore: 'forearms', abs: 'abs', obl: 'obliques', hipf: 'hip flexors', quads: 'quads', hams: 'hamstrings', glutes: 'glutes', calves: 'calves', add: 'inner thighs', abd: 'side glutes' };
-// picture: worked hardest | also working
+// part: [muscle, which part of it]
+const HEAD = { uchest: ['Chest', 'upper'], mchest: ['Chest', 'middle'], lchest: ['Chest', 'lower'], fdelt: ['Delts', 'front'], sdelt: ['Delts', 'side'], rdelt: ['Delts', 'rear'],
+  utrap: ['Traps', 'upper'], mtrap: ['Traps', 'middle'], ltrap: ['Traps', 'lower'], rhom: ['Rhomboids', ''], ulat: ['Lats', 'upper'], llat: ['Lats', 'lower'], lback: ['Lower back', ''],
+  bilong: ['Biceps', 'long head'], bishort: ['Biceps', 'short head'], brach: ['Brachialis', ''], trilong: ['Triceps', 'long head'], trilat: ['Triceps', 'lateral head'], trimed: ['Triceps', 'medial head'],
+  flex: ['Forearms', 'inner'], ext: ['Forearms', 'outer'], brad: ['Forearms', 'top'], uabs: ['Abs', 'upper'], labs: ['Abs', 'lower'], obl: ['Obliques', ''], hipf: ['Hip flexors', ''],
+  rf: ['Quads', 'middle'], vl: ['Quads', 'outer'], vm: ['Quads', 'inner'], hamout: ['Hamstrings', 'outer'], hamin: ['Hamstrings', 'inner'], add: ['Inner thighs', ''],
+  uglute: ['Glutes', 'upper'], lglute: ['Glutes', 'lower'], abd: ['Glutes', 'side'], gastroc: ['Calves', 'upper'], soleus: ['Calves', 'lower'] };
+const headName = k => HEAD[k][1] ? (HEAD[k][1].endsWith('head') ? `${HEAD[k][0]} ${HEAD[k][1]}` : `${HEAD[k][1][0].toUpperCase()}${HEAD[k][1].slice(1)} ${HEAD[k][0].toLowerCase()}`) : HEAD[k][0];
+// parts offered as filters under each group in the exercise list
+const HEADS = { Chest: 'uchest mchest lchest', Back: 'ulat llat utrap mtrap ltrap rhom lback', Shoulders: 'fdelt sdelt rdelt utrap', Legs: 'rf vl vm hamout hamin add gastroc soleus', Glutes: 'uglute lglute abd', Arms: 'bilong bishort brach trilong trilat trimed brad flex ext', Core: 'uabs labs obl hipf' };
+const ALL = { quads: 'rf vl vm', vasti: 'vl vm', hams: 'hamout hamin', glutes: 'uglute lglute', lats: 'ulat llat', tri: 'trilong trilat trimed', bi: 'bilong bishort', abs: 'uabs labs', calves: 'gastroc soleus' };
+// picture or exercise: worked hardest | also working
 const WORK = {};
-for (const l of `squat:quads glutes|add lback hams
-frontsquat:quads|glutes abs uback add
-goblet:quads glutes|abs add
-airsquat:quads glutes|add
-hack:quads|glutes add
-legpress:quads glutes|add hams
-wallsit:quads|glutes
-deadlift:glutes hams lback|quads traps lats fore
-rdl:hams glutes|lback fore
-morning:hams lback|glutes
+for (const l of `squat:vasti lglute|rf uglute add lback
+frontsquat:vasti|rf lglute abs rhom add
+goblet:vasti lglute|rf abs add
+airsquat:vasti lglute|rf add
+hack:vasti|rf lglute add
+legpress:vasti lglute|rf add
+wallsit:quads|lglute
+deadlift:glutes hams lback|vasti utrap mtrap lats flex
+rdl:hams lglute|uglute lback flex
+morning:hams lback|lglute
 swing:glutes hams|lback abs fdelt
 pullthrough:glutes hams|lback
 backext:lback glutes|hams
-row:lats uback|rdelt bi lback fore
-dbrow:lats uback|rdelt bi fore
-chestrow:uback lats|rdelt bi
-cablerow:lats uback|rdelt bi fore
-invrow:uback lats|rdelt bi abs
-pulldown:lats|bi uback rdelt fore
-straightarm:lats|tri abs rdelt
-pullup:lats|bi uback fore abs
-pullover:lats chest|tri
-ohp:fdelt sdelt|tri traps abs
-seatpress:fdelt sdelt|tri traps
-pushpress:fdelt sdelt|tri quads glutes
-uprow:sdelt traps|fdelt bi
-shrug:traps|fore uback
-lateral:sdelt|fdelt traps
-frontraise:fdelt|sdelt chest
+row:ulat rhom mtrap|llat ltrap rdelt bi lback flex
+dbrow:lats|rhom mtrap rdelt bi flex
+chestrow:ulat rhom mtrap|ltrap rdelt bi
+cablerow:lats rhom|mtrap rdelt bi flex
+invrow:ulat rhom mtrap|rdelt bi abs
+pulldown:lats|bi rhom ltrap rdelt flex
+straightarm:lats|trilong abs rdelt
+pullup:lats|bi brach rhom ltrap flex abs
+pullover:mchest lchest|lats trilong
+ohp:fdelt sdelt|uchest tri utrap abs
+seatpress:fdelt sdelt|uchest tri utrap
+pushpress:fdelt sdelt|uchest tri vasti glutes
+uprow:sdelt utrap|fdelt bi brach
+shrug:utrap|mtrap flex
+lateral:sdelt|fdelt utrap
+frontraise:fdelt|sdelt uchest
 jack:calves sdelt|quads abd
-abduct:abd|glutes
-fly:chest|fdelt
-reardelt:rdelt|uback traps
+abduct:abd|uglute
+fly:mchest|uchest lchest fdelt
+reardelt:rdelt|rhom mtrap
 twist:obl|abs
 pallof:obl abs|fdelt
-kneesout:abd|glutes
+kneesout:abd|uglute
 kneesin:add|
-facepull:rdelt uback|traps bi
-bench:chest|fdelt tri
-incline:chest fdelt|tri
-decline:chest|tri fdelt
-machpress:chest|fdelt tri
-pushup:chest|fdelt tri abs
-incpushup:chest|fdelt tri abs
-dip:chest tri|fdelt
-benchdip:tri|fdelt chest
-curl:bi|fore
-inclinecurl:bi|fore
-preacher:bi|fore
-conc:bi|fore
-wrist:fore|
-pushdown:tri|fore
-ohext:tri|
-skull:tri|
-kickback:tri|rdelt
+facepull:rdelt mtrap|rhom ltrap bi
+bench:mchest lchest|uchest fdelt trilat trimed
+incline:uchest fdelt|mchest trilat trimed
+decline:lchest mchest|fdelt trilat trimed
+machpress:mchest|uchest lchest fdelt trilat trimed
+pushup:mchest lchest|uchest fdelt trilat trimed abs
+incpushup:lchest mchest|fdelt trilat trimed abs
+dip:lchest trilat trimed|mchest trilong fdelt
+benchdip:tri|fdelt lchest
+curl:bi|brach flex
+inclinecurl:bilong|bishort brach flex
+preacher:bishort|bilong brach flex
+conc:bishort|bilong brach
+wrist:flex|
+pushdown:trilat trimed|trilong
+ohext:trilong|trilat trimed
+skull:trilong trilat|trimed
+kickback:trilong trilat|trimed rdelt
 legext:quads|
-lyingcurl:hams|calves
-seatcurl:hams|calves
-nordic:hams|glutes calves
-calf:calves|
-seatcalf:calves|
-lunge:quads glutes|hams add calves
-bulgarian:quads glutes|hams add
-stepup:quads glutes|hams calves
-boxjump:quads glutes|calves hams
-hipthrust:glutes|hams quads
+lyingcurl:hams|gastroc
+seatcurl:hams|gastroc
+nordic:hams|lglute gastroc
+calf:gastroc|soleus
+seatcalf:soleus|gastroc
+lunge:vasti lglute|rf uglute hams add
+bulgarian:vasti lglute|rf uglute abd hams add
+stepup:vasti lglute|uglute abd hams calves
+boxjump:vasti glutes|rf calves hams
+hipthrust:glutes|hams vasti
 bridge:glutes|hams
 legkick:glutes|hams
 plank:abs|obl fdelt glutes
 sideplank:obl|abs abd sdelt
-crunch:abs|obl
-situp:abs|hipf obl
-legraise:abs hipf|obl
-vup:abs hipf|obl quads
+crunch:uabs|labs obl
+situp:uabs hipf|labs obl rf
+legraise:labs hipf|uabs obl
+vup:abs hipf|obl rf
 bicycle:abs obl|hipf
-hangknee:abs hipf|obl fore
-hangleg:abs hipf|obl fore
-cablecrunch:abs|obl
+hangknee:labs hipf|uabs obl flex
+hangleg:labs hipf|uabs obl rf flex
+cablecrunch:uabs|labs obl
 wheel:abs|lats obl
-climber:abs hipf|fdelt quads chest
+climber:abs hipf|fdelt quads mchest
 deadbug:abs|hipf obl
-birddog:lback glutes|abs rdelt
-superman:lback|glutes hams rdelt
-thruster:quads fdelt|glutes tri sdelt
-clean:glutes hams quads|traps lback fdelt
-carry:fore traps|abs obl glutes
-burpee:quads chest|fdelt tri abs glutes
-rower:lats quads|uback bi glutes hams
-sled:quads glutes|calves hams abs
-Close-grip bench press:tri chest|fdelt
-Diamond push-up:tri chest|fdelt abs
-Dumbbell pullover:lats chest|tri
-Chin-up:lats bi|uback fore
-Hammer curl:bi fore|
-Reverse curl:fore|bi
-Sumo deadlift:glutes quads add|hams lback traps
-Trap bar deadlift:quads glutes|hams lback traps fore
-Rack pull:lback traps|glutes hams lats
-Low to high cable fly:chest fdelt|
-Incline dumbbell fly:chest|fdelt
-Assisted pull-up:lats|bi uback
-Reverse lunge:glutes quads|hams add
-T-bar row:uback lats|rdelt bi lback`.split('\n')) { const [k, v] = l.split(':'); WORK[k] = v.split('|').map(x => x.split(' ').filter(Boolean)); }
+birddog:lback glutes|abs rdelt ltrap
+superman:lback|glutes hams ltrap
+thruster:vasti fdelt|rf glutes sdelt tri
+clean:glutes hams quads|utrap lback fdelt
+carry:flex utrap|ext abs obl abd
+burpee:vasti mchest|fdelt tri abs glutes
+rower:lats vasti|rhom mtrap bi glutes hams
+sled:vasti glutes|rf calves hams abs
+Close-grip bench press:trilat trimed mchest|trilong uchest fdelt
+Diamond push-up:trilat trimed mchest|trilong lchest fdelt abs
+Chin-up:lats bi|brach rhom ltrap flex
+Hammer curl:brach brad|bi
+Reverse curl:brad brach|ext bi
+Sumo deadlift:glutes vasti add|hams lback utrap flex
+Trap bar deadlift:vasti glutes|hams lback utrap flex
+Rack pull:lback utrap|glutes hams lats mtrap flex
+Low to high cable fly:uchest|mchest fdelt
+Incline dumbbell fly:uchest|mchest fdelt
+Assisted pull-up:lats|bi brach rhom ltrap
+Close-grip lat pulldown:llat|ulat bi brach rhom rdelt
+Single-leg Romanian deadlift:hams lglute|uglute abd lback
+Landmine press:fdelt uchest|sdelt tri
+T-bar row:ulat rhom mtrap|llat rdelt bi lback`.split('\n')) {
+  const [k, v] = l.split(':'), [a, b] = v.split('|').map(x => x.split(' ').flatMap(m => (ALL[m] || m).split(' ')).filter(Boolean)); WORK[k] = [a, b.filter(m => !a.includes(m))];
+}
 for (const f of Object.values(FORMS)) f.w = WORK[f.n] || WORK[f.k];
 
 /* ---------- drawing ---------- */
@@ -372,6 +385,7 @@ function held(gear, h, pr) {
 }
 const props = l => (l || []).map(([k, a, b, c, d]) => k === 'dot' ? circle([a, b], c, 'iron') : k === 'box' ? `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx="3" fill="var(--prop)"/>` : `<path d="M${a} ${b}L${c} ${d}" stroke="var(--prop)" stroke-width="${k === 'pad' ? 8 : 4}" stroke-linecap="round"/>`).join('');
 const cable = (from, h) => from ? `<path d="M${from.join(' ')}L${fx(h)}" stroke="var(--iron)" stroke-width="2"/>` + circle(from, 4, 'iron') : '';
+const toneAny = (w, l) => l.some(m => w[0].includes(m)) ? 'hot' : l.some(m => w[1].includes(m)) ? 'warm' : 'mus';
 const tone = (w, m) => w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
 function smooth(pts) { // closed curve through the points
   const n = pts.length; let d = 'M' + fx(pts[0]);
@@ -381,13 +395,13 @@ function smooth(pts) { // closed curve through the points
 /* Body parts seen from the side. Points are [how far along the part, how far towards its front]. */
 const PART = {
   torso: { o: [[-.12, 5], [.15, 7.5], [.45, 7], [.75, 10], [.95, 8], [1.06, 2], [1.03, -5], [.75, -9], [.35, -6], [.08, -10], [-.14, -9]],
-    m: { lback: [[.1, -8.5], [.36, -5.5], [.46, -6], [.4, -2.5], [.12, -3.5]], abs: [[-.02, 2.5], [.02, 5.5], [.3, 6.8], [.58, 7.3], [.6, 3.5], [.3, 3]], obl: [[.05, -2.5], [.08, 1.8], [.35, 2.3], [.55, 2.5], [.5, -2], [.3, -2]], lats: [[.42, -5.5], [.66, -8], [.8, -7.5], [.88, -2], [.68, -.5], [.52, -1.5]], uback: [[.74, -8.6], [.9, -7.2], [.98, -4], [.86, -3]], traps: [[.95, -6.5], [1.2, -3.2], [1.22, .5], [1.04, 1], [.98, -2.5]], chest: [[.64, 2], [.63, 7.5], [.76, 9.6], [.92, 8], [.97, 3], [.82, 1]], glutes: [[-.2, -7], [-.06, -11], [.09, -9.8], [.1, -4], [-.04, -1], [-.2, -2]], abd: [[-.06, -3.5], [.08, -5], [.12, 0], [.02, 3], [-.1, 1]] } },
+    m: { lback: [[.1, -8.5], [.36, -5.5], [.46, -6], [.4, -2.5], [.12, -3.5]], labs: [[-.02, 2.5], [.02, 5.5], [.27, 6.7], [.27, 3]], uabs: [[.31, 3], [.31, 6.8], [.58, 7.3], [.6, 3.5]], obl: [[.05, -2.5], [.08, 1.8], [.35, 2.3], [.55, 2.5], [.5, -2], [.3, -2]], llat: [[.42, -5.5], [.58, -7.2], [.61, -1.2], [.52, -1.5]], ulat: [[.63, -7.6], [.8, -7.5], [.88, -2], [.66, -.8]], rhom: [[.75, -8.6], [.85, -8.1], [.88, -3.4], [.81, -4]], mtrap: [[.88, -8], [.96, -6], [.98, -4], [.91, -3.4]], utrap: [[.96, -6.5], [1.2, -3.2], [1.22, .5], [1.04, 1], [1, -2.5]], lchest: [[.62, 2.5], [.61, 7.5], [.7, 9], [.71, 2]], mchest: [[.74, 1.8], [.73, 9.3], [.81, 9.6], [.83, 1.6]], uchest: [[.86, 1.6], [.84, 9.2], [.92, 8], [.98, 3]], lglute: [[-.2, -7], [-.08, -10.7], [-.05, -1.4], [-.2, -2]], uglute: [[-.03, -11], [.09, -9.8], [.1, -4], [-.01, -1.6]], abd: [[-.06, -3.5], [.08, -5], [.12, 0], [.02, 3], [-.1, 1]] } },
   thigh: { o: [[-.1, 6], [.15, 8.5], [.5, 8], [.85, 5.5], [1.05, 4], [1.08, -2.5], [.85, -4.5], [.45, -7.5], [.1, -8.5], [-.12, -5]],
-    m: { quads: [[.1, 2], [.12, 7], [.45, 7.3], [.82, 4.8], [.96, 2.5], [.65, .8], [.35, .8]], hams: [[.16, -1], [.14, -7.2], [.45, -6.8], [.85, -3.9], [.86, -1.2], [.5, -.8]], hipf: [[-.12, 2], [-.06, 6], [.13, 7.6], [.24, 5], [.08, 2]], add: [[.18, -.8], [.2, 2], [.5, 1.5], [.72, 0], [.45, -1.8]] } },
-  shank: { o: [[-.06, 3.8], [.2, 4.6], [.6, 3.4], [1.02, 2.8], [1.04, -2.8], [.7, -4], [.35, -7], [.1, -5.2], [-.06, -3]], m: { calves: [[.06, -1], [.12, -4.8], [.34, -6.4], [.62, -4], [.72, -1.5], [.4, .2]] } },
+    m: { vl: [[.12, 1.5], [.2, 4], [.5, 3.9], [.86, 2.6], [.8, .8], [.4, .6]], rf: [[.1, 4.6], [.13, 7.1], [.45, 7.5], [.78, 5.1], [.6, 4.5], [.35, 4.8]], vm: [[.8, 3.6], [.84, 4.8], [.96, 3], [.92, 1.8]], hamout: [[.16, -1], [.16, -4], [.5, -3.8], [.88, -2.2], [.86, -1], [.5, -.8]], hamin: [[.15, -4.8], [.14, -7.2], [.45, -6.9], [.85, -3.9], [.5, -4.5]], hipf: [[-.12, 2], [-.06, 6], [.13, 7.6], [.24, 5], [.08, 2]], add: [[.18, -.8], [.2, 2], [.5, 1.5], [.72, 0], [.45, -1.8]] } },
+  shank: { o: [[-.06, 3.8], [.2, 4.6], [.6, 3.4], [1.02, 2.8], [1.04, -2.8], [.7, -4], [.35, -7], [.1, -5.2], [-.06, -3]], m: { gastroc: [[.06, -1], [.12, -4.8], [.34, -6.4], [.5, -4.9], [.45, -1]], soleus: [[.53, -1], [.55, -4.4], [.72, -3.4], [.9, -1.8], [.72, -.4]] } },
   upper: { o: [[-.2, 3.5], [.05, 6], [.45, 5.3], [.9, 3.9], [1.06, 2], [1.06, -2], [.9, -3.9], [.45, -5.3], [.05, -6], [-.2, -3.5]],
-    m: { bi: [[.36, .5], [.36, 4], [.6, 4.8], [.88, 3.2], [.94, .8], [.65, .3]], tri: [[.36, -.5], [.36, -4], [.6, -4.8], [.88, -3.2], [.94, -.8], [.65, -.3]], fdelt: [[-.17, 1.8], [-.05, 5], [.14, 5.4], [.32, 2.8], [.12, 1.7]], sdelt: [[-.21, 0], [-.12, 1.7], [.15, 1.7], [.4, 0], [.15, -1.7], [-.12, -1.7]], rdelt: [[-.17, -1.8], [-.05, -5], [.14, -5.4], [.32, -2.8], [.12, -1.7]] } },
-  fore: { o: [[-.08, 3], [.2, 4.4], [.6, 3.4], [1, 2.4], [1.02, -2.4], [.6, -3.4], [.2, -4.4], [-.08, -3]], m: { fore: [[.05, 0], [.12, 3], [.35, 3.4], [.75, 1.6], [.8, -1.6], [.35, -3.4], [.12, -3]] } }
+    m: { bilong: [[.36, .5], [.36, 2.4], [.6, 2.8], [.85, 1.9], [.9, 1], [.6, .4]], bishort: [[.36, 3], [.37, 4.2], [.6, 4.8], [.87, 3.1], [.6, 3.3]], brach: [[.66, -.3], [.72, .3], [.95, .5], [.95, -.4], [.8, -.7]], trilat: [[.36, -.6], [.38, -2.6], [.6, -2.9], [.71, -1.9], [.6, -.7]], trilong: [[.36, -3.1], [.37, -4.3], [.6, -4.9], [.86, -3.6], [.6, -3.4]], trimed: [[.75, -1.2], [.75, -2.8], [.93, -2.6], [.95, -1]], fdelt: [[-.17, 1.8], [-.05, 5], [.14, 5.4], [.32, 2.8], [.12, 1.7]], sdelt: [[-.21, 0], [-.12, 1.7], [.15, 1.7], [.4, 0], [.15, -1.7], [-.12, -1.7]], rdelt: [[-.17, -1.8], [-.05, -5], [.14, -5.4], [.32, -2.8], [.12, -1.7]] } },
+  fore: { o: [[-.08, 3], [.2, 4.4], [.6, 3.4], [1, 2.4], [1.02, -2.4], [.6, -3.4], [.2, -4.4], [-.08, -3]], m: { brad: [[.05, 1], [.1, 3], [.4, 3.2], [.6, 1.7], [.3, .9]], ext: [[.05, .4], [.35, .4], [.75, .7], [.72, -.8], [.35, -1.3], [.1, -1]], flex: [[.1, -1.6], [.35, -1.9], [.75, -1.3], [.35, -3.4], [.12, -3]] } }
 };
 function bodyPart(k, p, q, front, w, far) { // front is 1 or -1: which side of the line from p to q the front of the body is on
   const P = PART[k], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = (q[0] - p[0]) / L, y = (q[1] - p[1]) / L;
@@ -437,14 +451,14 @@ const HALF = {
   torso: 'M0 26L6 26C8 32 14 35 24 37C27 46 25 58 22 68C19 78 18 84 19 92C21 98 23 104 23 112L0 112Z',
   arm: 'M22 38C31 37 34 45 34 54C36 62 37 70 39 78C42 88 43 96 43 102L37 103C34 95 31 86 30 78C27 70 25 62 23 54Z',
   leg: 'M.6 106L22 103C25 120 23 138 18 152C22 162 21 174 16 190L9 190C7 176 6 164 7 152C4 138 .6 122 .6 106ZM8 188L16 188L20 196Q14 199 8 197Z',
-  front: { traps: 'M5 27C7 32 12 35 20 37L6 38Z', chest: 'M1 41C8 37 16 38 21 42C24 50 20 58 12 59C6 59 2 57 1 54Z', abs: 'M1 61L8 61Q10 65 9 68L1 68ZM1 69.5L9 69.5L9 77L1 77ZM1 78.5L9 78.5L9 86L1 86ZM1 87.5L9 87.5C8 96 5 103 1 107Z', obl: 'M11 61C16 61 20 60 22 58C21 70 18 78 18 90C16 92 13 96 11 98Z', hipf: 'M18.5 93C20 97 21 101 21 104L10 107C13 103 16 98 18.5 93Z', quads: 'M10 110L15 109C17 122 17 134 14.5 149C11 151 9 149 8 145C9 132 8 120 10 110ZM16.5 108.5L21.5 107C23.5 122 21 138 17 147C18.5 134 18.5 120 16.5 108.5Z', add: 'M2 110L8 111C6.5 120 7 130 7 138C4 130 2 120 2 110Z', calves: 'M17.5 155C20.5 163 19 172 16 182C15 172 15.5 163 17.5 155ZM9 156C7 162 8 170 10 178C11 170 11 162 9 156Z' },
-  back: { traps: 'M.5 24L4 26C7 32 13 35 21 37C14 41 6 50 .5 66Z', uback: 'M17 42L22 51C18 55 12 57 5 58C8 51 12 46 17 42Z', lats: 'M23.5 53C24 64 20 74 17 81C11 80 5 76 1.5 70C2 66 4 62 5 60C12 59 19 57 23.5 53Z', lback: 'M1 73C6 79 11 82 16 83.5C17 89 15 93 8 94L1 99Z', glutes: 'M1 103C5 96 11 95 16 97C22 102 23 113 17 117C10 119 3 117 1 113Z', abd: 'M9 94C14 91 18 90 19.5 93C22 98 23 103 22.5 107C21 100 16 95 9 94Z', hams: 'M3 119C6 120.5 9 121 11.5 120.5C13 130 13 140 12 149L9 149C7 140 4 130 3 119ZM13 120.3C16 120 19 119 21.5 117C22 128 20 140 17 149L13.5 149C14.5 140 14.5 130 13 120.3Z', calves: 'M9 153C10.5 151.5 12 151 12.8 151L12.8 177C11 177 9.5 176 9 174C6 166 7 159 9 153ZM14 151C15.5 151.3 16.5 152 17.5 153C21.5 162 19.5 171 16.5 176L14 177Z' },
-  farm: { fdelt: 'M21 38.5C26 38 28 42 27 48C26 52 24 53 23 51C24 46 23 42 20 39.5Z', sdelt: 'M27.5 39C32 41 34 48 33.5 57C31 57 29.5 54 28.5 50C29 46 28.5 42 27.5 39Z', bi: 'M25 54C29 53 32 58 33 66C34 73 34 77 32 77C28 72 25 62 25 54Z', fore: 'M31 80C34 77 38 78 39.5 86C41 93 41.5 98 40.5 101L38 101C34.5 94 31.5 88 31 80Z' },
-  barm: { rdelt: 'M21 39C28 38 32 43 32 53C28 53 24 50 20 44Z', tri: 'M25 55C29 55 32 57 33.5 64C35 71 35 76 33 77C28.5 73 25 65 25 55Z', fore: 'M31 80C34 77 38 78 39.5 86C41 93 41.5 98 40.5 101L38 101C34.5 94 31.5 88 31 80Z' }
+  front: { traps: 'M5 27C7 32 12 35 20 37L6 38Z', uchest: 'M1 41C8 37 16 38 21 42L21.8 45.3C15 44.3 7 44.8 1 46Z', mchest: 'M1 47.300C7 46 15 45.5 22 46.600C22 49.3 21 51.8 19.5 53.500C13 52 7 51.7 1 52.200Z', lchest: 'M1 53.500C7 53 13 53.3 18.7 54.800C17 57.5 14.5 59 12 59C6 59 2 57.5 1 55.500Z', uabs: 'M1 61L8 61Q10 65 9 68L1 68ZM1 69.5L9 69.5L9 77L1 77Z', labs: 'M1 78.5L9 78.5L9 86L1 86ZM1 87.5L9 87.5C8 96 5 103 1 107Z', obl: 'M11 61C16 61 20 60 22 58C21 70 18 78 18 90C16 92 13 96 11 98Z', hipf: 'M18.5 93C20 97 21 101 21 104L10 107C13 103 16 98 18.5 93Z', rf: 'M10.5 110.500L15.5 109C17.3 122 17 132 14.5 142C11.5 142 10.5 138 10.3 132C10.5 124 9.5 118 10.5 110.500Z', vl: 'M16.5 108.5L21.5 107C23.5 122 21 138 17 147C18.5 134 18.5 120 16.5 108.5Z', vm: 'M8.7 130C9.5 137 10.5 142 14 143.500L14.2 149C11 151 9 149 8 145Z', add: 'M2 110L8 111C6.5 120 7 130 7 138C4 130 2 120 2 110Z', shin: 'M17.5 155C20.5 163 19 172 16 182C15 172 15.5 163 17.5 155Z', gastroc: 'M9 156C7 162 8 170 10 178C11 170 11 162 9 156Z' },
+  back: { utrap: 'M.5 24L4 26C7 32 13 35 21 37C17 38.5 14 40 11.5 41.800C7 40.8 3 40.5 .5 40.500Z', mtrap: 'M.5 41.800C3 41.8 7 42 10.3 43C7.5 46 5.5 49.5 4 52.800L.5 52.800Z', ltrap: 'M.5 54L3.6 54C2.6 58 1.3 62 .5 66Z', rhom: 'M17 42L22 51C18 55 12 57 5 58C8 51 12 46 17 42Z', ulat: 'M23.5 53C23.7 58 23 63 21.5 67.800C15 67.8 8 67 2.8 65C3.5 63 4.5 61 5 60C12 59 19 57 23.5 53Z', llat: 'M21 69.200C19.9 73.5 18.3 77.5 17 81C11 80 5 76 1.5 70C1.6 68.5 2 67.3 2.4 66.300C8 68.3 15 69.2 21 69.200Z', lback: 'M1 73C6 79 11 82 16 83.5C17 89 15 93 8 94L1 99Z', uglute: 'M1 103C5 96 11 95 16 97C18.5 99 20 102 20.6 105.300C14 106.8 7 107.2 1 106.700Z', lglute: 'M1 108.200C7 108.7 14 108.2 20.8 106.700C21.2 111 20 115 17 117C10 119 3 117 1 113Z', abd: 'M9 94C14 91 18 90 19.5 93C22 98 23 103 22.5 107C21 100 16 95 9 94Z', hamin: 'M3 119C6 120.5 9 121 11.5 120.5C13 130 13 140 12 149L9 149C7 140 4 130 3 119Z', hamout: 'M13 120.3C16 120 19 119 21.5 117C22 128 20 140 17 149L13.5 149C14.5 140 14.5 130 13 120.3Z', gastroc: 'M9 153C10.5 151.5 12 151 12.8 151L12.8 167.300C10.5 167.3 8.6 166 7.7 164C7.4 160 8 156 9 153ZM14 151C15.5 151.3 16.5 152 17.5 153C19.3 157 19.8 161 19.4 165C18 167 16 167.8 14 167.800Z', soleus: 'M8 165.800C9 167.8 11 168.8 12.8 168.800L12.8 180C11 179 9.5 176 9 174C8.5 171 8.1 168 8 165.800ZM14 169.300C16 169.3 17.8 168.3 19 167C18.5 170 17.5 174 16.2 177L14 180Z' },
+  farm: { fdelt: 'M21 38.5C26 38 28 42 27 48C26 52 24 53 23 51C24 46 23 42 20 39.5Z', sdelt: 'M27.5 39C32 41 34 48 33.5 57C31 57 29.5 54 28.5 50C29 46 28.5 42 27.5 39Z', bishort: 'M25 54.500C27 54 28 56 28.5 60C29.3 66 30.5 72 31.4 76.500C28 72 25 62 25 54.500Z', bilong: 'M28.2 54.300C31 55 32.5 60 33.2 66C34 72 34 76 32.7 76.800C31 71 29.9 64 29.5 59C29.2 57 28.8 55.5 28.2 54.300Z', brach: 'M34.4 67C35.7 71 36.4 75 36 78C34.9 77 34.7 72 34.4 67Z', brad: 'M35.3 78C38 78.5 39.2 83 39.9 88C40.6 93 41 97 40.6 101L39.7 101C39 93 37.3 85 35.3 78Z', flex: 'M31 80C32 79 33 78.3 34 78.200C36 85 37.9 94 38.6 101L38 101C34.5 94 31.5 88 31 80Z' },
+  barm: { rdelt: 'M21 39C28 38 32 43 32 53C28 53 24 50 20 44Z', trilong: 'M25 55C27 55 28 55.3 28.7 56C28.9 62 29.5 67 29.9 72.500C27 68 25 62 25 55Z', trilat: 'M29.9 56.500C32 58 33.2 61.5 33.8 65.500C34.4 69 34.6 71.5 34.4 73C32.5 71 30.5 63 29.9 56.500Z', trimed: 'M31 70.500C32 72.5 33 73.8 34.3 74.700C34.2 76 33.8 76.8 33 77C32.3 76.3 31.6 75.6 31 74.800Z', ext: 'M33.3 78.600C36 77 38.5 79.5 39.5 86C41 93 41.5 98 40.5 101L39 101C37.7 93 35.8 85 33.3 78.600Z', flex: 'M31 80C31.5 79.5 32 79.2 32.4 79C34.6 85 36.7 94 37.8 100.600C34.5 94 31.5 88 31 80Z' }
 };
 const paint = (o, w, only) => Object.entries(o).filter(([m]) => !only || only.includes(m)).map(([m, d]) => `<path d="${d}" fill="var(--${tone(w, m)})"/>`).join('');
 const both = f => `<g>${f(1)}</g><g transform="scale(-1 1)">${f(-1)}</g>`;
-const skin = d => `<path d="${d}" fill="var(--skin)"/>`, LEGS = ['quads', 'add', 'hams', 'calves'];
+const skin = d => `<path d="${d}" fill="var(--skin)"/>`, LEGS = ['rf', 'vl', 'vm', 'add', 'hamin', 'hamout', 'gastroc', 'soleus', 'shin'];
 const trunk = (w, back) => { const o = HALF[back ? 'back' : 'front']; return `<ellipse cx="0" cy="14" rx="8.5" ry="11" fill="var(--skin)"/><path d="${back ? 'M-8.5 15A8.5 11.5 0 1 1 8.5 15Q0 27 -8.5 15Z' : 'M-8.5 12A8.5 10 0 1 1 8.5 12Q0 4 -8.5 12Z'}" fill="var(--hair)"/>` + both(() => skin(HALF.torso) + paint(o, w, Object.keys(o).filter(m => !LEGS.includes(m)))); };
 const legHalf = (w, back) => skin(HALF.leg) + paint(HALF[back ? 'back' : 'front'], w, LEGS);
 const bodyMap = (w, back) => both(() => legHalf(w, back)) + trunk(w, back) + both(() => skin(HALF.arm) + '<ellipse cx="41.5" cy="107" rx="3.8" ry="6" fill="var(--skin)"/>' + paint(HALF[back ? 'barm' : 'farm'], w));
@@ -469,7 +483,7 @@ const VIEWS = {
       }
       arms += bodyPart('fore', el, ha, d, w) + bodyPart('upper', sh, el, d, w) + circle(ha, 3.4, 'skin'); hands += held(gear, ha);
     }
-    const tm = both(() => `<path d="M1 -13C8 -16 17 -14 21 -8C17 -3 8 -2 1 -3Z" fill="var(--${tone(w, 'chest')})"/><path d="M1 12C8 14 16 12 21 7C16 3 8 3 1 4Z" fill="var(--${tone(w, 'uback')})"/><path d="M8 3C13 4 17 3 20 0C16 -2 12 -2 8 -2Z" fill="var(--${tone(w, 'traps')})"/>`);
+    const tm = both(() => `<path d="M1 -13C8 -16 17 -14 21 -8C17 -3 8 -2 1 -3Z" fill="var(--${toneAny(w, ['uchest', 'mchest', 'lchest'])})"/><path d="M1 12C8 14 16 12 21 7C16 3 8 3 1 4Z" fill="var(--${toneAny(w, ['rhom', 'mtrap'])})"/><path d="M8 3C13 4 17 3 20 0C16 -2 12 -2 8 -2Z" fill="var(--${toneAny(w, ['utrap'])})"/>`);
     return `<g transform="rotate(${q.r || 0} 100 74)">${s}${legs}<rect x="74" y="57" width="52" height="33" rx="16" fill="var(--skin)"/><g transform="translate(100 74)">${tm}</g>${arms}${circle([100, 61.5], 2.4, 'skin')}<circle cx="100" cy="73" r="11" fill="var(--hair)" stroke="var(--bg)" stroke-width="1.5"/>${hands}</g>`;
   },
   side(t, q, gear, w) {
@@ -485,8 +499,9 @@ function drawForm(f, k) { // k runs 0..1 through the poses
 const thumbs = {};
 const formSvg = (n, live) => !FORMS[n] ? '' : live ? `<svg class="form" viewBox="0 -44 200 200" data-form="${esc(n)}" role="img" aria-label="${esc(n)} movement">${drawForm(FORMS[n], 0)}</svg>` : thumbs[n] ||= `<svg class="thumb" viewBox="0 -44 200 200" aria-hidden="true">${drawForm(FORMS[n], T[FORMS[n].k].v === 'top' ? .3 : 1)}</svg>`;
 const formCard = n => {
-  const f = FORMS[n]; if (!f) return ''; const t = T[f.k], say = l => { const s = l.map(m => MNAME[m]).join(', '); return s[0].toUpperCase() + s.slice(1); };
-  return `<div class="formbox">${formSvg(n, 1)}${t.v === 'top' ? '<p class="dim">Seen from above.</p>' : ''}<div class="works"><div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(f.w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div><div class="key"><p><i class="hot"></i><b>Works hardest</b>${say(f.w[0])}</p>${f.w[1].length ? `<p><i class="warm"></i><b>Also working</b>${say(f.w[1])}</p>` : ''}</div></div><ol>${t.c.map(c => `<li>${c}</li>`).join('')}${f.tip ? `<li>${esc(f.tip)}</li>` : ''}</ol></div>`;
+  const f = FORMS[n]; if (!f) return ''; const t = T[f.k];
+  const say = l => [...l.reduce((m, k) => m.set(HEAD[k][0], [...(m.get(HEAD[k][0]) || []), HEAD[k][1]]), new Map)].map(([g, p]) => `<li><b>${g}</b>${p[0] ? ` ${p.join(', ')}` : ''}</li>`).join('');
+  return `<div class="formbox">${formSvg(n, 1)}${t.v === 'top' ? '<p class="dim">Seen from above.</p>' : ''}<div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(f.w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div><div class="key"><div><h3><i class="hot"></i>Works hardest</h3><ul>${say(f.w[0])}</ul></div>${f.w[1].length ? `<div><h3><i class="warm"></i>Also working</h3><ul>${say(f.w[1])}</ul></div>` : ''}</div><ol>${t.c.map(c => `<li>${c}</li>`).join('')}${f.tip ? `<li>${esc(f.tip)}</li>` : ''}</ol></div>`;
 };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const MOVE = 3200, HOLD = 900; // slow on purpose: about 3 seconds each way, with a pause at both ends
