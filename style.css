@@ -55,3 +55,4 @@ svg.line{width:100%;display:block}svg.line text{fill:var(--dim);font-size:13px}
 .vol i{display:block;height:8px;margin-top:5px;background:var(--ink);border-radius:9px}
 .spark{width:80px;height:32px;flex:none}
 @media(max-width:359px){.spark{display:none}}
+.tabs{margin-top:14px;background:#ffffff1f;border-radius:12px;padding:4px;gap:4px;flex-wrap:nowrap}.tabs button{border:0;color:#fff;font-weight:600}.tabs [aria-pressed=true]{background:#fff;color:#141414}
