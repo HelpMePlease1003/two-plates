@@ -88,7 +88,7 @@ function toast(msg, undo) {
 }
 
 /* ---------- views ---------- */
-let view = S.active ? 'train' : 'day', date = key();
+let view = 'train', date = key(); // the app always opens on the lifting page
 const head = (title, sub = '') => `<header class="top"><div class="bar"><h1>${title}</h1><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${sub}</header>`;
 // Red when far from the goal, through orange and yellow to green at 95-105%, then slowly back to red by 160%.
 // Protein stays green once it is reached.
@@ -219,7 +219,7 @@ const logRow = w => `<button type="button" class="row" data-a="workout" data-v="
 const logs = () => openSheet('Workout logs', (S.workouts.length ? `<div class="list">${S.workouts.slice(0, 200).map(w => logRow(w)).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'));
 const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`).join('')}</div>` : '<p class="dim">Your own workouts will be listed here. You can also use them in a custom split.</p>'}`);
 const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="#fafafa"/><circle cx="21" cy="17" r="12" fill="#77777d" stroke="#0a0a0b" stroke-width="2"/><circle cx="21" cy="17" r="3.5" fill="#0a0a0b"/></svg>';
-let area = S.move && !S.active ? 'fit' : 'lift', part = 'lift'; // open subsection of Train and of Progress
+let area = 'lift', part = 'lift'; // open subsection of Train and of Progress
 const tabs = (act, now, l) => `<div class="seg tabs" role="group" aria-label="Section">${l.map(([v, n]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === now}">${n}</button>`).join('')}</div>`;
 const trainTabs = () => tabs('area', area, [['lift', 'Weightlifting'], ['fit', 'Fitness']]);
 function viewTrain() {
@@ -812,8 +812,10 @@ document.addEventListener('input', e => {
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
 document.addEventListener('change', e => { if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
-let seen = key();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cam) closeSheet(); } else if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
+let seen = key(), left = 0; // left: when the app was last put in the background
+document.addEventListener('visibilitychange', () => { if (document.hidden) { left = Date.now(); if (cam) closeSheet(); return; }
+  if (Date.now() - left > 18e5 && !sheet.open && view !== 'train') { area = 'lift'; A.go('train'); } // back after half an hour counts as opening it again
+  if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
 render(); toNow(); loadBig(); if (S.social) loadFriends();
 navigator.storage?.persist?.().catch(() => {});
 if (!TEST && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
