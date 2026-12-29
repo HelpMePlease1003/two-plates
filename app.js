@@ -47,6 +47,9 @@ const total = k => day(k).e.reduce((t, x) => ({ k: t.k + x.k, p: t.p + x.p, c: t
 const LB = 0.45359237;
 const out = kg => S.set.unit === 'lb' ? r1(kg / LB) : r1(kg);
 const into = v => S.set.unit === 'lb' ? num(v) * LB : num(v);
+// Totals can also be shown in tonnes (1 t = 1,000 kg); single lifts stay in kg or lb.
+const totalUnit = () => S.set.tonnes ? 't' : S.set.unit;
+const tot = kg => S.set.tonnes ? (kg / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : r0(out(kg));
 const e1 = s => s.w > 0 && s.r > 0 && s.t !== 'W' ? (s.r === 1 ? s.w : s.w * (1 + s.r / 30)) : 0;
 const last = name => { for (const w of S.workouts) { const x = w.x.find(x => x.n === name); if (x) return x.s; } return []; }; // workouts are newest first
 const best = name => Math.max(0, ...S.workouts.flatMap(w => w.x.filter(x => x.n === name).flatMap(x => x.s.map(e1))));
@@ -93,7 +96,7 @@ function viewDay() {
 }
 function viewTrain() {
   const a = S.active;
-  if (a) return `<header class="top"><div class="bar"><h1>${esc(a.n)}</h1><b class="num" id="el" style="font-size:26px"></b></div><p>${a.x.reduce((t, x) => t + x.s.filter(s => s.ok).length, 0)} of ${a.x.reduce((t, x) => t + x.s.length, 0)} sets done · <b id="live">${r0(out(volume({ x: a.x.map(x => ({ s: x.s.filter(s => s.ok) })) })))}</b> ${S.set.unit} lifted</p></header>
+  if (a) return `<header class="top"><div class="bar"><h1>${esc(a.n)}</h1><b class="num" id="el" style="font-size:26px"></b></div><p>${a.x.reduce((t, x) => t + x.s.filter(s => s.ok).length, 0)} of ${a.x.reduce((t, x) => t + x.s.length, 0)} sets done · <b id="live">${tot(volume({ x: a.x.map(x => ({ s: x.s.filter(s => s.ok) })) }))}</b> ${totalUnit()} lifted</p></header>
   <div class="wrap cols">${a.x.map((x, i) => {
     const pr = last(x.n);
     return `<section class="card"><div class="bar"><h3>${esc(x.n)}</h3><span><button class="link" data-a="graph" data-v="${esc(x.n)}">Graph</button> <button class="link" data-a="exmenu" data-v="${i}">Options</button></span></div>
@@ -110,7 +113,7 @@ function viewTrain() {
   return head('Train', '<button class="wide" style="background:#fff;color:#141414;font-weight:600;margin-top:14px" data-a="empty">Start an empty workout</button>') + `<div class="wrap cols">
   <section class="card"><div class="bar"><h2>My routines</h2><button class="link" data-a="routine" data-v="">New</button></div>${S.routines.length ? `<div class="list">${S.routines.map(card).join('')}</div>` : '<p class="dim">Build a routine with your own exercises and it will show up here.</p>'}</section>
   <section class="card"><h2>Ready-made</h2><div class="list">${PROGRAMS.map(card).join('')}</div></section>
-  <section class="card span"><h2>History</h2>${S.workouts.length ? `<div class="list">${S.workouts.slice(0, 60).map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${r0(out(volume(w)))} ${S.set.unit}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'}</section></div>`;
+  <section class="card span"><h2>History</h2>${S.workouts.length ? `<div class="list">${S.workouts.slice(0, 60).map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${w.x.reduce((t, x) => t + x.s.length, 0)} sets</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'}</section></div>`;
 }
 function line(pts, unit) {
   if (pts.length < 2) return `<p class="dim">${pts.length ? `${pts[0][1]} ${unit} so far. One more entry draws the line.` : 'Nothing logged yet.'}</p>`;
@@ -124,11 +127,12 @@ function line(pts, unit) {
 let range = 'all';
 function lifted() {
   const now = new Date(), from = { week: shift(key(), -6), month: key(new Date(now.getFullYear(), now.getMonth(), 1)), year: `${now.getFullYear()}-01-01`, all: '' }[range];
-  const l = S.workouts.filter(w => w.d >= from), sum = l.reduce((t, w) => t + volume(w), 0), top = l.reduce((a, w) => !a || volume(w) > volume(a) ? w : a, null), max = top ? volume(top) : 0, u = S.set.unit;
+  const l = S.workouts.filter(w => w.d >= from), sum = l.reduce((t, w) => t + volume(w), 0), top = l.reduce((a, w) => !a || volume(w) > volume(a) ? w : a, null), max = top ? volume(top) : 0, u = totalUnit();
   return `<section class="card span"><h2>Total weight lifted</h2><div class="seg" role="group" aria-label="Time range">${[['week', '7 days'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']].map(([k, n]) => `<button data-a="range" data-v="${k}" aria-pressed="${k === range}">${n}</button>`).join('')}</div>
-  <p><b class="num" id="sum" style="font-size:52px">${r0(out(sum))}</b> ${u}</p>
-  ${l.length ? `<p class="dim">${l.length} session${l.length === 1 ? '' : 's'}, average ${r0(out(sum / l.length))} ${u}. Biggest: ${esc(top.n)}, ${r0(out(max))} ${u} on ${short(top.d)}.</p>
-  <div class="list">${l.slice(0, 10).map(w => `<button class="row vol" data-a="workout" data-v="${esc(w.id)}"><span>${esc(w.n)}<small> ${short(w.d)}</small><i style="width:${max ? volume(w) / max * 100 : 0}%"></i></span><b>${r0(out(volume(w)))}</b></button>`).join('')}</div>${l.length > 10 ? `<p class="dim">Showing the latest 10. The total counts all ${l.length}.</p>` : ''}` : '<p class="dim">No finished sessions in this range yet.</p>'}
+  <div class="seg" role="group" aria-label="Weight unit">${[['kg', 'Kilos'], ['lb', 'Pounds'], ['t', 'Tonnes']].map(([k, n]) => `<button data-a="unit" data-v="${k}" aria-pressed="${k === u}">${n}</button>`).join('')}</div>
+  <p><b class="num" id="sum" style="font-size:52px">${tot(sum)}</b> ${u}</p>
+  ${l.length ? `<p class="dim">${l.length} session${l.length === 1 ? '' : 's'}, average ${tot(sum / l.length)} ${u}. Biggest: ${esc(top.n)}, ${tot(max)} ${u} on ${short(top.d)}.</p>
+  <div class="list">${l.slice(0, 10).map(w => `<button class="row vol" data-a="workout" data-v="${esc(w.id)}"><span>${esc(w.n)}<small> ${short(w.d)}</small><i style="width:${max ? volume(w) / max * 100 : 0}%"></i></span><b>${tot(volume(w))}</b></button>`).join('')}</div>${l.length > 10 ? `<p class="dim">Showing the latest 10. The total counts all ${l.length}.</p>` : ''}` : '<p class="dim">No finished sessions in this range yet.</p>'}
   <p class="dim">Weight × reps for every working set. Warm-ups and bodyweight sets aren't counted. For dumbbells, log both together if you want both counted.</p></section>`;
 }
 /* one point per day for an exercise, oldest first */
@@ -233,7 +237,7 @@ function search(text) {
       const one = Math.min(...v.map((x, i) => (t.includes(` ${x} `) || t.includes(` ${x}s `) ? 0 : t.includes(' ' + x) ? 1 : x.length > 2 && t.includes(x) ? 6 : 99) + i * .5));
       if (one === 99) { ok = 0; break; } sc += one;
     }
-    if (ok) hits.push([sc + (w[0].some(x => t.startsWith(' ' + x)) ? 0 : 2), f]);
+    if (ok) hits.push([sc + (want.u && want.u in VOLUME && !density(f) ? 5 : 0) + (/milk, whole|rice, cooked/i.test(f.n) ? -.5 : 0) + (w[0].some(x => t.startsWith(' ' + x)) ? 0 : 2), f]);
   } };
   look(S.foods.map(f => ({ f, t: low(f) })), 0); look(SMALL, 1); look(BIG, 4);
   return hits.sort((a, b) => a[0] - b[0]).slice(0, 60).map(h => h[1]);
@@ -418,7 +422,7 @@ function finish() {
   S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); S.active = null; restEnd = 0; save(); render(); scrollTo(0, 0); showWorkout(w, pr);
 }
 function showWorkout(w, pr = []) {
-  open(w.n, `<p class="dim">${fmt(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${r0(out(volume(w)))} ${S.set.unit} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
+  open(w.n, `<p class="dim">${fmt(w.d)} · ${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ${tot(volume(w))} ${totalUnit()} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
   <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${x.s.map(s => `${out(s.w)} ${S.set.unit} × ${s.r}${s.t ? ` (${{ W: 'warm-up', D: 'drop' }[s.t]})` : ''}`).join(', ')}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`);
 }
@@ -431,7 +435,7 @@ function settings() {
   <h3>Backup</h3><p class="dim">Everything is stored only on this phone. Save a backup now and then, and before you change phones or delete the app.</p>
   <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:10px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>
   <p class="dim">Packaged products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:inherit">Open Food Facts</a>, under the Open Database License. A scan or online search sends them only the barcode or the words you typed. Generic foods come from the USDA National Nutrient Database, release 28.</p>`);
-  sheet.onsub = () => { if (!num(F('sk'))) return toast('Enter a calorie target first'); Object.assign(s, { kcal: Math.round(num(F('sk'))), p: Math.round(num(F('sp'))), c: Math.round(num(F('sc'))), f: Math.round(num(F('sf'))), unit: F('su'), rest: Math.round(num(F('sr'))), done: 1 }); save(); close(); render(); };
+  sheet.onsub = () => { if (!num(F('sk'))) return toast('Enter a calorie target first'); Object.assign(s, { kcal: Math.round(num(F('sk'))), p: Math.round(num(F('sp'))), c: Math.round(num(F('sc'))), f: Math.round(num(F('sf'))), unit: F('su'), ...(F('su') !== s.unit ? { tonnes: false } : {}), rest: Math.round(num(F('sr'))), done: 1 }); save(); close(); render(); };
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; S = n; broken = false; save(); close(); render(); toast('Backup restored'); }
@@ -481,6 +485,7 @@ const A = {
     const p = last(x.n)[j]; s.w ??= p?.w ?? 0; s.r ??= p?.r ?? (x.r || null); if (!s.r) return toast('Enter the reps first'); s.ok = 1;
     if (S.set.rest) { restEnd = Date.now() + S.set.rest * 1000; try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
   },
+  unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
   range: v => { range = v; render(); },
   rest: v => { restEnd = +v ? restEnd + v * 1000 : 0; tick(); },
   addex: () => exSheet(planEx), graph: v => graph(v), metric: v => graph(sheet.graph, v),
@@ -501,7 +506,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'q') $('#res').innerHTML = foodRows(t.value);
-  if (t.dataset.s && S.active) { const [i, j, k] = t.dataset.s.split('.'); S.active.x[i].s[j][k] = t.value.trim() === '' ? null : k === 'w' ? into(t.value) : Math.round(num(t.value)); save(); $('#live').textContent = r0(out(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => s.ok) })) }))); }
+  if (t.dataset.s && S.active) { const [i, j, k] = t.dataset.s.split('.'); S.active.x[i].s[j][k] = t.value.trim() === '' ? null : k === 'w' ? into(t.value) : Math.round(num(t.value)); save(); $('#live').textContent = tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => s.ok) })) })); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
 let seen = key();
