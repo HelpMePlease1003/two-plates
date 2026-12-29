@@ -112,20 +112,19 @@ function plate(t) {
 }
 const hourName = h => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' }).toUpperCase();
 const hourOf = x => x.h ?? [8, 12, 18, 15][x.m] ?? 12; // entries saved before the timeline only know their meal
-let early = false;
 function viewDay() {
-  const t = total(date), d = day(date), s = S.set, today = date === key(), now = new Date().getHours(), first = early ? 0 : Math.min(6, ...d.e.map(hourOf), today ? now : 6);
+  const t = total(date), d = day(date), s = S.set, today = date === key(), now = new Date().getHours();
   const mon = shift(date, -((toDate(date).getDay() + 6) % 7)), left = s.kcal - t.k;
-  const bars = [[`<em aria-label="Calories">kcal</em>`, t.k, s.kcal], ['<em aria-label="Protein">P</em>', t.p, s.p], ['<em aria-label="Carbs">C</em>', t.c, s.c], ['<em aria-label="Fat">F</em>', t.f, s.f]];
+  const bars = [[`<em class="cal" role="img" aria-label="Calories">${I.fire}</em>`, t.k, s.kcal], ['<em aria-label="Protein">P</em>', t.p, s.p], ['<em aria-label="Carbs">C</em>', t.c, s.c], ['<em aria-label="Fat">F</em>', t.f, s.f]];
   return `<header class="top foodtop"><div class="bar"><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button>
-  <span class="pill">${I.cal}<span>${today ? 'Today' : fmt(date, { month: 'short', day: 'numeric' })}</span><input type="date" id="pick" value="${date}" max="${key()}" aria-label="Choose a date"></span>
+  <span class="pill">${I.cal}<span>${fmt(date, { month: 'long', day: 'numeric' })}</span><input type="date" id="pick" value="${date}" max="${key()}" aria-label="Choose a date"></span>
   <button class="pill" data-a="daysheet" aria-label="${r0(Math.abs(left))} calories ${left < 0 ? 'over' : 'left'}. Open day summary"><span ${goalAttr('fire', t.k, s.kcal)}>${I.fire}</span>${r0(Math.abs(left))} ${left < 0 ? 'over' : 'left'}</button></div>
   <div class="days">${[...Array(7)].map((_, i) => { const k = shift(mon, i); return `<button data-a="pickday" data-v="${k}" aria-pressed="${k === date}" ${k > key() ? 'disabled' : ''} aria-label="${fmt(k)}">${fmt(k, { weekday: 'short' }).toUpperCase()}<b>${toDate(k).getDate()}</b><i class="${k === date ? 'on' : day(k).e.length ? 'log' : ''}"></i></button>`; }).join('')}</div>
   <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g], i) => `<div><span>${n}<span><b>${Math.round(v)}</b>/${g}</span></span><span class="track"><i ${goalAttr('bar' + i, v, g, i === 1)}></i></span></div>`).join('')}</button></header>
   <div class="wrap">${broken ? '<div class="card"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
   ${s.done ? '' : `<div class="card"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`}
-  <div>${first ? '<button class="link" data-a="early">Show earlier hours</button>' : ''}${[...Array(24 - first)].map((_, i) => {
-    const h = i + first, l = d.e.filter(x => hourOf(x) === h);
+  <div>${[...Array(24)].map((_, h) => {
+    const l = d.e.filter(x => hourOf(x) === h);
     return `<div class="hour ${today && h === now ? 'now' : ''}"><b>${hourName(h)}</b><button class="ic" data-a="add" data-v="${h}" aria-label="Add food at ${hourName(h)}">${I.plus}</button>
     ${l.length ? `<div class="list">${l.map(x => `<button class="row" data-a="entry" data-v="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${r0(x.p)}P ${r0(x.c)}C ${r0(x.f)}F</small></span><b>${r0(x.k)}</b></button>`).join('')}</div>` : ''}</div>`;
   }).join('')}</div></div>
@@ -316,7 +315,7 @@ function viewStats() {
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section><section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>`
   }[part]()}</div>`;
 }
-function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .45)); else scrollTo(0, 0); }
+function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .4)); else scrollTo(0, 0); }
 function render() {
   $('#main').innerHTML = { day: viewDay, train: viewTrain, stats: viewStats, friends: viewFriends }[view]();
   if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
@@ -629,7 +628,7 @@ const changed = () => { save(); render(); };
 const A = {
   go: v => { view = v; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); toNow(); }, date: v => { const n = shift(date, +v); if (n <= key()) { date = n; render(); } },
   close: closeSheet, settings, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
-  add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, early: () => { early = true; render(); }, pickday: v => { date = v; render(); },
+  add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
   setplan: v => { const [id, n, d] = PLANS.find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
   restday: v => { const d = { ...plan().done }; planDone(...at(v)) ? delete d[v] : d[v] = 'rest'; S.plan = { ...plan(), done: d }; at7 = null; changed(); }, view: viewWorkout, logs, builder, cat: v => { cat = v; render(); }, newfood: () => foodForm(), scan: v => { if (v !== 'keep') { hour = nowHour(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
