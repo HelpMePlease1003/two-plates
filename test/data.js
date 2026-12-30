@@ -205,16 +205,7 @@ const PROGRAMS = [
   ['Legs B', [['Hack squat', 4, 8], ['Stiff-leg deadlift', 3, 10], ['Hip thrust', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 3, 15], ['Seated calf raise', 4, 15], ['Hanging leg raise', 3, 10]]],
   ['Upper B', [['Incline dumbbell press', 4, 8], ['Pull-up', 3, 8], ['Chest-supported row', 3, 10], ['Pec deck', 3, 12], ['Cable lateral raise', 3, 15], ['Incline curl', 3, 10], ['Triceps pushdown', 3, 12]]],
   ['Lower B', [['Hack squat', 4, 8], ['Hip thrust', 3, 10], ['Bulgarian split squat', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 3, 15], ['Seated calf raise', 4, 15], ['Hanging leg raise', 3, 10]]],
-  ['Full body C', [['Hack squat', 3, 8], ['Incline dumbbell press', 3, 8], ['Seated cable row', 3, 10], ['Hip thrust', 3, 10], ['Cable lateral raise', 2, 15], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
-  ['Chest', [['Incline barbell press', 4, 8], ['Dumbbell bench press', 4, 8], ['Machine chest press', 3, 10], ['Incline dumbbell fly', 3, 12], ['Pec deck', 3, 15], ['Cable crunch', 3, 15]]],
-  ['Back', [['Deadlift', 4, 6], ['Lat pulldown', 4, 10], ['Barbell row', 4, 8], ['Dumbbell row', 3, 10], ['Seated cable row', 3, 12], ['Straight-arm pulldown', 2, 15]]],
-  ['Shoulders', [['Seated dumbbell press', 4, 8], ['Lateral raise', 4, 12], ['Reverse pec deck', 4, 15], ['Cable lateral raise', 3, 15], ['Barbell shrug', 3, 12], ['Hanging leg raise', 3, 10]]],
-  ['Legs', [['Back squat', 4, 8], ['Leg press', 4, 10], ['Leg extension', 3, 15], ['Romanian deadlift', 3, 10], ['Lying leg curl', 3, 12], ['Standing calf raise', 4, 12]]],
-  ['Arms', [['Close-grip bench press', 3, 8], ['Barbell curl', 4, 10], ['Rope pushdown', 3, 12], ['Incline curl', 3, 10], ['Cable overhead triceps extension', 3, 12], ['Hammer curl', 3, 12]]],
-  ['Chest and back A', [['Barbell bench press', 4, 8], ['Pull-up', 4, 8], ['Incline dumbbell press', 3, 10], ['Barbell row', 4, 8], ['Dumbbell pullover', 3, 12], ['Seated cable row', 3, 10]]],
-  ['Shoulders and arms A', [['Seated dumbbell press', 4, 8], ['Lateral raise', 4, 12], ['Reverse pec deck', 3, 15], ['Barbell curl', 3, 10], ['Skull crusher', 3, 10], ['Hammer curl', 2, 12], ['Triceps pushdown', 2, 12]]],
-  ['Chest and back B', [['Incline barbell press', 4, 8], ['T-bar row', 4, 8], ['Dumbbell bench press', 3, 10], ['Lat pulldown', 3, 10], ['Cable fly', 3, 12], ['Straight-arm pulldown', 3, 12]]],
-  ['Shoulders and arms B', [['Arnold press', 4, 10], ['Cable lateral raise', 4, 15], ['Face pull', 3, 15], ['Preacher curl', 3, 10], ['Close-grip bench press', 3, 8], ['Incline curl', 2, 12], ['Cable overhead triceps extension', 2, 12]]]
+  ['Full body C', [['Hack squat', 3, 8], ['Incline dumbbell press', 3, 8], ['Seated cable row', 3, 10], ['Hip thrust', 3, 10], ['Cable lateral raise', 2, 15], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]]
 ].map(([n, x], i) => ({ id: 'p' + i, n, x, built: 1 }));
 // Grams per ml, so liquids and powders can be measured by volume.
 const DENSITY = Object.fromEntries(`Olive oil:.913 Canola oil:.92 Vegetable oil:.92 Coconut oil:.92 Sesame oil:.92 Avocado oil:.92 Milk, whole:1.03 Milk, 2%:1.03 Milk, skim:1.035 Almond milk, unsweetened:1.01 Oat milk:1.01 Soy milk:1.03 Coconut milk, canned:.97 Cream, thickened:1 Sour cream:.97 Greek yogurt, nonfat:.96 Greek yogurt, whole:.96 Cottage cheese, 2%:.95 Ricotta:1.04 Butter:.95 Cream cheese:.98 Condensed milk, sweetened:1.29 Honey:1.42 Maple syrup:1.32 Golden syrup:1.42 Jam:1.35 Sugar:.85 Brown sugar:.93 Icing sugar:.5 Plain flour:.53 Self-raising flour:.53 Wholemeal flour:.51 Cornflour:.54 Almond meal:.45 Cocoa powder, unsweetened:.36 Baking powder:.93 Skim milk powder:.5 Breadcrumbs, dry:.46 White rice, dry:.78 White rice, cooked:.67 Brown rice, cooked:.82 Quinoa, cooked:.78 Oats, dry:.34 Peanut butter:1.08 Almond butter:1.06 Tahini:1.01 Mayonnaise:.93 Ketchup:1.15 Ranch dressing:1 Salsa:1.08 Hummus:1.01 Soy sauce:1.08 Fish sauce:1.2 Oyster sauce:1.22 Sweet chilli sauce:1.28 Barbecue sauce:1.15 Tomato paste:1.08 Tomatoes, canned:1.01 Pasta sauce, tomato:1.08 Pesto, basil:1.05 Mustard:1.01 Balsamic vinegar:1.06 Lemon juice:1.02 Chia seeds:.81 Cola:1.04 Orange juice:1.05 Coffee, black:1 Beer:1.01 Red wine:.99 White wine:.99 Sports drink:1.02 Latte, whole milk:1.02 Flat white, whole milk:1.02 Vodka, gin or rum, 40%:.94`.split(/(?<=:[\d.]+) /).map(x => [x.slice(0, x.lastIndexOf(':')), +x.slice(x.lastIndexOf(':') + 1)]));
@@ -225,12 +216,10 @@ const ALIAS = { capsicum: 'pepper', coriander: 'cilantro', rocket: 'arugula', pr
 const PLANS = [
   ['ppl', 'Push, Pull, Legs', ['p4', 'p5', 'p6', '', 'p7', 'p8', 'p9']],
   ['ul', 'Upper, Lower', ['p2', 'p3', '', 'p10', 'p11', '', '']],
-  ['fb', 'Full Body', ['p0', '', 'p1', '', 'p12', '', '']],
-  ['part', 'One Muscle a Day', ['p13', 'p14', '', 'p15', 'p16', 'p17', '']],
-  ['cb', 'Golden Era', ['p18', 'p19', 'p6', '', 'p20', 'p21', 'p9']]
+  ['fb', 'Full Body', ['p0', '', 'p1', '', 'p12', '', '']]
 ];
 // Kept off the live app until the owner says so. Workouts from this position on belong only to these splits.
-const NOTLIVE = { plans: ['part', 'cb'], from: 13 };
+const NOTLIVE = { plans: [], from: 13 }; // none right now
 // Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
 const SESSIONS = [
   ['Short on time', [
