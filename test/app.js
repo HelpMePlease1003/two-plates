@@ -586,7 +586,7 @@ async function showPic(cv, name, alt, note, run) { // puts a finished picture in
   box.innerHTML = `<img src="${url}" alt="${esc(alt)}"><button type="button" class="pri" data-a="picshare">Share</button><p class="dim">${note}You can also press and hold the picture to save it.</p>`; sheet.pic = { file, url };
 }
 async function sharePic() {
-  const { file, url } = sheet.pic; if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
+  if (!sheet.pic) return; const { file, url } = sheet.pic; if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = url; a.download = file.name; a.click();
 }
 function viewStats() {
@@ -1022,18 +1022,38 @@ function showWorkout(w, pr = []) {
   <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(workoutSets(x))}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wshare" data-v="${esc(w.id)}">Share</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`); sheet.pr = pr;
 }
-async function workoutPic(w, pr = []) { // the workout page above as a picture, in the same sizes and colours as style.css
-  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><div id="rp"><p class="dim">Making your picture…</p></div>`); sheet.pr = pr; const run = camRun;
-  await Promise.all([400, 500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {});
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 390, P = 24, css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim(), ink = col('--ink'), dim = col('--dim'), ops = []; let y = P;
-  const text = (t, size, bold, c, lh) => { // wraps like the page does, and splits a word only when it is wider than the picture
-    const font = x.font = `${bold} ${size}px Lexend, system-ui, sans-serif`, fits = l => x.measureText(l).width <= W - P * 2, lines = []; let l = '';
-    for (const word of t.split(' ')) { if (fits(l ? `${l} ${word}` : word)) { l = l ? `${l} ${word}` : word; continue; } if (l) lines.push(l); l = ''; for (const ch of word) { if (l && !fits(l + ch)) { lines.push(l); l = ''; } l += ch; } }
-    for (const line of [...lines, l]) { const at = y + lh / 2; ops.push(() => { x.font = font; x.fillStyle = c; x.fillText(line, P, at); }); y += lh; } };
-  text(w.n, 21, 600, ink, 25); y += 8; text(workoutLine(w), 14, 400, dim, 20); if (pr.length) { y += 10; text(`New best: ${pr.join(', ')}`, 15, 600, ink, 22); } y += 8;
-  w.x.forEach((e, i) => { if (i) { const at = y; ops.push(() => { x.fillStyle = col('--line'); x.fillRect(P, at, W - P * 2, 1); }); } y += 11; text(e.n, 15, 500, ink, 22); text(workoutSets(e), 13, 400, dim, 19); y += 11; });
-  const H = y + P - 11, k = Math.min(1080 / W, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); // iPhones can't draw endlessly tall pictures
-  x.scale(k, k); x.fillStyle = col('--card'); x.fillRect(0, 0, W, H + 1); x.textBaseline = 'middle'; ops.forEach(f => f()); showPic(cv, w.n, `${w.n} workout picture`, '', run);
+function workoutPic(w, pr = []) {
+  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><label class="check switch"><span>Include weights</span><input type="checkbox" id="pickg" role="switch" ${S.set.picKg === false ? '' : 'checked'}></label><div id="rp"></div>`);
+  sheet.pr = pr; sheet.w = w; paintWorkout();
+}
+const topSet = w => w.x.filter(e => !noLoad(e.n) && !/assisted/i.test(e.n)).flatMap(e => e.s.filter(s => s.w > 0 && s.t !== 'W').map(s => ({ n: e.n, ...s }))).sort((a, b) => b.w - a.w || b.r - a.r)[0];
+const setRows = (e, kg) => e.s.reduce((l, s) => { const id = JSON.stringify([kg && s.w, s.r, s.t, ...Object.keys(CF).map(f => s[f])]); l.at(-1)?.id === id ? l.at(-1).k++ : l.push({ id, s, k: 1 }); return l; }, []); // sets in a row that match share a line
+async function paintWorkout() { // the heaviest set up top, every set below. With weights off, nothing on it says how much was lifted
+  const { w, pr } = sheet, kg = S.set.picKg !== false, run = ++camRun; sheet.pic = null; $('#rp').innerHTML = '<p class="dim">Making your picture…</p>';
+  await Promise.all([500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {}); if (run !== camRun) return;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1080, P = 72, IN = W - P * 2, font = (z, b) => `${b} ${z}px Lexend, system-ui, sans-serif`, dim = '#a0a0a6', ops = []; let y = 64;
+  const put = (t, px, z, b, c, o = {}) => { const at = y + (o.lh || z * 1.25) / 2; ops.push(() => { x.font = font(z, b); x.fillStyle = c; x.textAlign = o.a || 'left'; x.fillText(t, px, at); }); };
+  const wrap = (t, z, b, max) => { x.font = font(z, b); const fits = l => x.measureText(l).width <= max, lines = []; let l = ''; // splits a word only when it is too wide by itself
+    for (const word of t.split(' ')) { if (fits(l ? `${l} ${word}` : word)) { l = l ? `${l} ${word}` : word; continue; } if (l) lines.push(l); l = ''; for (const ch of word) { if (l && !fits(l + ch)) { lines.push(l); l = ''; } l += ch; } } return [...lines, l]; };
+  const block = (t, z, b, c, max, lh) => { for (const l of wrap(t, z, b, max)) { put(l, P, z, b, c, { lh }); y += lh; } };
+  put(fmt(w.d), W - P, 32, 500, '#fff', { a: 'right', lh: 50 }); block(w.n, 40, 600, '#fff', IN - 230, 50); y += 34;
+  const top = kg && topSet(w), n = w.x.reduce((t, e) => t + e.s.length, 0), mins = minsText(w).replace(' · ', ''), sets = `${n} set${n === 1 ? '' : 's'}`, c = top && countOf(top.n), exs = `${w.x.length} exercise${w.x.length === 1 ? '' : 's'}`;
+  const [over, big, unit, under] = top ? [top.n, `${out(top.w)}`, S.set.unit, `for ${top.r} ${c === 'r' && top.r === 1 ? 'rep' : COUNT[c][1]}, my top set`] : [exs, `${n}`, n === 1 ? 'set' : 'sets', mins ? `in ${mins}` : ''];
+  block(over, 44, 600, '#fff', IN, 54); let z = 260; const wide = () => { x.font = font(z, 600); const a = x.measureText(big).width; x.font = font(z * .42, 600); return [a, a + z * .1 + x.measureText(unit).width]; }; while (wide()[1] > IN) z -= 4;
+  { const at = y + 226, [a] = wide(), q = z; ops.push(() => { x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(q, 600); x.fillText(big, P - q * .04, at); x.font = font(q * .42, 600); x.fillText(unit, P + a + q * .06, at); x.textBaseline = 'middle'; }); } y += 268;
+  if (under) block(under, 40, 600, '#fff', IN, 50); if (pr.length) { y += 6; block(`New best: ${pr.join(', ')}`, 34, 600, '#fff', IN, 44); }
+  const split = y += 34; y += 26; const load = kg && w.x.some(e => e.s.some(s => s.w > 0)), col = load ? [W - P - 300, W - P - 130, W - P] : [W - P - 170, 0, W - P], name = col[0] - 90 - P;
+  put('Sets', col[0], 25, 600, dim, { a: 'right', lh: 46 }); if (load) put('Weight', col[1], 25, 600, dim, { a: 'right', lh: 46 }); put('Reps', col[2], 25, 600, dim, { a: 'right', lh: 46 }); y += 48;
+  for (const e of w.x) setRows(e, kg).forEach(({ s, k }, i) => {
+    const u = countOf(e.n), start = y, more = [{ W: 'Warm-up', D: 'Drop set' }[s.t], ...(u === 'm' ? Object.keys(CF).filter(f => s[f]).map(f => CF[f][3](s[f], e.n)) : [])].filter(Boolean).join(' · ');
+    put(`${k}`, col[0], 32, 600, '#fff', { a: 'right', lh: 50 }); if (load) put(s.w > 0 ? `${out(s.w)} ${S.set.unit}` : '–', col[1], 32, 600, s.w > 0 ? '#fff' : dim, { a: 'right', lh: 50 }); put(`${s.r}${u === 'r' ? '' : ' ' + COUNT[u][1]}`, col[2], 32, 600, '#fff', { a: 'right', lh: 50 });
+    if (!i) block(e.n, 32, 500, '#fff', name, 50); if (more) { if (i) y += 6; block(more, 25, 500, dim, name, 36); y += 8; } y = Math.max(y, start + 50); });
+  const H = y + 136, foot = H - 68, fade = [[0, '#ff7a1a'], [.5, '#ff2e88'], [1, '#7a35ff']], k = Math.min(1, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
+  x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, W, H + 1); x.save(); x.beginPath(); x.rect(0, 0, W, split); x.clip(); const g = x.createLinearGradient(0, 0, W, split); fade.forEach(f => g.addColorStop(...f)); x.fillStyle = g; x.fillRect(0, 0, W, split);
+  x.lineWidth = 26; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(930, split, 120 + i * 85, 0, 7); x.strokeStyle = `rgba(255,255,255,${.34 - i * .04})`; x.stroke(); } x.restore();
+  x.textBaseline = 'middle'; ops.forEach(f => f()); const disc = (cx, r, f) => { x.beginPath(); x.arc(cx, foot, r, 0, 7); x.fillStyle = f; x.fill(); }; disc(P + 26, 26, '#fafafa'); disc(P + 46, 30, '#0a0a0b'); disc(P + 46, 26, '#ff2e88'); disc(P + 46, 8, '#0a0a0b');
+  y = foot - 20; put('Two Plates', P + 92, 28, 600, '#fff', { lh: 40 }); ops.at(-1)(); if (top) { put([`${tot(volume(w))} ${totalUnit()}`, mins, sets].filter(Boolean).join(' · '), W - P, 28, 600, '#b9b9c0', { a: 'right', lh: 40 }); ops.at(-1)(); }
+  showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
 /* ---------- settings ---------- */
@@ -1077,7 +1097,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-31a', list: [
+const NEWS = { id: '2026-12-31b', list: [
+  ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share', 1],
   ['Share a workout', 'Open a finished workout and tap Share to send it as a picture. It looks the same as the workout does in the app.', 'Train, Workout logs']
 ] };
 function newsSheet() {
@@ -1173,7 +1194,7 @@ document.addEventListener('input', e => {
   if (t.id === 'en' && S.active) { S.active.n = t.value; save(); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
-document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'pickg') { S.set.picKg = e.target.checked; save(); paintWorkout(); } if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false }); // no pinch zoom on iPhones
 let seen = key(), left = 0; // left: when the app was last put in the background
 document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) { left = Date.now(); if (cam) closeSheet(); return; }
