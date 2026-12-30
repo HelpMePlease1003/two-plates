@@ -1027,8 +1027,8 @@ function workoutPic(w, pr = []) {
   sheet.pr = pr; sheet.w = w; paintWorkout();
 }
 /* a link that carries a workout: its name, exercises, sets and reps. Never weights. It sits after the #, so it is not sent to any server */
-const tryLink = w => new URL(TEST ? '..' : '.', document.baseURI).href + '#try=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([w.n, w.x.map(e => { // only the working sets, unless it is all warm-up
-  const warm = isWarm(e), l = warm ? e.s : e.s.filter(s => s.t !== 'W'), o = FORMS[e.n] ? null : ownEx(e.n); return [e.n, l.length, l[0].r, warm ? 1 : 0, ...(o ? [o.m, countOf(e.n)] : [])]; })])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const tryLink = w => new URL(TEST ? '..' : '.', document.baseURI).href + '#try=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([w.n, w.x.map(e => { // only the working sets, unless it is all warm-up, with the reps used most
+  const warm = isWarm(e), l = warm ? e.s : e.s.filter(s => s.t !== 'W'), o = FORMS[e.n] ? null : ownEx(e.n); const c = q => l.filter(s => s.r === q).length, reps = l.map(s => s.r).sort((a, b) => c(b) - c(a))[0]; return [e.n, l.length, reps, warm ? 1 : 0, ...(o ? [o.m, countOf(e.n)] : [])]; })])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function readTry(t) { // anyone can write such a link, so everything in it is checked. Gives null if it is not a workout
   try {
     const [n, l] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#try=([\w-]{4,20000})/)[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
@@ -1157,7 +1157,7 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-31d', list: [
+const NEWS = { id: '2026-12-31e', list: [
   ['Let friends try your workout', 'Copy a link when you share a workout and paste it into your Instagram story with the Link sticker, or into a message. Friends who tap it can start the workout or save it. Your weights are never in the link.', 'Train, Workout logs, then Share. To open one in the app: Workout builder, Add a shared workout', 1],
   ['Social settings', 'Choose if friends see the weights you lift, and if they hear about it when you beat your best squat, bench press or deadlift. They get a very small pop-up when they open the app.', 'Settings, Social', 1],
   ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share', 1],
