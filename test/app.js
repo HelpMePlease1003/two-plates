@@ -281,7 +281,7 @@ function planSheet() {
 }
 const logRow = w => `<button type="button" class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${minsText(w)}${(k => `${k} set${k === 1 ? '' : 's'}`)(w.x.reduce((t, x) => t + x.s.length, 0))}</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`;
 const logs = () => openSheet('Workout logs', (S.workouts.length ? `<div class="list">${S.workouts.slice(0, 200).map(w => logRow(w)).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'));
-const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => swipe(r, `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`)).join('')}</div><p class="dim">Swipe left on one to delete it.</p>` : '<p class="dim">Your own workouts will be listed here. You can also use them in a custom split.</p>'}`);
+const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new workout</button><button type="button" class="sec" data-a="trypaste">Add a shared workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => swipe(r, `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`)).join('')}</div><p class="dim">Swipe left on one to delete it.</p>` : '<p class="dim">Your own workouts will be listed here. You can also use them in a custom split.</p>'}`);
 const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="#fafafa"/><circle cx="21" cy="17" r="12" fill="#77777d" stroke="#0a0a0b" stroke-width="2"/><circle cx="21" cy="17" r="3.5" fill="#0a0a0b"/></svg>';
 const liveTotal = () => tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => S.active.edit || s.ok) })) }));
 function cardioBox(x, i, s, j, p, cut) { // minutes, speed, incline and so on, instead of sets, reps and weight
@@ -1023,8 +1023,42 @@ function showWorkout(w, pr = []) {
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wshare" data-v="${esc(w.id)}">Share</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`); sheet.pr = pr;
 }
 function workoutPic(w, pr = []) {
-  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><label class="check switch"><span>Include weights</span><input type="checkbox" id="pickg" role="switch" ${S.set.picKg === false ? '' : 'checked'}></label><div id="rp"></div>`);
+  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><label class="check switch"><span>Include weights</span><input type="checkbox" id="pickg" role="switch" ${S.set.picKg === false ? '' : 'checked'}></label><div id="rp"></div><button type="button" class="sec" data-a="trylink">Copy link to try it</button><p class="dim">Friends who tap the link can start this workout or save it. In an Instagram story, add a Link sticker and paste it there. The link never has your weights in it.</p>`);
   sheet.pr = pr; sheet.w = w; paintWorkout();
+}
+/* a link that carries a workout: its name, exercises, sets and reps. Never weights. It sits after the #, so it is not sent to any server */
+const tryLink = w => new URL(TEST ? '..' : '.', document.baseURI).href + '#try=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([w.n, w.x.map(e => { // only the working sets, unless it is all warm-up
+  const warm = isWarm(e), l = warm ? e.s : e.s.filter(s => s.t !== 'W'), o = FORMS[e.n] ? null : ownEx(e.n); return [e.n, l.length, l[0].r, warm ? 1 : 0, ...(o ? [o.m, countOf(e.n)] : [])]; })])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function readTry(t) { // anyone can write such a link, so everything in it is checked. Gives null if it is not a workout
+  try {
+    const [n, l] = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.match(/#try=([\w-]{4,20000})/)[1].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    const name = (v, max) => { if (typeof v !== 'string' || !v.trim() || v in {}) throw 0; return v.trim().slice(0, max); }, int = (v, max) => { if (!(v > 0)) throw 0; return Math.min(max, Math.max(1, Math.round(v))); }, own = [];
+    if (!l.length || l.length > 60) throw 0;
+    const x = l.map(([e, k, c, warm, m, u]) => { const q = name(e, 100); if (!FORMS[q] && !ownEx(q) && !own.some(o => o.n === q)) own.push({ n: q, m: [...Object.keys(EXERCISES), 'Warm-up'].includes(m) ? m : 'Other', u: ['r', 's', 'm'].includes(u) ? u : 'r' }); return [q, int(k, 20), int(c, 9999), ...(warm ? ['W'] : [])]; });
+    return { n: name(n, 100), x, own };
+  } catch { return null; }
+}
+function trySheet(t) { // someone else's workout, opened from their link
+  const unit = n => COUNT[t.own.find(o => o.n === n)?.u || countOf(n)][1], k = t.x.reduce((a, e) => a + e[1], 0), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  openSheet(t.n, `<p class="dim">Shared workout · ${plural(t.x.length, 'exercise')} · ${plural(k, 'set')}</p><div class="list">${t.x.map(([n, s, c, warm]) => `<div class="row"><span><b>${esc(n)}</b><small>${warm ? 'Warm-up, ' : ''}${s} × ${c} ${unit(n)}</small></span></div>`).join('')}</div>
+  <button type="button" class="pri" data-a="trystart">Try it now</button><button type="button" class="sec" data-a="trysave">Save to my routines</button><p class="dim">You choose your own weights.</p>
+  ${app || S.workouts.length ? '' : `<h3>Is Two Plates on your Home Screen?</h3><p class="dim">Copy this workout, open the app from your Home Screen, then go to Workout builder and tap Add a shared workout.</p><button type="button" class="sec" data-a="trycopy">Copy for the app</button>`}`); sheet.try = t;
+}
+const keepOwn = t => { for (const o of t.own) if (!ownEx(o.n)) S.exercises.push(o); };
+function trySave() {
+  const t = sheet.try, same = S.routines.some(q => q.n === t.n && JSON.stringify(q.x) === JSON.stringify(t.x)); if (same) return toast('Already in your routines');
+  keepOwn(t); S.routines.push({ id: uid(), n: t.n, x: t.x }); const ok = save(); closeSheet(); render(); if (ok) toast(`${t.n} saved under Custom`);
+}
+function tryPaste() {
+  openSheet('Add a shared workout', `${field('tl', 'Link', '', 'placeholder="Paste the link here"')}<button class="pri">Open workout</button>`);
+  sheet.onsub = () => { const t = readTry(F('tl')); t ? trySheet(t) : toast('That is not a workout link. Copy it again and paste all of it.'); }; $('#tl').focus();
+}
+async function copyLink(l, said) {
+  try { await navigator.clipboard.writeText(l); toast(said); } catch { openSheet('Copy this link', `<p class="dim">Press and hold the link to copy it.</p>${field('cl', 'Link', l, 'readonly')}`); $('#cl').select(); }
+}
+function openTry() { // true if the app was opened from a workout link
+  if (!location.hash.startsWith('#try=')) return false; const h = location.hash, t = readTry(h); history.replaceState(null, '', location.pathname + location.search);
+  if (!t) { toast('That workout link is broken. Ask for it again.'); return false; } t.link = location.href + h; trySheet(t); return true;
 }
 const topSet = w => w.x.filter(e => !noLoad(e.n) && !/assisted/i.test(e.n)).flatMap(e => e.s.filter(s => s.w > 0 && s.t !== 'W').map(s => ({ n: e.n, ...s }))).sort((a, b) => b.w - a.w || b.r - a.r)[0];
 const setRows = (e, kg) => e.s.reduce((l, s) => { const id = JSON.stringify([kg && s.w, s.r, s.t, ...Object.keys(CF).map(f => s[f])]); l.at(-1)?.id === id ? l.at(-1).k++ : l.push({ id, s, k: 1 }); return l; }, []); // sets in a row that match share a line
@@ -1123,7 +1157,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-31c', list: [
+const NEWS = { id: '2026-12-31d', list: [
+  ['Let friends try your workout', 'Copy a link when you share a workout and paste it into your Instagram story with the Link sticker, or into a message. Friends who tap it can start the workout or save it. Your weights are never in the link.', 'Train, Workout logs, then Share. To open one in the app: Workout builder, Add a shared workout', 1],
   ['Social settings', 'Choose if friends see the weights you lift, and if they hear about it when you beat your best squat, bench press or deadlift. They get a very small pop-up when they open the app.', 'Settings, Social', 1],
   ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share', 1],
   ['Share a workout', 'Open a finished workout and tap Share to send it as a picture. It looks the same as the workout does in the app.', 'Train, Workout logs']
@@ -1208,6 +1243,8 @@ const A = {
   delw: v => { if (S.active?.edit && S.active.id === v) return toast('Save or cancel your changes first'); const w = S.workouts.find(w => w.id === v); S.workouts = S.workouts.filter(x => x !== w); closeSheet(); changed(); toast('Workout deleted', () => { S.workouts.push(w); S.workouts.sort((a, b) => b.at - a.at); }); },
   wtor: v => { const w = S.workouts.find(w => w.id === v); draft = { n: w.n, x: w.x.map(asPlan) }; routineSheet(); },
   routine: v => { draft = v ? structuredClone(S.routines.find(r => r.id === v)) : { n: '', x: [] }; routineSheet(); },
+  trylink: () => copyLink(tryLink(sheet.w), 'Link copied'), trycopy: () => copyLink(sheet.try.link, 'Copied. Now open the app'), trypaste: tryPaste, trysave: trySave,
+  trystart: () => { if (S.active) return toast('Finish your current workout first'); const t = sheet.try; keepOwn(t); closeSheet(); begin(t.n, t.x); },
   addr: () => exSheet(n => { const warm = isWarmPick(n), c = countOf(n); draft.x.push([n, warm || c === 'm' ? 1 : 3, COUNT[c][2], ...(warm ? ['W'] : [])]); routineSheet(); }), rmr: v => { draft.x.splice(+v, 1); routineSheet(); },
   delr: () => askDelete(draft.id, routineSheet, closeSheet)
 };
@@ -1229,6 +1266,7 @@ document.addEventListener('visibilitychange', () => { awake(); if (document.hidd
   if (Date.now() - left > 9e5) friends?.refresh();
   if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
 render(); toNow(); loadBig(); if (S.social || view === 'friends') loadFriends();
-if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); else if (localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
+addEventListener('hashchange', () => openTry());
+const tried = openTry(); if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); else if (!tried && localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
 navigator.storage?.persist?.().catch(() => {});
 if (!TEST && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
