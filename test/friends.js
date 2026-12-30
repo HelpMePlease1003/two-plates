@@ -76,7 +76,7 @@ async function push() {
     const b = writeBatch(db);
     for (const w of add) b.set(doc(mine(), w.id), { n: String(w.n).slice(0, 100), d: w.d, at: w.at, end: w.end, x: w.x.slice(0, 100).map(x => ({ n: x.n, s: x.s.map(s => ({ w: s.w, r: s.r, ...(s.t ? { t: s.t } : {}) })) })) });
     for (const id of del) b.delete(doc(mine(), id));
-    await b.commit(); add.forEach(w => c.sent[w.id] = 1); del.forEach(id => delete c.sent[id]); save();
+    await b.commit(); add.forEach(w => c.sent[w.id] = S.workouts.includes(w) ? 1 : 0); /* 0: edited while sending, so send again */ del.forEach(id => delete c.sent[id]); save();
   } catch (e) { console.warn(e); } // tried again on the next save or open
   running = false;
 }
@@ -132,7 +132,7 @@ export async function act(v, btn) {
   if (TEST && !['see', 'who', 'share', 'refresh'].includes(k)) return toast('Friends is look-only in Test');
   if (k === 'copyid') { try { await navigator.clipboard.writeText(st.user.uid); toast('Account ID copied'); } catch { toast('Press and hold the ID to copy it'); } return; }
   if (k === 'setup') return setup();
-  if (k === 'see') { const f = st.feed[+id]; if (!f) return; const w = f.w; return openSheet(`${nameOf(f.u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${x.s.map(s => setText(x.n, s)).join(', ')}</small></span></div>`).join('')}</div>`); }
+  if (k === 'see') { const f = st.feed[+id]; if (!f) return; const w = f.w; return openSheet(`${nameOf(f.u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s))}</small></span></div>`).join('')}</div>`); }
   if (k === 'who') return openSheet(nameOf(other(l)), `${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts.</p>`);
   if (k === 'share') { const text = `Add me on Two Plates. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
   if (k === 'account') return account();

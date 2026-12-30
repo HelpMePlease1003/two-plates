@@ -129,3 +129,9 @@ svg.line{width:100%}svg.line text{fill:var(--dim);font-size:12px}
 .frow{grid-template-columns:96px 1fr 44px}.frow b{text-align:right}.mus i.tired,.frkey .tired{background:var(--tired)}.mus i.nearly,.frkey .nearly{background:var(--nearly)}.mus i.fresh,.frkey .fresh{background:var(--fresh)}#rp{display:grid;gap:14px}#rp img{width:100%;border-radius:16px;display:block;border:1px solid var(--line)}
 /* the page never zooms or slides sideways. Boxes under 16px make iPhones zoom in when tapped */
 html{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}input,select,textarea{font-size:16px!important}dialog{overflow:hidden auto}
+/* add buttons, cardio boxes and editing a past workout */
+.warmbar{grid-column:1/-1;width:100%;min-height:48px;border-radius:14px;background:#fff;color:#0a0a0b;font-weight:600}
+.plusrow{grid-column:1/-1;display:grid;justify-items:center;gap:4px}.plusrow small{color:var(--dim);font-size:13px}.plusb{width:44px;height:44px;min-height:44px;flex:none;border-radius:50%;background:#fff;color:#0a0a0b;display:grid;place-items:center}.plusb svg,.tick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.own1{border-top:0}.own1 .plusb{width:36px;height:36px;min-height:36px}.own1>span{flex:1}
+.cardio{display:grid;gap:10px;border-radius:16px;padding:8px;margin-inline:-8px}.cardio.ok{background:var(--done)}.cardio .g3{align-items:end}.cardio label{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cardio input{display:block;text-align:center;font-weight:500;padding:4px}.cardio .tick{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--up);font-weight:500;width:100%}.cardio.ok .tick{color:hsl(135 70% 52%)}
+.edits{display:grid;gap:10px}.set .ic svg{width:20px;height:20px}
