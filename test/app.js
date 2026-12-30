@@ -578,11 +578,14 @@ async function recapPic() { // drawn on the phone. The picture is ready before S
   text(recBarName(r), P, 584, 32, { c: '#a0a0a6' }); const max = Math.max(1, ...r.bars.map(b => b[1])), n = r.bars.length, g = n > 6 ? 14 : 24, bw = (W - P * 2 - g * (n - 1)) / n;
   r.bars.forEach(([t, v], i) => { const h = Math.max(4, v / max * 220), bx = P + i * (bw + g); x.fillStyle = v ? '#fafafa' : '#2b2b30'; x.beginPath(); x.roundRect ? x.roundRect(bx, 840 - h, bw, h, Math.min(12, h / 2)) : x.rect(bx, 840 - h, bw, h); x.fill(); text(t, bx + bw / 2, 882, 26, { a: 'center', c: '#a0a0a6', w: bw + g }); });
   recFacts(r).slice(0, 4).forEach(([t, d], i) => { const y = 968 + i * 100; x.fillStyle = '#2b2b30'; x.fillRect(P, y - 44, W - P * 2, 2); text(t, P, y, 30, { c: '#a0a0a6' }); text(d, P, y + 40, 34, { b: 1 }); });
-  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), box = $('#rp'); if (!blob || !box || run !== camRun) return;
-  const file = new File([blob], `two-plates-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
-  box.innerHTML = `<img src="${url}" alt="${esc(r.title)} recap picture"><button type="button" class="pri" data-a="recshare">Share</button><p class="dim">Your food and body weight are never on it. You can also press and hold the picture to save it.</p>`; sheet.pic = { file, url };
+  showPic(cv, r.title, `${r.title} recap picture`, 'Your food and body weight are never on it. ', run);
 }
-async function recapShare() {
+async function showPic(cv, name, alt, note, run) { // puts a finished picture in the open sheet, with its Share button
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), box = $('#rp'); if (!blob || !box || run !== camRun) return;
+  const file = new File([blob], `two-plates-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'workout'}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  box.innerHTML = `<img src="${url}" alt="${esc(alt)}"><button type="button" class="pri" data-a="picshare">Share</button><p class="dim">${note}You can also press and hold the picture to save it.</p>`; sheet.pic = { file, url };
+}
+async function sharePic() {
   const { file, url } = sheet.pic; if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = url; a.download = file.name; a.click();
 }
@@ -1012,10 +1015,25 @@ function finish() {
   const pr = [...new Set(x.map(e => e.n))].filter(n => { const b = best(n), m = Math.max(...x.filter(e => e.n === n).flatMap(e => e.s.map(e1))); return b && m > b + .01; });
   S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); if (a.p) { S.plan = { ...plan(), done: { ...plan().done, [a.p]: a.id } }; at7 = null; } S.active = null; restEnd = 0; save(); render(); scrollTo(0, 0); showWorkout(w, pr); if (undo) toast(`Your next ${src} days will use these exercises`, undo);
 }
+const workoutLine = w => `${fmt(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted`;
+const workoutSets = x => setsText(x.n, x.s, s => `${setText(x.n, s)}${s.t ? ` (${{ W: 'warm-up', D: 'drop' }[s.t]})` : ''}`);
 function showWorkout(w, pr = []) {
-  openSheet(w.n, `<p class="dim">${fmt(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
-  <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s, s => `${setText(x.n, s)}${s.t ? ` (${{ W: 'warm-up', D: 'drop' }[s.t]})` : ''}`))}</small></span></div>`).join('')}</div>
-  <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`);
+  openSheet(w.n, `<p class="dim">${workoutLine(w)}</p>${pr.length ? `<p><b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
+  <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(workoutSets(x))}</small></span></div>`).join('')}</div>
+  <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wshare" data-v="${esc(w.id)}">Share</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`); sheet.pr = pr;
+}
+async function workoutPic(w, pr = []) { // the workout page above as a picture, in the same sizes and colours as style.css
+  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><div id="rp"><p class="dim">Making your picture…</p></div>`); sheet.pr = pr; const run = camRun;
+  await Promise.all([400, 500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {});
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 390, P = 24, css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim(), ink = col('--ink'), dim = col('--dim'), ops = []; let y = P;
+  const text = (t, size, bold, c, lh) => { // wraps like the page does, and splits a word only when it is wider than the picture
+    const font = x.font = `${bold} ${size}px Lexend, system-ui, sans-serif`, fits = l => x.measureText(l).width <= W - P * 2, lines = []; let l = '';
+    for (const word of t.split(' ')) { if (fits(l ? `${l} ${word}` : word)) { l = l ? `${l} ${word}` : word; continue; } if (l) lines.push(l); l = ''; for (const ch of word) { if (l && !fits(l + ch)) { lines.push(l); l = ''; } l += ch; } }
+    for (const line of [...lines, l]) { const at = y + lh / 2; ops.push(() => { x.font = font; x.fillStyle = c; x.fillText(line, P, at); }); y += lh; } };
+  text(w.n, 21, 600, ink, 25); y += 8; text(workoutLine(w), 14, 400, dim, 20); if (pr.length) { y += 10; text(`New best: ${pr.join(', ')}`, 15, 600, ink, 22); } y += 8;
+  w.x.forEach((e, i) => { if (i) { const at = y; ops.push(() => { x.fillStyle = col('--line'); x.fillRect(P, at, W - P * 2, 1); }); } y += 11; text(e.n, 15, 500, ink, 22); text(workoutSets(e), 13, 400, dim, 19); y += 11; });
+  const H = y + P - 11, k = Math.min(1080 / W, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); // iPhones can't draw endlessly tall pictures
+  x.scale(k, k); x.fillStyle = col('--card'); x.fillRect(0, 0, W, H + 1); x.textBaseline = 'middle'; ops.forEach(f => f()); showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
 /* ---------- settings ---------- */
@@ -1059,8 +1077,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30i', list: [
-  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep. It is now lower and closer to what studies found, and after a real one-rep PR it only suggests the next small jump.', 'PRs']
+const NEWS = { id: '2026-12-31a', list: [
+  ['Share a workout', 'Open a finished workout and tap Share to send it as a picture. It looks the same as the workout does in the app.', 'Train, Workout logs', 1]
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1120,7 +1138,7 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
-  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, recshare: recapShare,
+  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
   calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
   unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
@@ -1138,7 +1156,7 @@ const A = {
   rmex: v => { const [x] = S.active.x.splice(+v, 1), a = S.active; closeSheet(); changed(); toast(`${x.n} removed`, () => a.x.splice(+v, 0, x)); },
   pickex: v => onPick(v), newown: () => { const q = F('xq').trim(); newOwn(isKnown(q) ? '' : q); }, delown: v => { const x = ownEx(v); x.off = 1; closeSheet(); changed(); toast(`${v} taken out. Your logs keep it.`, () => { delete x.off; }); },
   finish, discard: () => { if (S.active.edit) { const a = S.active; S.active = a.held || null; changed(); scrollTo(0, 0); return toast('Nothing was changed', () => { if (!S.active?.edit) S.active = { ...a, held: S.active }; }); } const a = S.active; S.active = null; restEnd = 0; changed(); toast('Workout discarded', () => S.active ||= a); },
-  workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); closeSheet(); begin(w.n, w.x.map(asPlan)); },
+  wback: v => showWorkout(S.workouts.find(w => w.id === v), sheet.pr), workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); closeSheet(); begin(w.n, w.x.map(asPlan)); },
   delw: v => { if (S.active?.edit && S.active.id === v) return toast('Save or cancel your changes first'); const w = S.workouts.find(w => w.id === v); S.workouts = S.workouts.filter(x => x !== w); closeSheet(); changed(); toast('Workout deleted', () => { S.workouts.push(w); S.workouts.sort((a, b) => b.at - a.at); }); },
   wtor: v => { const w = S.workouts.find(w => w.id === v); draft = { n: w.n, x: w.x.map(asPlan) }; routineSheet(); },
   routine: v => { draft = v ? structuredClone(S.routines.find(r => r.id === v)) : { n: '', x: [] }; routineSheet(); },
