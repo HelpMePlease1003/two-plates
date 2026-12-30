@@ -616,11 +616,15 @@ const rankCard = () => friends ? friends.board() : !S.social ? joinCard('Add you
   : `<section class="card"><h2>Friends ranking</h2>${friendsErr ? '<p class="dim">This needs a connection to load.</p><button class="sec" data-a="frload">Try again</button>' : '<p class="dim">Loading…</p>'}</section>`;
 const prBig = (n, b) => b.w ? `${out(b.w)} ${S.set.unit}` : `${b.r} ${COUNT[countOf(n)][1]}`;
 const prSub = (n, b) => `${b.w ? `for ${b.r} ${countOf(n) === 'r' ? `rep${b.r === 1 ? '' : 's'}` : COUNT[countOf(n)][1]} · ` : ''}${short(b.d)}`;
-// A suggested one-rep max from the best set of 2 to 12 reps; longer sets guess too high. Rounded down to a weight you can load, and left out unless it beats the PR.
+// A suggested one-rep max. Studies put 4 reps at about 90% of a true max, 6 at 85% and 9 at 80%, which w * (1 + (r - 1) / 30) follows. Past 10 reps the guess is too rough to show.
+// The PR set itself decides. If that is a real single, only the next small jump is suggested, and only when another set backs it up.
+const max1 = s => s.t !== 'W' && s.w > 0 && s.r > 0 && s.r <= 10 ? s.w * (1 + (s.r - 1) / 30) : 0;
 function tryMax(n, b) {
-  if (!b?.w || countOf(n) !== 'r' || /assisted/i.test(n)) return '';
-  const top = Math.max(0, ...S.workouts.flatMap(w => w.x.filter(x => x.n === n).flatMap(x => x.s.filter(s => s.r > 1 && s.r <= 12).map(e1)))), step = stepOf(n), v = Math.floor(out(top) / step + 1e-6) * step;
-  return v > out(b.w) ? `<small class="try">Try ${r1(v)} ${S.set.unit} × 1</small>` : '';
+  if (!b?.w || b.r > 10 || countOf(n) !== 'r' || /assisted/i.test(n)) return '';
+  const g = FORMS[n]?.gear, step = g === 'db' || g === 'hammer' || g === 'kb' ? stepOf(n) : S.set.unit === 'lb' ? 5 : 2.5, w = out(b.w);
+  let v = Math.round(out(max1(b)) / step) * step;
+  if (b.r === 1) { v = (Math.floor(w / step + 1e-6) + 1) * step; if (!S.workouts.some(l => l.x.some(x => x.n === n && x.s.some(s => out(max1(s)) >= v)))) return ''; }
+  return v > w ? `<small class="try">Try ${r1(v)} ${S.set.unit} × 1</small>` : '';
 }
 const prRow = (n, b) => b ? `<button class="row" data-a="graph" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${prSub(n, b)}</small></span><span class="prs"><b class="num pr">${prBig(n, b)}</b>${tryMax(n, b)}</span></button>`
   : `<div class="row">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>You haven't logged this one yet</small></span></div>`;
@@ -1055,8 +1059,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30h', list: [
-  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep, worked out from your best sets.', 'PRs']
+const NEWS = { id: '2026-12-30i', list: [
+  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep. It is now lower and closer to what studies found, and after a real one-rep PR it only suggests the next small jump.', 'PRs']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

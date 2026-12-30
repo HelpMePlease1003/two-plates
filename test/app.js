@@ -1060,8 +1060,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-30i', list: [
-  ['More careful one-rep max', 'The suggested weight next to each PR is now lower and closer to what studies found. After a real one-rep PR it only suggests the next small jump.', 'PRs', 1],
-  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep, worked out from your best sets.', 'PRs']
+  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep. It is now lower and closer to what studies found, and after a real one-rep PR it only suggests the next small jump.', 'PRs']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
