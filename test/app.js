@@ -616,7 +616,13 @@ const rankCard = () => friends ? friends.board() : !S.social ? joinCard('Add you
   : `<section class="card"><h2>Friends ranking</h2>${friendsErr ? '<p class="dim">This needs a connection to load.</p><button class="sec" data-a="frload">Try again</button>' : '<p class="dim">Loading…</p>'}</section>`;
 const prBig = (n, b) => b.w ? `${out(b.w)} ${S.set.unit}` : `${b.r} ${COUNT[countOf(n)][1]}`;
 const prSub = (n, b) => `${b.w ? `for ${b.r} ${countOf(n) === 'r' ? `rep${b.r === 1 ? '' : 's'}` : COUNT[countOf(n)][1]} · ` : ''}${short(b.d)}`;
-const prRow = (n, b) => b ? `<button class="row" data-a="graph" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${prSub(n, b)}</small></span><b class="num pr">${prBig(n, b)}</b></button>`
+// A suggested one-rep max from the best set of 2 to 12 reps; longer sets guess too high. Rounded down to a weight you can load, and left out unless it beats the PR.
+function tryMax(n, b) {
+  if (!b?.w || countOf(n) !== 'r' || /assisted/i.test(n)) return '';
+  const top = Math.max(0, ...S.workouts.flatMap(w => w.x.filter(x => x.n === n).flatMap(x => x.s.filter(s => s.r > 1 && s.r <= 12).map(e1)))), step = stepOf(n), v = Math.floor(out(top) / step + 1e-6) * step;
+  return v > out(b.w) ? `<small class="try">Try ${r1(v)} ${S.set.unit} × 1</small>` : '';
+}
+const prRow = (n, b) => b ? `<button class="row" data-a="graph" data-v="${esc(n)}">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>${prSub(n, b)}</small></span><span class="prs"><b class="num pr">${prBig(n, b)}</b>${tryMax(n, b)}</span></button>`
   : `<div class="row">${formSvg(n) || '<i class="thumb"></i>'}<span><b>${esc(n)}</b><small>You haven't logged this one yet</small></span></div>`;
 function prList() {
   const all = records(), q = prq.trim();
@@ -626,7 +632,7 @@ function prList() {
     return names.length ? `<div class="list">${[...done, ...not].map(n => prRow(n, all.get(n))).join('')}</div>` : '<p class="dim">No exercise with that name.</p>';
   }
   const rest = [...all].filter(([n]) => !BIG3.some(b => b[1] === n)).sort((a, b) => b[1].w - a[1].w || b[1].r - a[1].r);
-  return `<div class="big3">${BIG3.map(([t, n]) => { const b = all.get(n); return `<button class="card" data-a="graph" data-v="${n}" ${b ? '' : 'disabled'}>${formSvg(n)}<span><span class="dim">${t}</span><b class="num">${b ? prBig(n, b) : '–'}</b><small>${b ? prSub(n, b) : 'Not logged yet'}</small></span></button>`; }).join('')}</div>
+  return `<div class="big3">${BIG3.map(([t, n]) => { const b = all.get(n); return `<button class="card" data-a="graph" data-v="${n}" ${b ? '' : 'disabled'}>${formSvg(n)}<span><span class="dim">${t}</span><b class="num">${b ? prBig(n, b) : '–'}</b><small>${b ? prSub(n, b) : 'Not logged yet'}</small></span>${tryMax(n, b)}</button>`; }).join('')}</div>
   ${rankCard()}
   ${rest.length ? `<section class="card"><h2>All my PRs</h2><div class="list">${rest.map(([n, b]) => prRow(n, b)).join('')}</div></section>` : `<p class="dim">${all.size ? '' : 'Finish a workout and your heaviest set of each exercise shows up here.'}</p>`}`;
 }
@@ -1049,7 +1055,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30g', list: [
+const NEWS = { id: '2026-12-30h', list: [
+  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep, worked out from your best sets.', 'PRs', 1],
   ['Monthly and yearly recap', 'Your workouts, weight lifted, new PRs and distance in one place, with a picture you can share.', 'Progress > Weightlifting']
 ] };
 function newsSheet() {
