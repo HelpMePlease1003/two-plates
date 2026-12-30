@@ -676,7 +676,7 @@ function held(gear, h, pr) {
 const props = l => (l || []).map(([k, a, b, c, d]) => k === 'dot' ? circle([a, b], c, 'iron') : k === 'box' ? `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx="3" fill="var(--prop)"/>` : `<path d="M${a} ${b}L${c} ${d}" stroke="var(--prop)" stroke-width="${k === 'pad' ? 8 : 4}" stroke-linecap="round"/>`).join('');
 const cable = (from, h) => from ? `<path d="M${from.join(' ')}L${fx(h)}" stroke="var(--iron)" stroke-width="2"/>` + circle(from, 4, 'iron') : '';
 const toneAny = (w, l) => l.some(m => w[0].includes(m)) ? 'hot' : l.some(m => w[1].includes(m)) ? 'warm' : 'mus';
-const tone = (w, m) => w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
+const tone = (w, m) => w.of ? w.of(m) : w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
 function smooth(pts) { // closed curve through the points
   const n = pts.length; let d = 'M' + fx(pts[0]);
   for (let i = 0; i < n; i++) { const [a, b, c, e] = [-1, 0, 1, 2].map(o => pts[(i + o + n) % n]); d += `C${fx([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6])} ${fx([c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6])} ${fx(c)}`; }

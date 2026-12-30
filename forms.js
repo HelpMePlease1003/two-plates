@@ -453,10 +453,10 @@ const HEAD = { uchest: ['Chest', 'upper'], mchest: ['Chest', 'middle'], lchest: 
   rf: ['Quads', 'middle'], vl: ['Quads', 'outer'], vm: ['Quads', 'inner'], hamout: ['Hamstrings', 'outer'], hamin: ['Hamstrings', 'inner'], add: ['Inner thighs', ''],
   shin: ['Shins', ''], uglute: ['Glutes', 'upper'], lglute: ['Glutes', 'lower'], abd: ['Glutes', 'side'], gastroc: ['Calves', 'upper'], soleus: ['Calves', 'lower'] };
 const headName = k => HEAD[k][1] ? (HEAD[k][1].endsWith('head') ? `${HEAD[k][0]} ${HEAD[k][1]}` : `${HEAD[k][1][0].toUpperCase()}${HEAD[k][1].slice(1)} ${HEAD[k][0].toLowerCase()}`) : HEAD[k][0];
-// smaller parts offered under each group in the exercise list
-const HEADS = { Chest: 'uchest mchest lchest', Back: 'lats ulat llat traps utrap mtrap ltrap rhom lback', Legs: 'quads hams glutes calves add rf vl vm uglute lglute abd gastroc soleus shin', Abs: 'uabs labs obl hipf', Shoulders: 'fdelt sdelt rdelt', Arms: 'bi tri fore bilong bishort brach trilong trilat trimed' };
+// smaller parts offered under each group in the exercise list. Kept short: anything else is still under the whole group
+const HEADS = { Chest: 'uchest mchest lchest', Back: 'traps ulat llat lback', Legs: 'quads hams glutes calves', Abs: 'uabs labs obl', Shoulders: 'fdelt sdelt rdelt', Arms: 'bi tri fore' };
 const ALL = { quads: 'rf vl vm', vasti: 'vl vm', hams: 'hamout hamin', glutes: 'uglute lglute', lats: 'ulat llat', traps: 'utrap mtrap ltrap', tri: 'trilong trilat trimed', bi: 'bilong bishort', abs: 'uabs labs', calves: 'gastroc soleus', fore: 'flex ext brad' };
-const partsOf = k => (ALL[k] || k).split(' '), partName = k => ({ quads: 'Quads', hams: 'Hamstrings', glutes: 'Glutes', lats: 'Lats', traps: 'Traps', tri: 'Triceps', bi: 'Biceps', calves: 'Calves', fore: 'Forearms' })[k] || headName(k);
+const partsOf = k => ({ glutes: 'uglute lglute abd', bi: 'bilong bishort brach' }[k] || ALL[k] || k).split(' '), partName = k => ({ quads: 'Quads', hams: 'Hamstrings', glutes: 'Glutes', lats: 'Lats', traps: 'Traps', tri: 'Triceps', bi: 'Biceps', calves: 'Calves', fore: 'Forearms' })[k] || headName(k);
 // picture or exercise: worked hardest | also working
 const WORK = {};
 for (const l of `squat:vasti lglute|rf uglute add lback
@@ -676,7 +676,7 @@ function held(gear, h, pr) {
 const props = l => (l || []).map(([k, a, b, c, d]) => k === 'dot' ? circle([a, b], c, 'iron') : k === 'box' ? `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" rx="3" fill="var(--prop)"/>` : `<path d="M${a} ${b}L${c} ${d}" stroke="var(--prop)" stroke-width="${k === 'pad' ? 8 : 4}" stroke-linecap="round"/>`).join('');
 const cable = (from, h) => from ? `<path d="M${from.join(' ')}L${fx(h)}" stroke="var(--iron)" stroke-width="2"/>` + circle(from, 4, 'iron') : '';
 const toneAny = (w, l) => l.some(m => w[0].includes(m)) ? 'hot' : l.some(m => w[1].includes(m)) ? 'warm' : 'mus';
-const tone = (w, m) => w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
+const tone = (w, m) => w.of ? w.of(m) : w[0].includes(m) ? 'hot' : w[1].includes(m) ? 'warm' : 'mus';
 function smooth(pts) { // closed curve through the points
   const n = pts.length; let d = 'M' + fx(pts[0]);
   for (let i = 0; i < n; i++) { const [a, b, c, e] = [-1, 0, 1, 2].map(o => pts[(i + o + n) % n]); d += `C${fx([b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6])} ${fx([c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6])} ${fx(c)}`; }
