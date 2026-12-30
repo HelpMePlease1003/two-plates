@@ -27,9 +27,10 @@ const problem = e => {
 const newCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(8))].map(n => a[n % 32]).join(''); };
 // Friends' workouts come from other people: keep only the fields and types we expect.
 const N = v => Number.isFinite(+v) ? Math.min(1e13, Math.max(0, +v)) : 0;
-const tidy = (id, w) => ({ id, n: String(w.n || 'Workout').slice(0, 100), d: /^\d{4}-\d\d-\d\d$/.test(w.d) ? w.d : key(), at: N(w.at), end: N(w.end), x: (Array.isArray(w.x) ? w.x : []).slice(0, 100).map(x => ({ n: String(x?.n || '').slice(0, 100), s: (Array.isArray(x?.s) ? x.s : []).slice(0, 100).map(s => ({ w: N(s?.w), r: N(s?.r), ...(['W', 'D'].includes(s?.t) ? { t: s.t } : {}) })) })) });
+const tidy = (id, w) => ({ id, n: String(w.n || 'Workout').slice(0, 100), d: /^\d{4}-\d\d-\d\d$/.test(w.d) ? w.d : key(), at: N(w.at), end: N(w.end), x: (Array.isArray(w.x) ? w.x : []).slice(0, 100).map(x => ({ n: String(x?.n || '').slice(0, 100), s: (Array.isArray(x?.s) ? x.s : []).slice(0, 100).map(s => ({ w: N(s?.w), r: N(s?.r), ...(['W', 'D'].includes(s?.t) ? { t: s.t } : {}) })), ...(x?.pr ? { pr: 1 } : {}), ...(x?.hw ? { hw: 1 } : {}) })) }); // pr: a new best on this lift. hw: they keep their weights private
+const hides = w => w.x.some(x => x.hw), lifted = w => hides(w) ? 'Weights kept private' : `${tot(volume(w))} ${totalUnit()} lifted`;
 
-async function refresh() {
+export async function refresh() {
   if (!st.user || !st.me) return;
   st.note = '';
   try {
@@ -39,14 +40,23 @@ async function refresh() {
     const all = await Promise.all(ok.map(async u => (await getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(15))).catch(() => ({ docs: [] }))).docs.map(d => ({ u, w: tidy(d.id, d.data()) }))));
     st.feed = all.flat().sort((a, b) => b.w.at - a.w.at).slice(0, 60); st.loaded = true; st.bestAt = 0;
   } catch (e) { st.note = problem(e); }
-  show(); if (view === 'prs') best();
+  show(); if (view === 'prs') best(); news();
 }
+/* a very small pop-up for each new squat, bench press or deadlift record of a friend, once, on the next open */
+function news() {
+  if (!st.loaded || st.note) return; const k = KEY + '.prseen'; let had = []; try { had = JSON.parse(localStorage.getItem(k)) || []; } catch {}
+  const all = st.feed.map(f => ({ ...f, l: BIG3.filter(([, n]) => f.w.x.some(x => x.pr && x.n === n)) })).filter(f => f.l.length && f.w.d >= shift(key(), -7)), l = all.filter(f => !had.includes(f.w.id));
+  if (!l.length) return; try { localStorage.setItem(k, JSON.stringify(all.map(f => f.w.id))); } catch {}
+  const f = l[0], [t, n] = f.l[0], b = records([f.w]).get(n), more = f.l.length - 1, rest = l.length - 1;
+  popup(`${nameOf(f.u)}: ${t.toLowerCase()} PR${b?.w ? `, ${prBig(n, b)}` : ''}${more ? ` and ${more} more` : ''}${rest ? ` (+${rest} more workout${rest === 1 ? '' : 's'})` : ''}`, () => rest ? A.go('friends') : seeWorkout(f));
+}
+const seeWorkout = ({ u, w }) => openSheet(`${nameOf(u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${lifted(w)}</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s))}</small></span>${x.pr ? '<span class="tag">New PR</span>' : ''}</div>`).join('')}</div>`);
 /* friends' heaviest lifts, worked out from the workouts they share. Only fetched when the PRs page is open. */
 let bestRun = 0;
 const pals = () => st.links.filter(l => l.status === 'accepted').map(other), haveAll = () => !!st.best && pals().every(u => st.best.has(u));
 export async function best() {
   if (!st.me || !st.loaded || (haveAll() && Date.now() - st.bestAt < 3e5)) return;
-  const run = ++bestRun, l = await Promise.all(pals().map(u => getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(200))).then(r => [u, records(r.docs.map(d => tidy(d.id, d.data())))], () => [u, null])));
+  const run = ++bestRun, l = await Promise.all(pals().map(u => getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(200))).then(r => { const l = r.docs.map(d => tidy(d.id, d.data())); return [u, Object.assign(records(l), { hid: l.some(hides) })]; }, () => [u, null])));
   if (run !== bestRun || !st.me) return; st.best = new Map(l); st.bestAt = Date.now(); show();
 }
 export function board() {
@@ -55,10 +65,10 @@ export function board() {
   if (st.note) return card(`<p>${esc(st.note)}</p>`);
   if (st.loaded && !pals().length) return joinCard('Once a friend accepts your request, you both show up here.');
   if (!st.loaded || !haveAll()) return card('<p class="dim">Loading…</p>');
-  const [t, n] = BIG3[rank], all = [{ me: 1, name: 'You', b: records().get(n) }, ...pals().map(u => { const r = st.best.get(u); return { name: nameOf(u), b: r?.get(n), lost: !r }; })].map(p => p.b?.w ? p : { ...p, b: null });
+  const [t, n] = BIG3[rank], all = [{ me: 1, name: 'You', b: records().get(n) }, ...pals().map(u => { const r = st.best.get(u); return { name: nameOf(u), b: r?.get(n), lost: !r, hid: r?.hid }; })].map(p => p.b?.w ? p : { ...p, b: null });
   const beats = (a, b) => a.w > b.w || (a.w === b.w && a.r > b.r), up = all.filter(p => p.b).sort((a, b) => b.b.w - a.b.w || b.b.r - a.b.r), not = all.filter(p => !p.b);
   return card(`${tabs('rank', rank, BIG3.map(([t], i) => [i, t]))}<div class="list rank">${up.map(p => { const at = 1 + up.filter(o => beats(o.b, p.b)).length; return `<div class="row ${p.me ? 'me' : ''}"><b class="num at ${at === 1 ? 'first' : ''}">${at}</b><span><b>${esc(p.name)}</b><small>${prSub(n, p.b)}</small></span><b class="num pr">${prBig(n, p.b)}</b></div>`; }).join('')}
-  ${not.map(p => `<div class="row"><b class="num at">–</b><span><b>${esc(p.name)}</b><small>${p.lost ? 'Could not load their workouts' : p.me ? `You haven't logged ${t.toLowerCase()} yet` : `No ${t.toLowerCase()} shared yet`}</small></span></div>`).join('')}</div>`);
+  ${not.map(p => `<div class="row"><b class="num at">–</b><span><b>${esc(p.name)}</b><small>${p.lost ? 'Could not load their workouts' : p.hid ? 'Keeps their weights private' : p.me ? `You haven't logged ${t.toLowerCase()} yet` : `No ${t.toLowerCase()} shared yet`}</small></span></div>`).join('')}</div>`);
 }
 
 /* keep the shared copy matching this phone */
@@ -69,14 +79,15 @@ async function push() {
   const c = S.social; if (!st.user || !st.me || !c || c.uid !== st.user.uid) return;
   if (running) return sync();
   const want = c.on ? S.workouts.filter(w => w.at >= c.since).slice(0, 200) : [], ids = new Set(want.map(w => w.id));
-  const add = want.filter(w => !c.sent[w.id]).slice(0, 200), del = Object.keys(c.sent).filter(id => !ids.has(id)).slice(0, 200);
+  const how = c.weights === false ? 2 : 1; // what a sent workout was sent as: 1 with weights, 2 without. Changing the setting sends them all again
+  const add = want.filter(w => c.sent[w.id] !== how).slice(0, 200), del = Object.keys(c.sent).filter(id => !ids.has(id)).slice(0, 200);
   if (!add.length && !del.length) return;
-  running = true;
+  running = true; const was = c.pr;
   try {
     const b = writeBatch(db);
-    for (const w of add) b.set(doc(mine(), w.id), { n: String(w.n).slice(0, 100), d: w.d, at: w.at, end: w.end, x: w.x.slice(0, 100).map(x => ({ n: x.n, s: x.s.map(s => ({ w: s.w, r: s.r, ...(s.t ? { t: s.t } : {}) })) })) });
+    for (const w of add) { const prs = c.pr && w.end >= c.prAt ? newBig3(w) : []; b.set(doc(mine(), w.id), { n: String(w.n).slice(0, 100), d: w.d, at: w.at, end: w.end, x: w.x.slice(0, 100).map(x => ({ n: x.n, s: x.s.map(s => ({ w: how === 2 ? 0 : s.w, r: s.r, ...(s.t ? { t: s.t } : {}) })), ...(prs.includes(x.n) ? { pr: 1 } : {}), ...(how === 2 ? { hw: 1 } : {}) })) }); }
     for (const id of del) b.delete(doc(mine(), id));
-    await b.commit(); add.forEach(w => c.sent[w.id] = S.workouts.includes(w) ? 1 : 0); /* 0: edited while sending, so send again */ del.forEach(id => delete c.sent[id]); save();
+    await b.commit(); add.forEach(w => c.sent[w.id] = S.workouts.includes(w) && was === c.pr ? how : 0); /* 0: edited while sending, so send again */ del.forEach(id => delete c.sent[id]); save();
   } catch (e) { console.warn(e); } // tried again on the next save or open
   running = false;
 }
@@ -122,7 +133,7 @@ export function html() {
   <section class="card"><h2>My friends</h2>${ok.length || sent.length ? `<div class="list">${ok.map(l => { const u = other(l), n = st.feed.filter(f => f.u === u && f.w.d >= wk).length; return `<button class="row" data-a="fr" data-v="who.${esc(l.id)}"><span><b>${esc(nameOf(u))}</b><small>${n} workout${n === 1 ? '' : 's'} in the last 7 days</small></span></button>`; }).join('')}${sent.map(l => `<div class="row"><span><b>${esc(nameOf(other(l)))}</b><small>Waiting for them to accept</small></span><button class="link" data-a="fr" data-v="end.${esc(l.id)}">Cancel</button></div>`).join('')}</div>` : '<p class="dim">No friends added yet.</p>'}</section>
   <section class="card span"><div class="bar"><h2>What they lifted</h2><button class="link" data-a="fr" data-v="refresh">Refresh</button></div>${list(st.feed) || '<p class="dim">Your friends\' finished workouts will show up here.</p>'}</section></div>`;
 }
-const list = f => f.length ? `<div class="list">${f.map(({ u, w }) => `<button class="row" data-a="fr" data-v="see.${st.feed.findIndex(x => x.w.id === w.id && x.u === u)}"><span><b>${esc(nameOf(u))}: ${esc(w.n)}</b><small>${short(w.d)} · ${esc(w.x.map(x => x.n).join(', '))}</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`).join('')}</div>` : '';
+const list = f => f.length ? `<div class="list">${f.map(({ u, w }) => `<button class="row" data-a="fr" data-v="see.${st.feed.findIndex(x => x.w.id === w.id && x.u === u)}"><span><b>${esc(nameOf(u))}: ${esc(w.n)}</b><small>${short(w.d)} · ${esc(w.x.map(x => x.n).join(', '))}</small></span>${hides(w) ? '' : `<b>${tot(volume(w))} ${totalUnit()}</b>`}</button>`).join('')}</div>` : '';
 
 export async function act(v, btn) {
   const [k, id] = v.split('.'), l = st.links.find(l => l.id === id);
@@ -132,7 +143,7 @@ export async function act(v, btn) {
   if (TEST && !['see', 'who', 'share', 'refresh'].includes(k)) return toast('Friends is look-only in Test');
   if (k === 'copyid') { try { await navigator.clipboard.writeText(st.user.uid); toast('Account ID copied'); } catch { toast('Press and hold the ID to copy it'); } return; }
   if (k === 'setup') return setup();
-  if (k === 'see') { const f = st.feed[+id]; if (!f) return; const w = f.w; return openSheet(`${nameOf(f.u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s))}</small></span></div>`).join('')}</div>`); }
+  if (k === 'see') { const f = st.feed[+id]; return f && seeWorkout(f); }
   if (k === 'who') return openSheet(nameOf(other(l)), `${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts.</p>`);
   if (k === 'share') { const text = `Add me on Two Plates. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
   if (k === 'account') return account();
