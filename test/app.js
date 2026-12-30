@@ -996,13 +996,9 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-30f', list: [
-  ['Edit past workouts', 'Fix weights, reps, the date or the name, and add or remove exercises. Friends see the new version too.', 'Tap a finished workout, then Edit'],
-  ['Your own exercises', "Tap the white plus to add an exercise. If it isn't in the library, create it and it stays under Mine.", 'In a workout, or View workout on your day'],
-  ['Add warmup button', 'Now at the top of every lifting day. Once you finish your first set it moves down to the bottom.', 'In a workout, or View workout on your day'],
-  ['Cardio machines log properly', 'Speed, incline, distance, level and calories instead of sets, reps and weight. Each machine shows the ones that fit it.', 'In a workout, on any cardio machine'],
-  ['Simpler menu for a different workout', 'Pick PPL, UL, Full body or Custom, then the workout. Routines you save are under Custom.', 'Train, then Custom or different workout', 1],
-  ['Rename past workouts', 'Call them whatever you like. Your split keeps its own names.', 'Tap a finished workout, then Rename', 1],
-  ['Swipe to delete a routine', "Swipe a saved routine to the left. A red bin shows, and it asks if you're sure before deleting.", 'Custom or different workout > Custom, and Workout builder', 1]
+  ['Simpler menu for a different workout', 'Pick PPL, UL, Full body or Custom, then the workout. Routines you save are under Custom.', 'Train, then Custom or different workout'],
+  ['Rename past workouts', 'Call them whatever you like. Your split keeps its own names.', 'Tap a finished workout, then Rename'],
+  ['Swipe to delete a routine', "Swipe a saved routine to the left. A red bin shows, and it asks if you're sure before deleting.", 'Custom or different workout > Custom, and Workout builder']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
