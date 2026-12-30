@@ -556,7 +556,6 @@ const recFacts = r => [
 const recNums = r => [[r0(r.l.length), r.l.length === 1 ? 'workout' : 'workouts'], [r0(r.days), r.days === 1 ? 'day trained' : 'days trained'], [tot(r.kg), `${totalUnit()} lifted`]];
 const recBarName = r => `${r.kg ? `Weight lifted, ${totalUnit()}` : 'Sessions'}, each ${r.year ? 'month' : 'week'}`;
 function recapCard() {
-  if (!TEST) return ''; // not released yet
   const r = recap(), max = Math.max(1, ...r.bars.map(b => b[1])), any = r.l.length || r.c.length, small = v => !v ? '' : !r.kg ? v : S.set.tonnes ? r1(v / 1000) : out(v) >= 1e4 ? Math.round(out(v) / 1000) + 'k' : out(v) >= 1000 ? r1(out(v) / 1000) + 'k' : r0(out(v));
   return `<section class="card span"><h2>Recap</h2><div class="seg" role="group" aria-label="Recap length">${[['m', 'Month'], ['y', 'Year']].map(([v, n]) => `<button data-a="recby" data-v="${v}" aria-pressed="${v === recBy}">${n}</button>`).join('')}</div>
   <div class="bar"><button class="ic" data-a="recgo" data-v="1" ${r.older ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} before">${I.left}</button><h3>${r.title}${r.ago ? '' : ' so far'}</h3><button class="ic" data-a="recgo" data-v="-1" ${r.ago ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} after">${I.right}</button></div>
@@ -1051,10 +1050,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-30g', list: [
-  ['Monthly and yearly recap', 'Your workouts, weight lifted, new PRs and distance in one place, with a picture you can share.', 'Progress > Weightlifting', 1],
-  ['Simpler menu for a different workout', 'Pick PPL, UL, Full body or Custom, then the workout. Routines you save are under Custom.', 'Train, then Custom or different workout'],
-  ['Rename past workouts', 'Call them whatever you like. Your split keeps its own names.', 'Tap a finished workout, then Rename'],
-  ['Swipe to delete a routine', "Swipe a saved routine to the left. A red bin shows, and it asks if you're sure before deleting.", 'Custom or different workout > Custom, and Workout builder']
+  ['Monthly and yearly recap', 'Your workouts, weight lifted, new PRs and distance in one place, with a picture you can share.', 'Progress > Weightlifting']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

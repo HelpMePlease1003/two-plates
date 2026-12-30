@@ -532,13 +532,67 @@ function freshCard() {
   ${ok.length ? `<p><b>Ready to train:</b> ${l.length ? ok.join(', ').replace(/, (\w)/g, (_, c) => ', ' + c.toLowerCase()) : 'everything'}</p>` : ''}
   <p class="dim">A rough guess from your sets, runs and swims over the last 3 days. If something is still sore, trust your body.</p></section>`;
 }
+/* ---------- monthly and yearly recap ---------- */
+let recBy = 'm', recAgo = 0; // m or y, and how many back from this one
+const sumBy = (l, f) => l.reduce((t, x) => t + f(x), 0), plural = (n, t) => `${r0(n)} ${t}${n === 1 ? '' : 's'}`;
+function recap(by = recBy, ago = recAgo) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), year = by === 'y', a = year ? new Date(y - ago, 0, 1) : new Date(y, m - ago, 1), b = year ? new Date(y - ago + 1, 0, 1) : new Date(y, m - ago + 1, 1);
+  const from = key(a), to = key(b), within = (f, t) => x => x.d >= f && x.d < t, l = S.workouts.filter(within(from, to)), c = S.cardio.filter(within(from, to));
+  const was = records(S.workouts.filter(w => w.d < from)), prs = [...records(l)].filter(([n, r]) => { const o = was.get(n); return o && muscle(n) !== 'Warm-up' && (r.w > o.w || (r.w === o.w && r.r > o.r)); }).sort((p, q) => q[1].w - p[1].w);
+  const times = {}; for (const w of l) for (const n of new Set(w.x.filter(x => !isWarm(x)).map(x => x.n))) times[n] = (times[n] || 0) + 1;
+  const parts = []; // weeks of the month, or months of the year
+  if (year) for (let i = 0; i < 12; i++) parts.push([new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'narrow' }), key(new Date(y - ago, i, 1)), key(new Date(y - ago, i + 1, 1))]);
+  else for (let d = from; d < to; d = shift(monday(d), 7)) { const e = shift(monday(d), 7) < to ? shift(monday(d), 7) : to; const p = toDate(d).getDate(), q = toDate(shift(e, -1)).getDate(); parts.push([p === q ? `${p}` : `${p}–${q}`, d, e]); }
+  const kg = sumBy(l, volume), bars = parts.map(([n, f, t]) => { const p = within(f, t); return [n, kg ? sumBy(l.filter(p), volume) : l.filter(p).length + c.filter(p).length]; });
+  const pf = key(year ? new Date(y - ago - 1, 0, 1) : new Date(y, m - ago - 1, 1)), before = S.workouts.filter(within(pf, from)), bkg = sumBy(before, volume);
+  return { year, ago, title: year ? String(y - ago) : a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), l, c, kg, prs, bars, days: new Set([...l, ...c].map(x => x.d)).size,
+    run: sumBy(c.filter(x => x.k === 'run'), x => x.m), swim: sumBy(c.filter(x => x.k === 'swim'), x => x.m), fav: Object.entries(times).sort((p, q) => q[1] - p[1])[0], big: l.reduce((p, w) => volume(w) > (p ? volume(p) : 0) ? w : p, null),
+    more: ago && kg && bkg ? Math.round((kg / bkg - 1) * 100) : null, older: [...S.workouts, ...S.cardio].some(x => x.d < from) };
+}
+const recFacts = r => [
+  ...(r.prs.length ? [[r.prs.length === 1 ? '1 new PR' : `${r.prs.length} new PRs`, r.prs.slice(0, 3).map(([n, b]) => `${n} ${prBig(n, b)}`).join(', ')]] : []),
+  ...(r.fav ? [['Most trained', `${r.fav[0]}, ${plural(r.fav[1], 'workout')}`]] : []), ...(r.big ? [['Biggest workout', `${r.big.n}, ${tot(volume(r.big))} ${totalUnit()} on ${short(r.big.d)}`]] : []),
+  ...(r.run ? [['Running', `${far(r.run, 'run')} over ${plural(r.c.filter(x => x.k === 'run').length, 'run')}`]] : []), ...(r.swim ? [['Swimming', `${far(r.swim, 'swim')} over ${plural(r.c.filter(x => x.k === 'swim').length, 'swim')}`]] : [])];
+const recNums = r => [[r0(r.l.length), r.l.length === 1 ? 'workout' : 'workouts'], [r0(r.days), r.days === 1 ? 'day trained' : 'days trained'], [tot(r.kg), `${totalUnit()} lifted`]];
+const recBarName = r => `${r.kg ? `Weight lifted, ${totalUnit()}` : 'Sessions'}, each ${r.year ? 'month' : 'week'}`;
+function recapCard() {
+  const r = recap(), max = Math.max(1, ...r.bars.map(b => b[1])), any = r.l.length || r.c.length, small = v => !v ? '' : !r.kg ? v : S.set.tonnes ? r1(v / 1000) : out(v) >= 1e4 ? Math.round(out(v) / 1000) + 'k' : out(v) >= 1000 ? r1(out(v) / 1000) + 'k' : r0(out(v));
+  return `<section class="card span"><h2>Recap</h2><div class="seg" role="group" aria-label="Recap length">${[['m', 'Month'], ['y', 'Year']].map(([v, n]) => `<button data-a="recby" data-v="${v}" aria-pressed="${v === recBy}">${n}</button>`).join('')}</div>
+  <div class="bar"><button class="ic" data-a="recgo" data-v="1" ${r.older ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} before">${I.left}</button><h3>${r.title}${r.ago ? '' : ' so far'}</h3><button class="ic" data-a="recgo" data-v="-1" ${r.ago ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} after">${I.right}</button></div>
+  ${!any ? '<p class="dim">Nothing logged here. Finished workouts, runs and swims show up in your recap.</p>' : `<div class="nums strk">${recNums(r).map(([v, n]) => `<div><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
+  <h3>${recBarName(r)}</h3><div class="week" style="grid-template-columns:repeat(${r.bars.length},1fr);gap:${r.year ? 4 : 8}px">${r.bars.map(([n, v]) => `<div><span>${small(v)}</span><i style="height:${v / max * 70}%"></i><span class="dim">${n}</span></div>`).join('')}</div>
+  ${r.more == null ? '' : `<p class="dim">${r.more ? `${Math.abs(r.more)}% ${r.more > 0 ? 'more' : 'less'} weight lifted than` : 'The same weight lifted as'} the ${r.year ? 'year' : 'month'} before.</p>`}
+  <div class="list">${recFacts(r).map(([t, d]) => `<div class="row"><span><b>${t}</b><small>${esc(d)}</small></span></div>`).join('')}</div><button class="pri" data-a="recpic">Make a picture to share</button>`}</section>`;
+}
+async function recapPic() { // drawn on the phone. The picture is ready before Share is tapped, because iPhones only open sharing straight after a tap.
+  const r = recap(), W = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), P = 84; cv.width = W; cv.height = H;
+  openSheet(`${r.title} recap`, '<div id="rp"><p class="dim">Making your picture…</p></div>'); const run = camRun;
+  await Promise.all([400, 600].map(w => document.fonts.load(`${w} 40px Lexend`))).catch(() => {});
+  const text = (t, px, py, size, o = {}) => { // shrinks, then cuts, to fit
+    const w = o.w || W - P * 2, set = s => x.font = `${o.b ? 600 : 400} ${s}px Lexend, sans-serif`; let s = size; set(s); while (x.measureText(t).width > w && s > size * .7) set(--s);
+    if (x.measureText(t).width > w) { while (t && x.measureText(t + '…').width > w) t = t.slice(0, -1); t = t.trimEnd() + '…'; } x.fillStyle = o.c || '#fafafa'; x.textAlign = o.a || 'left'; x.fillText(t, px, py); };
+  const disc = (cx, cy, rad, c) => { x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fillStyle = c; x.fill(); };
+  x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, W, H); disc(P + 26, 110, 26, '#fafafa'); disc(P + 46, 110, 30, '#0a0a0b'); disc(P + 46, 110, 26, '#77777d'); disc(P + 46, 110, 8, '#0a0a0b'); text('Two Plates', P + 92, 124, 40, { b: 1 });
+  text(r.title, P, 262, 92, { b: 1 }); if (!r.ago) text('So far', P, 316, 34, { c: '#a0a0a6' });
+  const cw = (W - P * 2) / 3; recNums(r).forEach(([v, n], i) => { text(v, P + cw * i, 440, 82, { b: 1, w: cw - 24 }); text(n, P + cw * i, 488, 32, { c: '#a0a0a6', w: cw - 24 }); });
+  text(recBarName(r), P, 584, 32, { c: '#a0a0a6' }); const max = Math.max(1, ...r.bars.map(b => b[1])), n = r.bars.length, g = n > 6 ? 14 : 24, bw = (W - P * 2 - g * (n - 1)) / n;
+  r.bars.forEach(([t, v], i) => { const h = Math.max(4, v / max * 220), bx = P + i * (bw + g); x.fillStyle = v ? '#fafafa' : '#2b2b30'; x.beginPath(); x.roundRect ? x.roundRect(bx, 840 - h, bw, h, Math.min(12, h / 2)) : x.rect(bx, 840 - h, bw, h); x.fill(); text(t, bx + bw / 2, 882, 26, { a: 'center', c: '#a0a0a6', w: bw + g }); });
+  recFacts(r).slice(0, 4).forEach(([t, d], i) => { const y = 968 + i * 100; x.fillStyle = '#2b2b30'; x.fillRect(P, y - 44, W - P * 2, 2); text(t, P, y, 30, { c: '#a0a0a6' }); text(d, P, y + 40, 34, { b: 1 }); });
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), box = $('#rp'); if (!blob || !box || run !== camRun) return;
+  const file = new File([blob], `two-plates-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  box.innerHTML = `<img src="${url}" alt="${esc(r.title)} recap picture"><button type="button" class="pri" data-a="recshare">Share</button><p class="dim">Your food and body weight are never on it. You can also press and hold the picture to save it.</p>`; sheet.pic = { file, url };
+}
+async function recapShare() {
+  const { file, url } = sheet.pic; if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = url; a.download = file.name; a.click();
+}
 function viewStats() {
   const days = [...Array(7)].map((_, i) => shift(key(), i - 6)), k = days.map(d => total(d).k), max = Math.max(S.set.kcal, ...k), logged = k.filter(Boolean);
   const since = shift(key(), -6), wk = S.workouts.filter(w => w.d >= since), mus = {};
   wk.forEach(w => w.x.forEach(x => ['Cardio', 'Warm-up'].includes(muscle(x.n)) || isWarm(x) || (mus[muscle(x.n)] = (mus[muscle(x.n)] || 0) + x.s.filter(s => s.t !== 'W').length)));
   const kg = Object.keys(S.days).filter(d => S.days[d].kg).sort().slice(-180).map(d => [d, out(S.days[d].kg)]);
   return head('Progress', `<p>${wk.length} workout${wk.length === 1 ? '' : 's'} and ${logged.length} day${logged.length === 1 ? '' : 's'} of food logged in the last 7 days</p>${tabs('part', part, [['lift', 'Weightlifting'], ['fit', 'Fitness'], ['body', 'Food and body']])}`) + `<div class="wrap cols">${{
-    lift: () => `${calCard()}${freshCard()}${lifted()}${exerciseGraphs()}<section class="card span"><h2>Sets per muscle, last 7 days</h2>${Object.keys(mus).length ? Object.entries(mus).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="mus"><span>${esc(m)}</span><div><i style="width:${n / Math.max(...Object.values(mus)) * 100}%"></i></div><b>${n}</b></div>`).join('') : '<p class="dim">No sets this week yet.</p>'}</section>`,
+    lift: () => `${calCard()}${freshCard()}${recapCard()}${lifted()}${exerciseGraphs()}<section class="card span"><h2>Sets per muscle, last 7 days</h2>${Object.keys(mus).length ? Object.entries(mus).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="mus"><span>${esc(m)}</span><div><i style="width:${n / Math.max(...Object.values(mus)) * 100}%"></i></div><b>${n}</b></div>`).join('') : '<p class="dim">No sets this week yet.</p>'}</section>`,
     fit: cardioStats,
     body: () => `${checkCard(true)}<section class="card"><h2>Calories, last 7 days</h2><p class="dim">${logged.length ? `Average ${r0(logged.reduce((a, b) => a + b, 0) / logged.length)} on days you logged, target ${r0(S.set.kcal)}` : 'Nothing logged yet.'}</p>
   <div class="week">${days.map((d, i) => `<div><span>${k[i] ? r0(k[i]) : ''}</span><i style="height:${k[i] / max * 75}%"></i><span class="dim">${fmt(d, { weekday: 'short' })}</span></div>`).join('')}</div></section><section class="card"><h2>Body weight</h2>${line(kg, S.set.unit)}</section>`
@@ -995,10 +1049,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30f', list: [
-  ['Simpler menu for a different workout', 'Pick PPL, UL, Full body or Custom, then the workout. Routines you save are under Custom.', 'Train, then Custom or different workout'],
-  ['Rename past workouts', 'Call them whatever you like. Your split keeps its own names.', 'Tap a finished workout, then Rename'],
-  ['Swipe to delete a routine', "Swipe a saved routine to the left. A red bin shows, and it asks if you're sure before deleting.", 'Custom or different workout > Custom, and Workout builder']
+const NEWS = { id: '2026-12-30g', list: [
+  ['Monthly and yearly recap', 'Your workouts, weight lifted, new PRs and distance in one place, with a picture you can share.', 'Progress > Weightlifting']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1058,6 +1110,7 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
+  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, recshare: recapShare,
   calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
   unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
