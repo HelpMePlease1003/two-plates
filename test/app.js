@@ -902,11 +902,12 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-30b', list: [
+const NEWS = { id: '2026-12-30c', list: [
   ['Plate calculator', 'Barbell exercises show which plates go on each side for your next set. Tap it for a bigger picture, a different bar, or to pick the plates your gym has.', 'In a workout, under the sets of a barbell exercise', 1],
   ['Exercise notes', "Write something like \"seat on 4\" once and it's there every time you do that exercise. Only you can see it.", 'In a workout, under the exercise name', 1],
   ['Training calendar and weekly streak', "See the days you trained and how many weeks in a row you've kept going. You can pause it when you're sick or away.", 'Progress > Weightlifting', 1],
-  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top', 1]
+  ['Two new splits', 'One Muscle a Day and Golden Era.', 'Train, then tap your split name at the top', 1],
+  ['Simpler muscle menus', 'The drop-downs in the exercise library now show only the main parts, like quads, hamstrings, glutes and calves.', 'Train > Exercise library, tap the arrow next to a muscle', 1]
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

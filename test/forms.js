@@ -453,10 +453,10 @@ const HEAD = { uchest: ['Chest', 'upper'], mchest: ['Chest', 'middle'], lchest: 
   rf: ['Quads', 'middle'], vl: ['Quads', 'outer'], vm: ['Quads', 'inner'], hamout: ['Hamstrings', 'outer'], hamin: ['Hamstrings', 'inner'], add: ['Inner thighs', ''],
   shin: ['Shins', ''], uglute: ['Glutes', 'upper'], lglute: ['Glutes', 'lower'], abd: ['Glutes', 'side'], gastroc: ['Calves', 'upper'], soleus: ['Calves', 'lower'] };
 const headName = k => HEAD[k][1] ? (HEAD[k][1].endsWith('head') ? `${HEAD[k][0]} ${HEAD[k][1]}` : `${HEAD[k][1][0].toUpperCase()}${HEAD[k][1].slice(1)} ${HEAD[k][0].toLowerCase()}`) : HEAD[k][0];
-// smaller parts offered under each group in the exercise list
-const HEADS = { Chest: 'uchest mchest lchest', Back: 'lats ulat llat traps utrap mtrap ltrap rhom lback', Legs: 'quads hams glutes calves add rf vl vm uglute lglute abd gastroc soleus shin', Abs: 'uabs labs obl hipf', Shoulders: 'fdelt sdelt rdelt', Arms: 'bi tri fore bilong bishort brach trilong trilat trimed' };
+// smaller parts offered under each group in the exercise list. Kept short: anything else is still under the whole group
+const HEADS = { Chest: 'uchest mchest lchest', Back: 'traps ulat llat lback', Legs: 'quads hams glutes calves', Abs: 'uabs labs obl', Shoulders: 'fdelt sdelt rdelt', Arms: 'bi tri fore' };
 const ALL = { quads: 'rf vl vm', vasti: 'vl vm', hams: 'hamout hamin', glutes: 'uglute lglute', lats: 'ulat llat', traps: 'utrap mtrap ltrap', tri: 'trilong trilat trimed', bi: 'bilong bishort', abs: 'uabs labs', calves: 'gastroc soleus', fore: 'flex ext brad' };
-const partsOf = k => (ALL[k] || k).split(' '), partName = k => ({ quads: 'Quads', hams: 'Hamstrings', glutes: 'Glutes', lats: 'Lats', traps: 'Traps', tri: 'Triceps', bi: 'Biceps', calves: 'Calves', fore: 'Forearms' })[k] || headName(k);
+const partsOf = k => ({ glutes: 'uglute lglute abd', bi: 'bilong bishort brach' }[k] || ALL[k] || k).split(' '), partName = k => ({ quads: 'Quads', hams: 'Hamstrings', glutes: 'Glutes', lats: 'Lats', traps: 'Traps', tri: 'Triceps', bi: 'Biceps', calves: 'Calves', fore: 'Forearms' })[k] || headName(k);
 // picture or exercise: worked hardest | also working
 const WORK = {};
 for (const l of `squat:vasti lglute|rf uglute add lback
