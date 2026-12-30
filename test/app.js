@@ -1056,8 +1056,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-30h', list: [
-  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep, worked out from your best sets.', 'PRs', 1],
-  ['Monthly and yearly recap', 'Your workouts, weight lifted, new PRs and distance in one place, with a picture you can share.', 'Progress > Weightlifting']
+  ['Suggested one-rep max', 'A small weight next to each PR that you could try for one rep, worked out from your best sets.', 'PRs']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
