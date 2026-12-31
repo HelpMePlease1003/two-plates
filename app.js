@@ -578,12 +578,12 @@ async function recapPic() { // drawn on the phone. The picture is ready before S
   text(recBarName(r), P, 584, 32, { c: '#a0a0a6' }); const max = Math.max(1, ...r.bars.map(b => b[1])), n = r.bars.length, g = n > 6 ? 14 : 24, bw = (W - P * 2 - g * (n - 1)) / n;
   r.bars.forEach(([t, v], i) => { const h = Math.max(4, v / max * 220), bx = P + i * (bw + g); x.fillStyle = v ? '#fafafa' : '#2b2b30'; x.beginPath(); x.roundRect ? x.roundRect(bx, 840 - h, bw, h, Math.min(12, h / 2)) : x.rect(bx, 840 - h, bw, h); x.fill(); text(t, bx + bw / 2, 882, 26, { a: 'center', c: '#a0a0a6', w: bw + g }); });
   recFacts(r).slice(0, 4).forEach(([t, d], i) => { const y = 968 + i * 100; x.fillStyle = '#2b2b30'; x.fillRect(P, y - 44, W - P * 2, 2); text(t, P, y, 30, { c: '#a0a0a6' }); text(d, P, y + 40, 34, { b: 1 }); });
-  showPic(cv, r.title, `${r.title} recap picture`, 'Your food and body weight are never on it. ', run);
+  showPic(cv, r.title, `${r.title} recap picture`, '<button type="button" class="pri" data-a="picshare">Share</button><p class="dim">Your food and body weight are never on it. You can also press and hold the picture to save it.</p>', run);
 }
-async function showPic(cv, name, alt, note, run) { // puts a finished picture in the open sheet, with its Share button
+async function showPic(cv, name, alt, under, run) { // puts a finished picture in the open sheet, ready to share
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), box = $('#rp'); if (!blob || !box || run !== camRun) return;
   const file = new File([blob], `two-plates-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'workout'}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
-  box.innerHTML = `<img src="${url}" alt="${esc(alt)}"><button type="button" class="pri" data-a="picshare">Share</button><p class="dim">${note}You can also press and hold the picture to save it.</p>`; sheet.pic = { file, url };
+  const old = box.querySelector('img')?.src; box.innerHTML = `<img src="${url}" alt="${esc(alt)}">${under}`; if (old) URL.revokeObjectURL(old); sheet.pic = { file, url };
 }
 async function sharePic() {
   if (!sheet.pic) return; const { file, url } = sheet.pic; if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
@@ -1022,9 +1022,16 @@ function showWorkout(w, pr = []) {
   <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(workoutSets(x))}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wshare" data-v="${esc(w.id)}">Share</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`); sheet.pr = pr;
 }
+const PICS = { picKg: () => S.set.picKg !== false, picTot: () => S.set.picTot ?? PICS.picKg(), picClear: () => !!S.set.picClear }; // what is on the picture. The total follows the weights until it is chosen itself
 function workoutPic(w, pr = []) {
-  openSheet('Share workout', `<button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button><label class="check switch"><span>Include weights</span><input type="checkbox" id="pickg" role="switch" ${S.set.picKg === false ? '' : 'checked'}></label><div id="rp"></div><button type="button" class="sec" data-a="trylink">Copy link to try it</button><p class="dim">Friends who tap the link can start this workout or save it. In an Instagram story, add a Link sticker and paste it there. The link never has your weights in it.</p>`);
+  const sw = (id, t) => `<label class="check switch"><span>${t}</span><input type="checkbox" id="${id}" role="switch" ${PICS[id]() ? 'checked' : ''}></label>`;
+  openSheet('Share workout', `<div id="rp" class="fit"></div><div class="opts">${sw('picKg', 'Include weights')}${sw('picTot', 'Include total lifted')}${sw('picClear', 'Transparent background')}</div>
+  <button type="button" class="pri" data-a="picshare">Share</button><div class="g2"><button type="button" class="sec" data-a="piccopy">Copy picture</button><button type="button" class="sec" data-a="trylink">Copy link</button></div>
+  <p class="dim">The link lets friends try this workout, without your weights. Paste it in a message, or in your story with a Link sticker.</p><button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button>`);
   sheet.pr = pr; sheet.w = w; paintWorkout();
+}
+async function copyPic() {
+  if (!sheet.pic) return; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': sheet.pic.file })]); toast('Picture copied'); } catch { toast('Press and hold the picture to copy it'); }
 }
 /* a link that carries a workout: its name, exercises, sets and reps. Never weights. It sits after the #, so it is not sent to any server */
 const tryLink = w => new URL(TEST ? '..' : '.', document.baseURI).href + '#try=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([w.n, w.x.map(e => { // only the working sets, unless it is all warm-up, with the reps used most
@@ -1061,32 +1068,32 @@ function openTry() { // true if the app was opened from a workout link
   if (!t) { toast('That workout link is broken. Ask for it again.'); return false; } t.link = location.href + h; trySheet(t); return true;
 }
 const topSet = w => w.x.filter(e => !noLoad(e.n) && !/assisted/i.test(e.n)).flatMap(e => e.s.filter(s => s.w > 0 && s.t !== 'W').map(s => ({ n: e.n, ...s }))).sort((a, b) => b.w - a.w || b.r - a.r)[0];
-const setRows = (e, kg) => e.s.reduce((l, s) => { const id = JSON.stringify([kg && s.w, s.r, s.t, ...Object.keys(CF).map(f => s[f])]); l.at(-1)?.id === id ? l.at(-1).k++ : l.push({ id, s, k: 1 }); return l; }, []); // sets in a row that match share a line
-async function paintWorkout() { // the heaviest set up top, every set below. With weights off, nothing on it says how much was lifted
-  const { w, pr } = sheet, kg = S.set.picKg !== false, run = ++camRun; sheet.pic = null; $('#rp').innerHTML = '<p class="dim">Making your picture…</p>';
-  await Promise.all([500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {}); if (run !== camRun) return;
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1080, P = 72, IN = W - P * 2, font = (z, b) => `${b} ${z}px Lexend, system-ui, sans-serif`, dim = '#a0a0a6', ops = []; let y = 64;
-  const put = (t, px, z, b, c, o = {}) => { const at = y + (o.lh || z * 1.25) / 2; ops.push(() => { x.font = font(z, b); x.fillStyle = c; x.textAlign = o.a || 'left'; x.fillText(t, px, at); }); };
-  const wrap = (t, z, b, max) => { x.font = font(z, b); const fits = l => x.measureText(l).width <= max, lines = []; let l = ''; // splits a word only when it is too wide by itself
+const dashed = l => { const a = Math.min(...l), b = Math.max(...l); return a === b ? `${a}` : `${a}–${b}`; };
+async function paintWorkout() { // the heaviest set up top, then one line for each exercise. With weights and total off, nothing on it says how much was lifted
+  const { w, pr } = sheet, kg = PICS.picKg(), sum = PICS.picTot() && volume(w) > 0, clear = PICS.picClear(), run = ++camRun, box = $('#rp'); sheet.pic = null; box.classList.toggle('clear', clear);
+  if (box.firstChild) box.firstChild.style.opacity = .4; else box.innerHTML = '<p class="dim">Making your picture…</p>';
+  await Promise.all([400, 500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {}); if (run !== camRun) return;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1080, P = 88, IN = W - P * 2, font = (z, b) => `${b} ${z}px Lexend, system-ui, sans-serif`, soft = clear ? '#fff' : '#ffffffd0', ops = []; let y = 84;
+  const wide = (t, z, b) => { x.font = font(z, b); return x.measureText(t).width; };
+  const put = (t, px, z, b, c, lh, a = 'left') => { const at = y + lh / 2; ops.push(() => { x.font = font(z, b); x.fillStyle = c; x.textAlign = a; x.fillText(t, px, at); }); };
+  const wrap = (t, z, b, max) => { const fits = l => wide(l, z, b) <= max, lines = []; let l = ''; // splits a word only when it is too wide by itself
     for (const word of t.split(' ')) { if (fits(l ? `${l} ${word}` : word)) { l = l ? `${l} ${word}` : word; continue; } if (l) lines.push(l); l = ''; for (const ch of word) { if (l && !fits(l + ch)) { lines.push(l); l = ''; } l += ch; } } return [...lines, l]; };
-  const block = (t, z, b, c, max, lh) => { for (const l of wrap(t, z, b, max)) { put(l, P, z, b, c, { lh }); y += lh; } };
-  put(fmt(w.d), W - P, 32, 500, '#fff', { a: 'right', lh: 50 }); block(w.n, 40, 600, '#fff', IN - 230, 50); y += 34;
-  const top = kg && topSet(w), n = w.x.reduce((t, e) => t + e.s.length, 0), mins = minsText(w).replace(' · ', ''), sets = `${n} set${n === 1 ? '' : 's'}`, c = top && countOf(top.n), exs = `${w.x.length} exercise${w.x.length === 1 ? '' : 's'}`;
-  const [over, big, unit, under] = top ? [top.n, `${out(top.w)}`, S.set.unit, `for ${top.r} ${c === 'r' && top.r === 1 ? 'rep' : COUNT[c][1]}, my top set`] : [exs, `${n}`, n === 1 ? 'set' : 'sets', mins ? `in ${mins}` : ''];
-  block(over, 44, 600, '#fff', IN, 54); let z = 260; const wide = () => { x.font = font(z, 600); const a = x.measureText(big).width; x.font = font(z * .42, 600); return [a, a + z * .1 + x.measureText(unit).width]; }; while (wide()[1] > IN) z -= 4;
-  { const at = y + 226, [a] = wide(), q = z; ops.push(() => { x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(q, 600); x.fillText(big, P - q * .04, at); x.font = font(q * .42, 600); x.fillText(unit, P + a + q * .06, at); x.textBaseline = 'middle'; }); } y += 268;
-  if (under) block(under, 40, 600, '#fff', IN, 50); if (pr.length) { y += 6; block(`New best: ${pr.join(', ')}`, 34, 600, '#fff', IN, 44); }
-  const split = y += 34; y += 26; const load = kg && w.x.some(e => e.s.some(s => s.w > 0)), col = load ? [W - P - 300, W - P - 130, W - P] : [W - P - 170, 0, W - P], name = col[0] - 90 - P;
-  put('Sets', col[0], 25, 600, dim, { a: 'right', lh: 46 }); if (load) put('Weight', col[1], 25, 600, dim, { a: 'right', lh: 46 }); put('Reps', col[2], 25, 600, dim, { a: 'right', lh: 46 }); y += 48;
-  for (const e of w.x) setRows(e, kg).forEach(({ s, k }, i) => {
-    const u = countOf(e.n), start = y, more = [{ W: 'Warm-up', D: 'Drop set' }[s.t], ...(u === 'm' ? Object.keys(CF).filter(f => s[f]).map(f => CF[f][3](s[f], e.n)) : [])].filter(Boolean).join(' · ');
-    put(`${k}`, col[0], 32, 600, '#fff', { a: 'right', lh: 50 }); if (load) put(s.w > 0 ? `${out(s.w)} ${S.set.unit}` : '–', col[1], 32, 600, s.w > 0 ? '#fff' : dim, { a: 'right', lh: 50 }); put(`${s.r}${u === 'r' ? '' : ' ' + COUNT[u][1]}`, col[2], 32, 600, '#fff', { a: 'right', lh: 50 });
-    if (!i) block(e.n, 32, 500, '#fff', name, 50); if (more) { if (i) y += 6; block(more, 25, 500, dim, name, 36); y += 8; } y = Math.max(y, start + 50); });
-  const H = y + 136, foot = H - 68, fade = [[0, '#ff7a1a'], [.5, '#ff2e88'], [1, '#7a35ff']], k = Math.min(1, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
-  x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, W, H + 1); x.save(); x.beginPath(); x.rect(0, 0, W, split); x.clip(); const g = x.createLinearGradient(0, 0, W, split); fade.forEach(f => g.addColorStop(...f)); x.fillStyle = g; x.fillRect(0, 0, W, split);
-  x.lineWidth = 26; for (let i = 0; i < 7; i++) { x.beginPath(); x.arc(930, split, 120 + i * 85, 0, 7); x.strokeStyle = `rgba(255,255,255,${.34 - i * .04})`; x.stroke(); } x.restore();
-  x.textBaseline = 'middle'; ops.forEach(f => f()); const disc = (cx, r, f) => { x.beginPath(); x.arc(cx, foot, r, 0, 7); x.fillStyle = f; x.fill(); }; disc(P + 26, 26, '#fafafa'); disc(P + 46, 30, '#0a0a0b'); disc(P + 46, 26, '#ff2e88'); disc(P + 46, 8, '#0a0a0b');
-  y = foot - 20; put('Two Plates', P + 92, 28, 600, '#fff', { lh: 40 }); ops.at(-1)(); if (top) { put([`${tot(volume(w))} ${totalUnit()}`, mins, sets].filter(Boolean).join(' · '), W - P, 28, 600, '#b9b9c0', { a: 'right', lh: 40 }); ops.at(-1)(); }
+  const block = (t, z, b, c, max, lh) => { for (const l of wrap(t, z, b, max)) { put(l, P, z, b, c, lh); y += lh; } };
+  const day = fmt(w.d); put(day, W - P, 32, 400, soft, 50, 'right'); block(w.n, 38, 600, '#fff', IN - wide(day, 32, 400) - 40, 50); y += 72;
+  const top = kg && topSet(w), n = w.x.reduce((t, e) => t + e.s.length, 0), mins = minsText(w).replace(' · ', ''), u = top && countOf(top.n);
+  const [over, big, unit, under] = top ? [top.n, `${out(top.w)}`, S.set.unit, `${top.r} ${u === 'r' && top.r === 1 ? 'rep' : COUNT[u][1]}`] : sum ? ['Total lifted', tot(volume(w)), totalUnit(), mins] : [plural(w.x.length, 'exercise'), `${n}`, n === 1 ? 'set' : 'sets', mins];
+  block(over, 38, 500, '#fff', IN, 50); let z = 270; const both = () => wide(big, z, 600) + z * .08 + wide(unit, z * .3, 500); while (both() > IN) z -= 4;
+  { const at = y + 226, a = wide(big, z, 600), q = z; ops.push(() => { x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(q, 600); x.fillText(big, P - q * .05, at); x.font = font(q * .3, 500); x.fillText(unit, P + a + q * .03, at); x.textBaseline = 'middle'; }); } y += 258;
+  if (under) block(under, 38, 500, '#fff', IN, 50); if (pr.length) { y += 8; block(`New best: ${pr.join(', ')}`, 32, 500, '#fff', IN, 44); } y += 72;
+  const rows = w.x.map(e => { const l = isWarm(e) ? e.s : e.s.filter(s => s.t !== 'W'), c = countOf(e.n), load = l.map(s => out(s.w)).filter(v => v > 0), m = c === 'm' ? sumBy(l, s => s.m || 0) : 0, reps = dashed(l.map(s => s.r)); // warm-up sets would stretch the range
+    return [e.n, `${reps} ${c === 'r' && reps === '1' ? 'rep' : COUNT[c][1]}`, m ? CF.m[3](m, e.n) : kg && load.length ? `${dashed(load)} ${S.set.unit}` : '']; });
+  const last = Math.max(...rows.map(q => wide(q[2], 32, 600))), mid = Math.max(...rows.map(q => wide(q[1], 32, 400))), c2 = W - P - (last ? last + 44 : 0), room = c2 - mid - 40 - P;
+  for (const [t, a, b] of rows) { put(a, c2, 32, 400, soft, 46, 'right'); if (b) put(b, W - P, 32, 600, '#fff', 46, 'right'); block(t, 32, 500, '#fff', room, 46); y += 18; }
+  const H = y + 168, foot = H - 104, k = Math.min(1, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
+  if (!clear) { const g = x.createLinearGradient(0, 0, W, H); [[0, '#ff7a1a'], [.45, '#f72d80'], [1, '#6f31f5']].forEach(f => g.addColorStop(...f)); x.fillStyle = g; x.fillRect(0, 0, W, H + 1); } else { x.shadowColor = '#0009'; x.shadowBlur = 18 * k; } // the shadow keeps white words readable on a light photo
+  x.textBaseline = 'middle'; ops.forEach(f => f());
+  const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = '#fff'; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
+  x.drawImage(lg, P, foot - 20, 58, 40); ops.length = 0; y = foot - 20; put('Two Plates', P + 76, 28, 600, '#fff', 40); const end = [top && sum ? `${tot(volume(w))} ${totalUnit()} total` : '', top ? mins : ''].filter(Boolean).join(' · '); if (end) put(end, W - P, 28, 500, soft, 40, 'right'); ops.forEach(f => f());
   showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
@@ -1157,10 +1164,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-31e', list: [
-  ['Let friends try your workout', 'Copy a link when you share a workout and paste it into your Instagram story with the Link sticker, or into a message. Friends who tap it can start the workout or save it. Your weights are never in the link.', 'Train, Workout logs, then Share. To open one in the app: Workout builder, Add a shared workout'],
-  ['Social settings', 'Choose if friends see the weights you lift, and if they hear about it when you beat your best squat, bench press or deadlift. They get a very small pop-up when they open the app.', 'Settings, Social'],
-  ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share']
+const NEWS = { id: '2026-12-31f', list: [
+  ['A cleaner workout picture', 'Each exercise is now one line, like 8–12 reps and 20–80 kg. You can also leave out the total you lifted, or make the background transparent to put it over your own photo.', 'Train, Workout logs, then Share']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1220,7 +1225,7 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
-  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
+  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, piccopy: copyPic, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
   calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
   unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
@@ -1257,7 +1262,7 @@ document.addEventListener('input', e => {
   if (t.id === 'en' && S.active) { S.active.n = t.value; save(); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
-document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'pickg') { S.set.picKg = e.target.checked; save(); paintWorkout(); } if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (PICS[e.target.id]) { S.set[e.target.id] = e.target.checked; save(); $('#picTot').checked = PICS.picTot(); paintWorkout(); } if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false }); // no pinch zoom on iPhones
 let seen = key(), left = 0; // left: when the app was last put in the background
 document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) { left = Date.now(); if (cam) closeSheet(); return; }
