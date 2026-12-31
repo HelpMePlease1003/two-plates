@@ -1183,7 +1183,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-31g', list: [
-  ['Your workout time, your way', 'Type in the time you spent at the end of a workout, or change it later. You can also turn the workout clock off, or leave the rest between sets out of it.', 'Settings, Weightlifting. To change an old workout: Train, Workout logs, then Edit', 1],
+  ['Your workout time, your way', 'Type in the time you spent at the end of a workout, or change it later. You can also turn the workout clock off, or leave the rest between sets out of it.', 'Settings, Weightlifting. To change an old workout: Train, Workout logs, then Edit'],
   ['A cleaner workout picture', 'Each exercise is now one line, like 8–12 reps and 20–80 kg. You can also leave out the total you lifted, or make the background transparent to put it over your own photo.', 'Train, Workout logs, then Share']
 ] };
 function newsSheet() {
