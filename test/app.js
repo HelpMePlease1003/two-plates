@@ -1158,10 +1158,9 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2026-12-31e', list: [
-  ['Let friends try your workout', 'Copy a link when you share a workout and paste it into your Instagram story with the Link sticker, or into a message. Friends who tap it can start the workout or save it. Your weights are never in the link.', 'Train, Workout logs, then Share. To open one in the app: Workout builder, Add a shared workout', 1],
-  ['Social settings', 'Choose if friends see the weights you lift, and if they hear about it when you beat your best squat, bench press or deadlift. They get a very small pop-up when they open the app.', 'Settings, Social', 1],
-  ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share', 1],
-  ['Share a workout', 'Open a finished workout and tap Share to send it as a picture. It looks the same as the workout does in the app.', 'Train, Workout logs']
+  ['Let friends try your workout', 'Copy a link when you share a workout and paste it into your Instagram story with the Link sticker, or into a message. Friends who tap it can start the workout or save it. Your weights are never in the link.', 'Train, Workout logs, then Share. To open one in the app: Workout builder, Add a shared workout'],
+  ['Social settings', 'Choose if friends see the weights you lift, and if they hear about it when you beat your best squat, bench press or deadlift. They get a very small pop-up when they open the app.', 'Settings, Social'],
+  ['A bolder workout picture', 'Shared workouts have a new look, with your top set up big and the sets, weight and reps of every exercise. Turn off Include weights to keep your numbers to yourself.', 'Train, Workout logs, then Share']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

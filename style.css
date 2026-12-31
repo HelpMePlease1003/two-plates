@@ -140,3 +140,10 @@ html{overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-x pan-y;-webkit
 .danger{background:var(--hot);color:#fff;font-weight:600}
 /* recap picture */
 #rp{display:grid;gap:14px}#rp img{width:100%;border-radius:16px;display:block;border:1px solid var(--line)}
+.switch{justify-content:space-between}.switch input{-webkit-appearance:none;appearance:none;width:50px;height:30px;padding:0;border:0;border-radius:99px;background:#48484e;position:relative;cursor:pointer;transition:background .2s}.switch input::after{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s}.switch input:checked{background:var(--fresh)}.switch input:checked::after{transform:translateX(20px)}
+/* the Social page in Settings and the friend PR pop-up */
+.sh{align-content:start}.fromright{animation:fromright .28s ease-out}.fromleft{animation:fromleft .28s ease-out}@keyframes fromright{from{transform:translateX(100%)}}@keyframes fromleft{from{transform:translateX(-100%)}}
+.split>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.row.switch{font-size:15px;color:var(--ink);padding:14px 0}.switch small{display:block;margin-top:2px}.row.switch input{min-height:0;flex:none;margin:0}.switch input:disabled{opacity:.4}
+#pop{position:fixed;z-index:9;top:calc(10px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:center;pointer-events:none;animation:drop .25s ease-out}#pop button{pointer-events:auto;display:flex;align-items:center;gap:7px;max-width:100%;min-height:36px;padding:5px 14px 5px 11px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;box-shadow:0 4px 18px #0009}#pop svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#pop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.fromright,.fromleft,#pop{animation:none}}
