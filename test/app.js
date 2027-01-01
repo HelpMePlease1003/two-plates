@@ -1202,15 +1202,12 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-01b', list: [
-  ['Typed sets are not lost', 'If you typed a set in but did not tick it, Finish workout now asks if it counts.', 'Train, Finish workout', 1],
-  ['Settings save themselves', 'There is no Save button any more. Each change is kept as you make it.', 'Settings', 1],
-  ['Clearer sets', 'A set has an empty box until you tap it, then a green tick. Add warm-up is now grey, so your sets stand out.', 'Train, in a workout', 1],
-  ['Names on the menu', 'Train, Food, PRs, Progress and Friends are now written under the icons.', 'Bottom of the screen', 1],
-  ['Food bars spelled out', 'Calories, Protein, Carbs and Fat, instead of a flame, P, C and F.', 'Food, at the top', 1],
-  ['One name for each thing', 'Quick add, warm-up, routine, Shoulders and Kilograms now read the same everywhere.', 'All over the app', 1],
-  ['Calories are easy to read again', 'The calories you have eaten and your target no longer print on top of each other.', 'Food, at the top'],
-  ['Food opens at the current time', 'You no longer start at midnight if you have not set your targets yet.', 'Food'],
-  ['Big lifts stay on one line', 'Weights like 112.5 kg no longer split over two lines.', 'PRs']
+  ['Typed sets are not lost', 'If you typed a set in but did not tick it, Finish workout now asks if it counts.', 'Train, Finish workout'],
+  ['Settings save themselves', 'There is no Save button any more. Each change is kept as you make it.', 'Settings'],
+  ['Clearer sets', 'A set has an empty box until you tap it, then a green tick. Add warm-up is now grey, so your sets stand out.', 'Train, in a workout'],
+  ['Names on the menu', 'Train, Food, PRs, Progress and Friends are now written under the icons.', 'Bottom of the screen'],
+  ['Food bars spelled out', 'Calories, Protein, Carbs and Fat, instead of a flame, P, C and F.', 'Food, at the top'],
+  ['One name for each thing', 'Quick add, warm-up, routine, Shoulders and Kilograms now read the same everywhere.', 'All over the app']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
