@@ -1045,9 +1045,9 @@ function showWorkout(w, pr = []) {
 const LOOKS = { sunset: ['Sunset', ['#ff7a1a', '#f72d80', '#6f31f5']], ocean: ['Ocean', ['#12b5c9', '#1f6fe0', '#2a2a9c']], forest: ['Forest', ['#3c9a5f', '#17694f', '#0b3236']], berry: ['Berry', ['#c2447e', '#7a2a78', '#2b174f']], night: ['Night', ['#1b1b20', '#0a0a0b']], steel: ['Steel', ['#6d7682', '#3c434d', '#1f2329']],
   paper: ['Paper', ['#faf7f1', '#efe9df'], '#1a1720'], blush: ['Blush', ['#ffe3d6', '#f8cfe0', '#d9ccf7'], '#2b1a3a'], clear: ['Transparent, white words', null], clearink: ['Transparent, black words', null, '#111'] };
 const LAYS = [['top', 'Top lift'], ['list', 'List'], ['simple', 'Simple']], SHAPES = [['fit', 'Fit'], ['square', 'Square'], ['story', 'Story']];
-const PICS = { kg: () => S.set.picKg !== false, tot: () => S.set.picTot ?? PICS.kg(), date: () => S.set.picDate !== false, time: () => S.set.picTime !== false, rings: () => !!S.set.picRings, logo: () => S.set.picLogo !== false, // what is on it. The total follows the weights until it is chosen itself
+const PICS = { kg: () => S.set.picKg !== false, tot: () => S.set.picTot ?? PICS.kg(), date: () => S.set.picDate !== false, time: () => S.set.picTime !== false, rings: () => !!S.set.picRings, // what is on it. The total follows the weights until it is chosen itself
   look: () => LOOKS[S.set.picLook] ? S.set.picLook : S.set.picClear ? 'clear' : 'sunset', lay: () => LAYS.some(l => l[0] === S.set.picLay) ? S.set.picLay : 'top', shape: () => SHAPES.some(l => l[0] === S.set.picShape) ? S.set.picShape : 'fit' };
-const PICKEY = { kg: 'picKg', tot: 'picTot', date: 'picDate', time: 'picTime', rings: 'picRings', logo: 'picLogo', look: 'picLook', lay: 'picLay', shape: 'picShape' };
+const PICKEY = { kg: 'picKg', tot: 'picTot', date: 'picDate', time: 'picTime', rings: 'picRings', look: 'picLook', lay: 'picLay', shape: 'picShape' };
 let picTab = 'look', photo = null; // photo: one of your own behind the words. It is only kept while the app is open
 function picOpts() { // one row of choices at a time, so the page stays calm
   const chip = (k, v, n, on) => `<button type="button" data-a="picset" data-v="${k}.${v}" aria-pressed="${on}">${n}</button>`, pick = (k, l) => l.map(([v, n]) => chip(k, v, n, PICS[k]() === v)).join('');
@@ -1055,7 +1055,7 @@ function picOpts() { // one row of choices at a time, so the page stays calm
   $('#popts').className = picTab === 'look' ? 'chips looks' : 'chips'; $('#popts').innerHTML = {
     look: () => `<button type="button" class="ph" data-a="picphoto" aria-pressed="${!!photo}" aria-label="Your own photo">${I.pic}</button>` + Object.entries(LOOKS).map(([k, [n, bg, ink]]) => `<button type="button" data-a="picset" data-v="look.${k}" aria-pressed="${!photo && PICS.look() === k}" aria-label="${n}"${bg ? ` style="background:linear-gradient(135deg,${bg})"` : ` class="see" style="color:${ink || '#fff'}"`}>${bg ? '' : 'A'}</button>`).join(''),
     lay: () => pick('lay', LAYS), shape: () => pick('shape', SHAPES),
-    show: () => [['kg', 'Weights'], ['tot', 'Total lifted'], ['date', 'Date'], ['time', 'Time'], ['rings', 'Rings'], ['logo', 'Logo']].map(([k, n]) => chip(k, '', n, PICS[k]())).join('') }[picTab]();
+    show: () => [['kg', 'Weights'], ['tot', 'Total lifted'], ['date', 'Date'], ['time', 'Time'], ['rings', 'Rings']].map(([k, n]) => chip(k, '', n, PICS[k]())).join('') }[picTab]();
 }
 function picSet(v) {
   const [k, c] = v.split('.'); if (k === 'look') photo = null; S.set[PICKEY[k]] = c || !PICS[k](); save(); const at = $('#popts').scrollLeft; picOpts(); $('#popts').scrollLeft = at; paintWorkout();
@@ -1135,16 +1135,16 @@ async function paintWorkout() { // with weights and total off, nothing on it say
     return [e.n, `${reps} ${c === 'r' && reps === '1' ? 'rep' : COUNT[c][1]}`, m ? CF.m[3](m, e.n) : kg && load.length ? `${dashed(load)} ${S.set.unit}` : '']; });
   const last = Math.max(...rows.map(q => wide(q[2], 32, 600))), mid = Math.max(...rows.map(q => wide(q[1], 32, 400))), c2 = W - P - (last ? last + 44 : 0), room = c2 - mid - 40 - P;
   if (lay !== 'simple') for (const [t, a, b] of rows) { put(a, c2, 32, 400, soft, 46, 'right'); if (b) put(b, W - P, 32, 600, ink, 46, 'right'); block(t, 32, 500, ink, room, 46); y += list ? 30 : 18; }
-  const logo = PICS.logo(), end = list ? '' : [top && sum ? `${total} total` : '', top ? mins : ''].filter(Boolean).join(' · '), H = y + (logo || end ? 168 : 66), foot = H - 104;
+  const end = list ? '' : [top && sum ? `${total} total` : '', top ? mins : ''].filter(Boolean).join(' · '), H = y + 168, foot = H - 104;
   const F = { square: W, story: 1920 }[PICS.shape()] || H, fit = Math.min(1, F / H), k = Math.min(1, 12000 / F); cv.width = Math.round(W * k); cv.height = Math.round(F * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
   const fade = (l, ...to) => { const g = x.createLinearGradient(...to); l.forEach((c, i) => g.addColorStop(i / (l.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, W, F + 1); };
   if (photo) { const q = Math.max(W / photo.width, F / photo.height), a = photo.width * q, b = photo.height * q; x.drawImage(photo, (W - a) / 2, (F - b) / 2, a, b); fade(['#0006', '#000a'], 0, 0, 0, F); } else if (bg) fade(bg, 0, 0, W, F);
   if (PICS.rings()) { x.strokeStyle = ink; x.lineWidth = 26; for (let i = 0; i < 7; i++) { x.globalAlpha = .2 - i * .024; x.beginPath(); x.arc(W - 90, F - 60, 120 + i * 95, 0, 7); x.stroke(); } x.globalAlpha = 1; }
   if (clear) { x.shadowColor = ink === '#fff' ? '#0009' : '#fff9'; x.shadowBlur = 18 * k; } // keeps the words readable on any photo
   x.translate(W * (1 - fit) / 2, (F - H * fit) / 2); x.scale(fit, fit); x.textBaseline = 'middle';
-  if (logo) { const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = ink; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
-    x.drawImage(lg, P, foot - 20, 58, 40); }
-  y = foot - 20; if (logo) put('Two Plates', P + 76, 28, 600, ink, 40); if (end) put(end, logo ? W - P : P, 28, 500, soft, 40, logo ? 'right' : 'left'); ops.forEach(f => f());
+  const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = ink; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
+  x.drawImage(lg, P, foot - 20, 58, 40);
+  y = foot - 20; put('Two Plates', P + 76, 28, 600, ink, 40); if (end) put(end, W - P, 28, 500, soft, 40, 'right'); ops.forEach(f => f());
   showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
@@ -1233,8 +1233,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-01c', list: [
-  ['Make your workout picture your own', 'Pick a colour, a see-through background or your own photo, then a layout and a shape, and choose which details show. It all fits in one small row under the picture.', 'Train, Workout logs, then Share']
+const NEWS = { id: '2027-01-02a', list: [
+  ['The logo stays on', 'Shared workout pictures always have the Two Plates logo, so its switch is gone from Details.', 'Train, Workout logs, then Share']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

@@ -1234,8 +1234,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-02a', list: [
-  ['The logo stays on', 'Shared workout pictures always have the Two Plates logo, so its switch is gone from Details.', 'Train, Workout logs, then Share', 1],
-  ['Make your workout picture your own', 'Pick a colour, a see-through background or your own photo, then a layout and a shape, and choose which details show. It all fits in one small row under the picture.', 'Train, Workout logs, then Share']
+  ['The logo stays on', 'Shared workout pictures always have the Two Plates logo, so its switch is gone from Details.', 'Train, Workout logs, then Share']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
