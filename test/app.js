@@ -16,7 +16,7 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></
 const I = {
   food: svg('M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4'), train: svg('M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'),
   scan: svg('M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8'), stats: svg('M4 20V11M10 20V4M16 20v-7M22 20H2'),
-  cup: svg('M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3.5 1.2 5.2 3.8 5.5M16.5 5.5H20c0 3.5-1.2 5.2-3.8 5.5M12 14.5V18M8.5 20h7M10 18h4'),
+  pic: svg('M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01'), cup: svg('M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3.5 1.2 5.2 3.8 5.5M16.5 5.5H20c0 3.5-1.2 5.2-3.8 5.5M12 14.5V18M8.5 20h7M10 18h4'),
   friends: svg('M9 11a3.5 3.5 0 1 0-.01 0M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6.5 6.5 0 0 1 3.5 6'),
   cal: svg('M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'), saved: svg('M6 4h12v16l-6-4.5-6 4.5z'), fire: svg('M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5 .5 1.5 1.5 2 2 2 .5-3-.5-5 1.5-8z'), find: svg('M11 4a7 7 0 1 0 .01 0M16 16l5 5'), plus: svg('M12 5v14M5 12h14'), drop: svg('M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'), scale: svg('M4 4h16v16H4zM8 9a6 6 0 0 1 8 0M12 12l2-3'), copy: svg('M8 8h12v12H8zM4 16V4h12'), bolt: svg('M13 3L5 14h6l-1 7 8-11h-6z'), book: svg('M6 3h13v18H6zM10 8h5M10 12h5M3 7h3M3 12h3M3 17h3'), grid: svg('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6'), body: svg('M12 3a2 2 0 1 0 .01 0M5 9h14M12 9v6M8 21l4-6 4 6'),
   gear: svg('M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5'), left: svg('M15 5l-7 7 7 7'), right: svg('M9 5l7 7-7 7'), x: svg('M6 6l12 12M18 6L6 18'), tick: svg('M5 13l4 4L19 7')
@@ -1041,13 +1041,36 @@ function showWorkout(w, pr = []) {
   <div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(workoutSets(x))}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="repeat" data-v="${esc(w.id)}">Do it again</button><div class="btns"><button type="button" class="sec" data-a="editw" data-v="${esc(w.id)}">Edit</button><button type="button" class="sec" data-a="rename" data-v="${esc(w.id)}">Rename</button><button type="button" class="sec" data-a="wshare" data-v="${esc(w.id)}">Share</button><button type="button" class="sec" data-a="wtor" data-v="${esc(w.id)}">Save as routine</button><button type="button" class="sec" data-a="delw" data-v="${esc(w.id)}">Delete</button></div>`); sheet.pr = pr;
 }
-const PICS = { picKg: () => S.set.picKg !== false, picTot: () => S.set.picTot ?? PICS.picKg(), picClear: () => !!S.set.picClear }; // what is on the picture. The total follows the weights until it is chosen itself
+/* how the shared picture looks. bg: the fade behind it, or none for see-through. ink: the words */
+const LOOKS = { sunset: ['Sunset', ['#ff7a1a', '#f72d80', '#6f31f5']], ocean: ['Ocean', ['#12b5c9', '#1f6fe0', '#2a2a9c']], forest: ['Forest', ['#3c9a5f', '#17694f', '#0b3236']], berry: ['Berry', ['#c2447e', '#7a2a78', '#2b174f']], night: ['Night', ['#1b1b20', '#0a0a0b']], steel: ['Steel', ['#6d7682', '#3c434d', '#1f2329']],
+  paper: ['Paper', ['#faf7f1', '#efe9df'], '#1a1720'], blush: ['Blush', ['#ffe3d6', '#f8cfe0', '#d9ccf7'], '#2b1a3a'], clear: ['Transparent, white words', null], clearink: ['Transparent, black words', null, '#111'] };
+const LAYS = [['top', 'Top lift'], ['list', 'List'], ['simple', 'Simple']], SHAPES = [['fit', 'Fit'], ['square', 'Square'], ['story', 'Story']];
+const PICS = { kg: () => S.set.picKg !== false, tot: () => S.set.picTot ?? PICS.kg(), date: () => S.set.picDate !== false, time: () => S.set.picTime !== false, rings: () => !!S.set.picRings, logo: () => S.set.picLogo !== false, // what is on it. The total follows the weights until it is chosen itself
+  look: () => LOOKS[S.set.picLook] ? S.set.picLook : S.set.picClear ? 'clear' : 'sunset', lay: () => LAYS.some(l => l[0] === S.set.picLay) ? S.set.picLay : 'top', shape: () => SHAPES.some(l => l[0] === S.set.picShape) ? S.set.picShape : 'fit' };
+const PICKEY = { kg: 'picKg', tot: 'picTot', date: 'picDate', time: 'picTime', rings: 'picRings', logo: 'picLogo', look: 'picLook', lay: 'picLay', shape: 'picShape' };
+let picTab = 'look', photo = null; // photo: one of your own behind the words. It is only kept while the app is open
+function picOpts() { // one row of choices at a time, so the page stays calm
+  const chip = (k, v, n, on) => `<button type="button" data-a="picset" data-v="${k}.${v}" aria-pressed="${on}">${n}</button>`, pick = (k, l) => l.map(([v, n]) => chip(k, v, n, PICS[k]() === v)).join('');
+  $('#ptabs').innerHTML = [['look', 'Colour'], ['lay', 'Layout'], ['shape', 'Shape'], ['show', 'Details']].map(([v, n]) => `<button type="button" data-a="pictab" data-v="${v}" aria-pressed="${v === picTab}">${n}</button>`).join('');
+  $('#popts').className = picTab === 'look' ? 'chips looks' : 'chips'; $('#popts').innerHTML = {
+    look: () => `<button type="button" class="ph" data-a="picphoto" aria-pressed="${!!photo}" aria-label="Your own photo">${I.pic}</button>` + Object.entries(LOOKS).map(([k, [n, bg, ink]]) => `<button type="button" data-a="picset" data-v="look.${k}" aria-pressed="${!photo && PICS.look() === k}" aria-label="${n}"${bg ? ` style="background:linear-gradient(135deg,${bg})"` : ` class="see" style="color:${ink || '#fff'}"`}>${bg ? '' : 'A'}</button>`).join(''),
+    lay: () => pick('lay', LAYS), shape: () => pick('shape', SHAPES),
+    show: () => [['kg', 'Weights'], ['tot', 'Total lifted'], ['date', 'Date'], ['time', 'Time'], ['rings', 'Rings'], ['logo', 'Logo']].map(([k, n]) => chip(k, '', n, PICS[k]())).join('') }[picTab]();
+}
+function picSet(v) {
+  const [k, c] = v.split('.'); if (k === 'look') photo = null; S.set[PICKEY[k]] = c || !PICS[k](); save(); const at = $('#popts').scrollLeft; picOpts(); $('#popts').scrollLeft = at; paintWorkout();
+}
+function picPhoto() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*';
+  f.onchange = async () => { const own = sheet.w, l = f.files[0], url = l && URL.createObjectURL(l); if (!l) return; const im = new Image; im.src = url;
+    try { await im.decode(); const k = Math.min(1, 2160 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); photo = c; if (sheet.w === own && $('#popts')) { picOpts(); paintWorkout(); } } catch { toast('That photo could not be opened'); } URL.revokeObjectURL(url); };
+  f.hidden = true; $('.popt').append(f); f.click(); // iPhones can lose a file box that is not on the page
+}
 function workoutPic(w, pr = []) {
-  const sw = (id, t) => `<label class="check switch"><span>${t}</span><input type="checkbox" id="${id}" role="switch" ${PICS[id]() ? 'checked' : ''}></label>`;
-  openSheet('Share workout', `<div id="rp" class="fit"></div><div class="opts">${sw('picKg', 'Include weights')}${sw('picTot', 'Include total lifted')}${sw('picClear', 'Transparent background')}</div>
+  openSheet('Share workout', `<div id="rp" class="fit"></div><div class="popt"><div class="seg tabs" id="ptabs" role="group" aria-label="What to change"></div><div id="popts"></div></div>
   <button type="button" class="pri" data-a="picshare">Share</button><div class="g2"><button type="button" class="sec" data-a="piccopy">Copy picture</button><button type="button" class="sec" data-a="trylink">Copy link</button></div>
   <p class="dim">The link lets friends try this workout, without your weights. Paste it in a message, or in your story with a Link sticker.</p><button type="button" class="link back" data-a="wback" data-v="${esc(w.id)}">${I.left}Back to the workout</button>`);
-  sheet.pr = pr; sheet.w = w; paintWorkout();
+  sheet.pr = pr; sheet.w = w; picOpts(); paintWorkout();
 }
 async function copyPic() {
   if (!sheet.pic) return; try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': sheet.pic.file })]); toast('Picture copied'); } catch { toast('Press and hold the picture to copy it'); }
@@ -1088,31 +1111,40 @@ function openTry() { // true if the app was opened from a workout link
 }
 const topSet = w => w.x.filter(e => !noLoad(e.n) && !/assisted/i.test(e.n)).flatMap(e => e.s.filter(s => s.w > 0 && s.t !== 'W').map(s => ({ n: e.n, ...s }))).sort((a, b) => b.w - a.w || b.r - a.r)[0];
 const dashed = l => { const a = Math.min(...l), b = Math.max(...l); return a === b ? `${a}` : `${a}–${b}`; };
-async function paintWorkout() { // the heaviest set up top, then one line for each exercise. With weights and total off, nothing on it says how much was lifted
-  const { w, pr } = sheet, kg = PICS.picKg(), sum = PICS.picTot() && volume(w) > 0, clear = PICS.picClear(), run = ++camRun, box = $('#rp'); sheet.pic = null; box.classList.toggle('clear', clear);
+async function paintWorkout() { // with weights and total off, nothing on it says how much was lifted
+  const { w, pr } = sheet, kg = PICS.kg(), sum = PICS.tot() && volume(w) > 0, [, bg, ink = '#fff'] = photo ? [] : LOOKS[PICS.look()], clear = !photo && !bg, lay = PICS.lay(), run = ++camRun, box = $('#rp'); sheet.pic = null; box.classList.toggle('clear', clear);
   if (box.firstChild) box.firstChild.style.opacity = .4; else box.innerHTML = '<p class="dim">Making your picture…</p>';
   await Promise.all([400, 500, 600].map(b => document.fonts.load(`${b} 40px Lexend`))).catch(() => {}); if (run !== camRun) return;
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1080, P = 88, IN = W - P * 2, font = (z, b) => `${b} ${z}px Lexend, system-ui, sans-serif`, soft = clear ? '#fff' : '#ffffffd0', ops = []; let y = 84;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1080, P = 88, IN = W - P * 2, font = (z, b) => `${b} ${z}px Lexend, system-ui, sans-serif`, soft = clear ? ink : ink + (ink.length < 7 ? 'd' : 'd0'), ops = []; let y = 84;
   const wide = (t, z, b) => { x.font = font(z, b); return x.measureText(t).width; };
   const put = (t, px, z, b, c, lh, a = 'left') => { const at = y + lh / 2; ops.push(() => { x.font = font(z, b); x.fillStyle = c; x.textAlign = a; x.fillText(t, px, at); }); };
   const wrap = (t, z, b, max) => { const fits = l => wide(l, z, b) <= max, lines = []; let l = ''; // splits a word only when it is too wide by itself
     for (const word of t.split(' ')) { if (fits(l ? `${l} ${word}` : word)) { l = l ? `${l} ${word}` : word; continue; } if (l) lines.push(l); l = ''; for (const ch of word) { if (l && !fits(l + ch)) { lines.push(l); l = ''; } l += ch; } } return [...lines, l]; };
   const block = (t, z, b, c, max, lh) => { for (const l of wrap(t, z, b, max)) { put(l, P, z, b, c, lh); y += lh; } };
-  const day = fmt(w.d); put(day, W - P, 32, 400, soft, 50, 'right'); block(w.n, 38, 600, '#fff', IN - wide(day, 32, 400) - 40, 50); y += 72;
-  const top = kg && topSet(w), n = w.x.reduce((t, e) => t + e.s.length, 0), mins = minsText(w).replace(' · ', ''), u = top && countOf(top.n);
-  const [over, big, unit, under] = top ? [top.n, `${out(top.w)}`, S.set.unit, `${top.r} ${u === 'r' && top.r === 1 ? 'rep' : COUNT[u][1]}`] : sum ? ['Total lifted', tot(volume(w)), totalUnit(), mins] : [plural(w.x.length, 'exercise'), `${n}`, n === 1 ? 'set' : 'sets', mins];
-  block(over, 38, 500, '#fff', IN, 50); let z = 270; const both = () => wide(big, z, 600) + z * .08 + wide(unit, z * .3, 500); while (both() > IN) z -= 4;
-  { const at = y + 226, a = wide(big, z, 600), q = z; ops.push(() => { x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = font(q, 600); x.fillText(big, P - q * .05, at); x.font = font(q * .3, 500); x.fillText(unit, P + a + q * .03, at); x.textBaseline = 'middle'; }); } y += 258;
-  if (under) block(under, 38, 500, '#fff', IN, 50); if (pr.length) { y += 8; block(`New best: ${pr.join(', ')}`, 32, 500, '#fff', IN, 44); } y += 72;
+  const day = PICS.date() ? fmt(w.d) : '', mins = PICS.time() ? minsText(w).replace(' · ', '') : '', total = `${tot(volume(w))} ${totalUnit()}`, top = lay !== 'list' && kg && topSet(w), list = lay === 'list';
+  if (list) { block(w.n, 84, 600, ink, IN, 98); y += 8; const sub = [day, mins, sum ? `${total} total` : ''].filter(Boolean).join(' · '); if (sub) block(sub, 34, 400, soft, IN, 48); y += 64; }
+  else {
+    if (day) put(day, W - P, 32, 400, soft, 50, 'right'); block(w.n, 38, 600, ink, IN - (day ? wide(day, 32, 400) + 40 : 0), 50); y += 72;
+    const n = w.x.reduce((t, e) => t + e.s.length, 0), u = top && countOf(top.n);
+    const [over, big, unit, under] = top ? [top.n, `${out(top.w)}`, S.set.unit, `${top.r} ${u === 'r' && top.r === 1 ? 'rep' : COUNT[u][1]}`] : sum ? ['Total lifted', tot(volume(w)), totalUnit(), mins] : [plural(w.x.length, 'exercise'), `${n}`, n === 1 ? 'set' : 'sets', mins];
+    block(over, 38, 500, ink, IN, 50); let z = 270; const both = () => wide(big, z, 600) + z * .08 + wide(unit, z * .3, 500); while (both() > IN) z -= 4;
+    { const at = y + 226, a = wide(big, z, 600), q = z; ops.push(() => { x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = ink; x.font = font(q, 600); x.fillText(big, P - q * .05, at); x.font = font(q * .3, 500); x.fillText(unit, P + a + q * .03, at); x.textBaseline = 'middle'; }); } y += 258;
+    if (under) block(under, 38, 500, ink, IN, 50); if (pr.length) { y += 8; block(`New best: ${pr.join(', ')}`, 32, 500, ink, IN, 44); } y += lay === 'simple' ? 18 : 72;
+  }
   const rows = w.x.map(e => { const l = isWarm(e) ? e.s : e.s.filter(s => s.t !== 'W'), c = countOf(e.n), load = l.map(s => out(s.w)).filter(v => v > 0), m = c === 'm' ? sumBy(l, s => s.m || 0) : 0, reps = dashed(l.map(s => s.r)); // warm-up sets would stretch the range
     return [e.n, `${reps} ${c === 'r' && reps === '1' ? 'rep' : COUNT[c][1]}`, m ? CF.m[3](m, e.n) : kg && load.length ? `${dashed(load)} ${S.set.unit}` : '']; });
   const last = Math.max(...rows.map(q => wide(q[2], 32, 600))), mid = Math.max(...rows.map(q => wide(q[1], 32, 400))), c2 = W - P - (last ? last + 44 : 0), room = c2 - mid - 40 - P;
-  for (const [t, a, b] of rows) { put(a, c2, 32, 400, soft, 46, 'right'); if (b) put(b, W - P, 32, 600, '#fff', 46, 'right'); block(t, 32, 500, '#fff', room, 46); y += 18; }
-  const H = y + 168, foot = H - 104, k = Math.min(1, 12000 / H); cv.width = Math.round(W * k); cv.height = Math.round(H * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
-  if (!clear) { const g = x.createLinearGradient(0, 0, W, H); [[0, '#ff7a1a'], [.45, '#f72d80'], [1, '#6f31f5']].forEach(f => g.addColorStop(...f)); x.fillStyle = g; x.fillRect(0, 0, W, H + 1); } else { x.shadowColor = '#0009'; x.shadowBlur = 18 * k; } // the shadow keeps white words readable on a light photo
-  x.textBaseline = 'middle'; ops.forEach(f => f());
-  const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = '#fff'; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
-  x.drawImage(lg, P, foot - 20, 58, 40); ops.length = 0; y = foot - 20; put('Two Plates', P + 76, 28, 600, '#fff', 40); const end = [top && sum ? `${tot(volume(w))} ${totalUnit()} total` : '', top ? mins : ''].filter(Boolean).join(' · '); if (end) put(end, W - P, 28, 500, soft, 40, 'right'); ops.forEach(f => f());
+  if (lay !== 'simple') for (const [t, a, b] of rows) { put(a, c2, 32, 400, soft, 46, 'right'); if (b) put(b, W - P, 32, 600, ink, 46, 'right'); block(t, 32, 500, ink, room, 46); y += list ? 30 : 18; }
+  const logo = PICS.logo(), end = list ? '' : [top && sum ? `${total} total` : '', top ? mins : ''].filter(Boolean).join(' · '), H = y + (logo || end ? 168 : 66), foot = H - 104;
+  const F = { square: W, story: 1920 }[PICS.shape()] || H, fit = Math.min(1, F / H), k = Math.min(1, 12000 / F); cv.width = Math.round(W * k); cv.height = Math.round(F * k); x.scale(k, k); // iPhones can't draw endlessly tall pictures
+  const fade = (l, ...to) => { const g = x.createLinearGradient(...to); l.forEach((c, i) => g.addColorStop(i / (l.length - 1), c)); x.fillStyle = g; x.fillRect(0, 0, W, F + 1); };
+  if (photo) { const q = Math.max(W / photo.width, F / photo.height), a = photo.width * q, b = photo.height * q; x.drawImage(photo, (W - a) / 2, (F - b) / 2, a, b); fade(['#0006', '#000a'], 0, 0, 0, F); } else if (bg) fade(bg, 0, 0, W, F);
+  if (PICS.rings()) { x.strokeStyle = ink; x.lineWidth = 26; for (let i = 0; i < 7; i++) { x.globalAlpha = .2 - i * .024; x.beginPath(); x.arc(W - 90, F - 60, 120 + i * 95, 0, 7); x.stroke(); } x.globalAlpha = 1; }
+  if (clear) { x.shadowColor = ink === '#fff' ? '#0009' : '#fff9'; x.shadowBlur = 18 * k; } // keeps the words readable on any photo
+  x.translate(W * (1 - fit) / 2, (F - H * fit) / 2); x.scale(fit, fit); x.textBaseline = 'middle';
+  if (logo) { const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = ink; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
+    x.drawImage(lg, P, foot - 20, 58, 40); }
+  y = foot - 20; if (logo) put('Two Plates', P + 76, 28, 600, ink, 40); if (end) put(end, logo ? W - P : P, 28, 500, soft, 40, logo ? 'right' : 'left'); ops.forEach(f => f());
   showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
@@ -1201,7 +1233,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-01b', list: [
+const NEWS = { id: '2027-01-01c', list: [
+  ['Make your workout picture your own', 'Pick a colour, a see-through background or your own photo, then a layout and a shape, and choose which details show. It all fits in one small row under the picture.', 'Train, Workout logs, then Share', 1],
   ['Typed sets are not lost', 'If you typed a set in but did not tick it, Finish workout now asks if it counts.', 'Train, Finish workout'],
   ['Settings save themselves', 'There is no Save button any more. Each change is kept as you make it.', 'Settings'],
   ['Clearer sets', 'A set has an empty box until you tap it, then a green tick. Add warm-up is now grey, so your sets stand out.', 'Train, in a workout'],
@@ -1267,7 +1300,7 @@ const A = {
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
-  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, piccopy: copyPic, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
+  recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, piccopy: copyPic, pictab: v => { picTab = v; picOpts(); }, picset: picSet, picphoto: picPhoto, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
   calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
   unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
@@ -1304,7 +1337,7 @@ document.addEventListener('input', e => {
   if (t.id === 'en' && S.active) { S.active.n = t.value; save(); }
   if (t.dataset.r) { const [i, k] = at(t.dataset.r); draft.x[i][k] = t.value; }
 });
-document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (PICS[e.target.id]) { S.set[e.target.id] = e.target.checked; save(); $('#picTot').checked = PICS.picTot(); paintWorkout(); } if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
+document.addEventListener('change', e => { if (e.target.id === 'ed' && S.active?.edit) { const d = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(d) && d <= key()) { S.active.d = d; changed(); } else { e.target.value = S.active.d; toast('Choose a day up to today'); } } if (e.target.id === 'tpick' && e.target.value) goDay(e.target.value); if (e.target.id === 'keep' && S.active) { S.active.keep = e.target.checked; save(); } });
 for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false }); // no pinch zoom on iPhones
 let seen = key(), left = 0; // left: when the app was last put in the background
 document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) { left = Date.now(); if (cam) closeSheet(); return; }
