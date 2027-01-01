@@ -159,16 +159,17 @@ function viewDay() {
   const t = total(date), d = day(date), s = S.set, today = date === key(), now = new Date().getHours();
   const mon = shift(date, -((toDate(date).getDay() + 6) % 7)), left = s.kcal - t.k;
   const bars = [[`<em class="cal" role="img" aria-label="Calories">${I.fire}</em>`, t.k, s.kcal], ['<em aria-label="Protein">P</em>', t.p, s.p], ['<em aria-label="Carbs">C</em>', t.c, s.c], ['<em aria-label="Fat">F</em>', t.f, s.f]];
+  const goals = s.done ? '' : `<div class="card"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`; // today it sits just above the current hour, so the page can open there
   return `<header class="top foodtop"><div class="bar"><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button>
   <div class="dayp"><button class="ic" data-a="date" data-v="-1" aria-label="Day before">${I.left}</button><span class="pill">${date >= shift(key(), -1) ? dayName(date) : short(date)}<input type="date" id="pick" value="${date}" max="${key()}" aria-label="Choose a date"></span><button class="ic" data-a="date" data-v="1" ${today ? 'disabled' : ''} aria-label="Day after">${I.right}</button></div>
   <button class="pill" data-a="daysheet" aria-label="${r0(Math.abs(left))} calories ${left < 0 ? 'over' : 'left'}. Open day summary"><span ${goalAttr('fire', t.k, s.kcal)}>${I.fire}</span>${r0(Math.abs(left))} ${left < 0 ? 'over' : 'left'}</button></div>
   <div class="wk"><button class="ic" data-a="date" data-v="-7" aria-label="Week before">${I.left}</button><div class="days">${[...Array(7)].map((_, i) => { const k = shift(mon, i); return `<button data-a="pickday" data-v="${k}" aria-pressed="${k === date}" ${k > key() ? 'disabled' : ''} aria-label="${fmt(k)}">${fmt(k, { weekday: 'short' }).toUpperCase()}<b>${toDate(k).getDate()}</b><i class="${k === date ? 'on' : day(k).e.length ? 'log' : ''}"></i></button>`; }).join('')}</div><button class="ic" data-a="date" data-v="7" ${shift(mon, 7) > key() ? 'disabled' : ''} aria-label="Week after">${I.right}</button></div>
   <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g], i) => `<div><span>${n}<span><b>${Math.round(v)}</b>/${g}</span></span><span class="track"><i ${goalAttr('bar' + i, v, g, i === 1)}></i></span></div>`).join('')}</button></header>
   <div class="wrap">${today ? '' : `<p class="dim past">Logging food for ${fmt(date, { weekday: 'long' })}. <button class="link" data-a="pickday" data-v="${key()}">Back to today</button></p>`}${broken ? '<div class="card"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
-  ${s.done ? '' : `<div class="card"><h3>Set your own targets</h3><p>You're on starter numbers (${r0(s.kcal)} kcal). Work out yours in under a minute.</p><button class="pri" data-a="calc">Work out my targets</button></div>`}${today ? checkCard() : ''}
+  ${today ? checkCard() : goals}
   <div>${[...Array(24)].map((_, h) => {
     const l = d.e.filter(x => hourOf(x) === h);
-    return `<div class="hour ${today && h === now ? 'now' : ''}"><b>${hourName(h)}</b><button class="ic" data-a="add" data-v="${h}" aria-label="Add food at ${hourName(h)}">${I.plus}</button>
+    return `${today && h === now ? goals : ''}<div class="hour ${today && h === now ? 'now' : ''}"><b>${hourName(h)}</b><button class="ic" data-a="add" data-v="${h}" aria-label="Add food at ${hourName(h)}">${I.plus}</button>
     ${l.length ? `<div class="list">${l.map(x => `<button class="row" data-a="entry" data-v="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${r0(x.p)}P ${r0(x.c)}C ${r0(x.f)}F</small></span><b>${r0(x.k)}</b></button>`).join('')}</div>` : ''}</div>`;
   }).join('')}</div></div>
   <div class="quick chips" style="margin-inline:auto"><button class="chip" data-a="add" data-v="now">${I.find}Search</button><button class="chip" data-a="scan" data-v="day">${I.scan}Scan</button><button class="chip" data-a="meals" data-v="now">${I.saved}Saved meals</button><button class="chip" data-a="quick" data-v="now">${I.bolt}Quick cals</button>
@@ -647,7 +648,7 @@ function prList() {
   ${rest.length ? `<section class="card"><h2>All my PRs</h2><div class="list">${rest.map(([n, b]) => prRow(n, b)).join('')}</div></section>` : `<p class="dim">${all.size ? '' : 'Finish a workout and your heaviest set of each exercise shows up here.'}</p>`}`;
 }
 const viewPrs = () => head('Personal records', `<input id="pq" type="search" value="${esc(prq)}" placeholder="Search an exercise" aria-label="Search your personal records" autocomplete="off">`) + `<div class="wrap" id="prs">${prList()}</div>`;
-function toNow() { const n = $('.hour.now'); if (view === 'day' && n && S.set.done) scrollTo(0, Math.max(0, n.offsetTop - innerHeight * .4)); else scrollTo(0, 0); }
+function toNow() { const n = $('.hour.now'), c = n?.previousElementSibling; if (view !== 'day' || !n) scrollTo(0, 0); else scrollTo(0, Math.max(0, c?.matches('.card') ? c.offsetTop - $('.foodtop').offsetHeight - 12 : n.offsetTop - innerHeight * .4)); }
 function render() {
   if (busy()) try { localStorage.setItem(KEY + '.last', JSON.stringify([view, area])); } catch {}
   $('#main').innerHTML = { day: viewDay, train: viewTrain, prs: viewPrs, stats: viewStats, friends: viewFriends }[view]();
@@ -1182,9 +1183,10 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2026-12-31g', list: [
-  ['Your workout time, your way', 'Type in the time you spent at the end of a workout, or change it later. You can also turn the workout clock off, or leave the rest between sets out of it.', 'Settings, Weightlifting. To change an old workout: Train, Workout logs, then Edit'],
-  ['A cleaner workout picture', 'Each exercise is now one line, like 8–12 reps and 20–80 kg. You can also leave out the total you lifted, or make the background transparent to put it over your own photo.', 'Train, Workout logs, then Share']
+const NEWS = { id: '2027-01-01a', list: [
+  ['Calories are easy to read again', 'The calories you have eaten and your target no longer print on top of each other.', 'Food, at the top'],
+  ['Food opens at the current time', 'You no longer start at midnight if you have not set your targets yet.', 'Food'],
+  ['Big lifts stay on one line', 'Weights like 112.5 kg no longer split over two lines.', 'PRs']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
