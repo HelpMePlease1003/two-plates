@@ -56,6 +56,63 @@ service cloud.firestore {
       allow delete: if on() && me() == u;
     }
 
+    // Things sent in the app: a workout, meal, split or exercise, packed in w. Never free text.
+    function item() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['from', 'at', 'w', 'n']) && d.from == me() && d.at == request.time
+        && d.n is string && d.n.size() <= 40
+        && d.w is string && d.w.size() >= 4 && d.w.size() <= 20000 && d.w.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    // Between two accepted friends. Once the friendship is gone, either of them can clear what is left.
+    match /friendships/{id}/sent/{m} {
+      function pal() { return /databases/$(db)/documents/friendships/$(id); }
+      function ours() { return on() && me() in id.split('_'); }
+      allow read: if ours() && (!exists(pal()) || get(pal()).data.status == 'accepted');
+      allow create: if ours() && exists(pal()) && get(pal()).data.status == 'accepted' && item();
+      allow delete: if ours() && (resource.data.from == me() || !exists(pal()));
+    }
+
+    // Groups of up to 12. Whoever made it can add their own accepted friends, one at a time, and take people out.
+    match /groups/{g} {
+      allow read: if on() && me() in resource.data.users;
+      allow create: if on()
+        && request.resource.data.keys().hasOnly(['n', 'by', 'users', 'at', 'add'])
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 40
+        && request.resource.data.by == me() && request.resource.data.users == [me()]
+        && request.resource.data.at is number && request.resource.data.add == '';
+      allow update: if on() && (
+        (me() == resource.data.by && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['users', 'add'])
+          && request.resource.data.add is string && !(request.resource.data.add in resource.data.users)
+          && request.resource.data.users == resource.data.users.concat([request.resource.data.add])
+          && request.resource.data.users.size() <= 12
+          && exists(link(request.resource.data.add)) && get(link(request.resource.data.add)).data.status == 'accepted')
+        || (me() == resource.data.by && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['users'])
+          && me() in request.resource.data.users && resource.data.users.hasAll(request.resource.data.users)
+          && request.resource.data.users.size() < resource.data.users.size())
+        || (me() != resource.data.by && me() in resource.data.users
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['users'])
+          && request.resource.data.users == resource.data.users.removeAll([me()])));
+      allow delete: if on() && me() == resource.data.by;
+      match /sent/{m} {
+        function grp() { return get(/databases/$(db)/documents/groups/$(g)).data; }
+        allow read: if on() && me() in grp().users;
+        allow create: if on() && me() in grp().users && item();
+        allow delete: if on() && me() in grp().users && (resource.data.from == me() || grp().by == me());
+      }
+    }
+
+    // Cheers on a workout: given by an accepted friend, seen only by the two of you.
+    match /users/{u}/cheers/{c} {
+      allow read, delete: if on() && (me() == u || resource.data.from == me());
+      allow create, update: if on() && me() != u
+        && request.resource.data.keys().hasOnly(['from', 'w', 'at'])
+        && request.resource.data.from == me() && request.resource.data.at == request.time
+        && request.resource.data.w is string && c == request.resource.data.w + '_' + me()
+        && exists(link(u)) && get(link(u)).data.status == 'accepted'
+        && exists(/databases/$(db)/documents/users/$(u)/workouts/$(request.resource.data.w));
+    }
+
     // Automatic backup: everything in the app, packed. Only its owner can read or write it, never friends.
     match /users/{u}/backup/{p} {
       allow read, delete: if on() && me() == u;

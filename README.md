@@ -19,7 +19,7 @@ Open the link on your phone, then Share > Add to Home Screen.
 2. Only once the owner has tried it and said to release it, run `sh release.sh`, then push. It copies `test/` over the live files and renews the offline copy in `sw.js`.
 
 ## Friends
-Optional Google login through Firebase. Only a display name and finished workouts are shared, with friends you accept. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
+Optional Google login through Firebase. A display name and finished workouts are shared with friends you accept. Friends and groups (up to 12 people) can also send each other workouts (without weights), meals, splits, exercises and cheers, never free text. There are no phone notifications: the app looks for new ones when it is opened, every 3 minutes, and every 8 seconds while that list is open. In Test this is pretend and nothing is sent. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
 
 ## Automatic backup
 Off until someone turns it on in Settings > Backup, with the same Google login. Everything in the app is packed into `users/{uid}/backup`, which only that login can read, apart from whoever can open the Firebase project. The test copy keeps its own, with a `t` in front of the names. It needs the backup part of `firestore.rules` to be published.
