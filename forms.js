@@ -800,13 +800,16 @@ const formCard = n => {
   return `<div class="formbox">${formSvg(n, 1)}${t.v === 'top' ? '<p class="dim">Seen from above.</p>' : ''}<div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(f.w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div><div class="key"><div><h3><i class="hot"></i>Works hardest</h3><ul>${say(f.w[0])}</ul></div>${f.w[1].length ? `<div><h3><i class="warm"></i>Also working</h3><ul>${say(f.w[1])}</ul></div>` : ''}</div><ol>${t.c.map(c => `<li>${c}</li>`).join('')}${f.tip ? `<li>${esc(f.tip)}</li>` : ''}</ol></div>`;
 };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
+// Real limbs slow down before they turn back. Pedals never stop, so they keep an even speed.
+const swing = x => (1 - Math.cos(Math.PI * x)) / 2, round = k => { const h = k < .5 ? 0 : 1; return (h + swing(k * 2 - h)) / 2; };
+const soft = (k, r = .15) => (k < r ? k * k / (2 * r) : k > 1 - r ? 1 - r - (1 - k) ** 2 / (2 * r) : k - r / 2) / (1 - r); // moves with several poses: an even pace with a gentle start and stop
 const MOVE = 3200, HOLD = 900; // slow on purpose: about 3 seconds each way, with a pause at both ends
 let lastDraw = 0;
 requestAnimationFrame(function step(now) {
-  requestAnimationFrame(step); if (now - lastDraw < 33) return; lastDraw = now;
+  requestAnimationFrame(step); if (now - lastDraw < 15) return; lastDraw = now;
   for (const el of document.querySelectorAll('svg[data-form]')) {
     const f = FORMS[el.dataset.form]; if (!f || T[f.k].f.length < 2 || still.matches) continue;
     const n = T[f.k].f.length, span = MOVE * (n > 2 ? (n - 1) * .6 : 1), p = (now - (el.t0 ||= now)) % ((span + HOLD) * 2), k = T[f.k].loop ? (now - el.t0) % (T[f.k].loop * 1.6) / (T[f.k].loop * 1.6) : p < HOLD ? 0 : p < HOLD + span ? (p - HOLD) / span : p < HOLD * 2 + span ? 1 : 1 - (p - HOLD * 2 - span) / span;
-    el.innerHTML = drawForm(f, n === 2 && !T[f.k].loop ? (1 - Math.cos(Math.PI * k)) / 2 : k);
+    const at = T[f.k].loop ? n > 5 ? k : round(k) : n === 2 ? swing(k) : soft(k); if (at !== el.at) el.innerHTML = drawForm(f, el.at = at); // nothing to redraw while it holds still
   }
 });
