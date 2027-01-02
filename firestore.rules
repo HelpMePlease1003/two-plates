@@ -1,7 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function on() { return request.auth != null; }
+    // People sign in with Google. Any other kind of login gets nothing, apart from the suggestions reader below.
+    function on() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'; }
     function me() { return request.auth.uid; }
     function pair(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
     function link(u) { return /databases/$(db)/documents/friendships/$(pair(me(), u)); }
@@ -113,9 +114,13 @@ service cloud.firestore {
         && exists(/databases/$(db)/documents/users/$(u)/workouts/$(request.resource.data.w));
     }
 
-    // Suggestions from Settings. Anyone signed in can send one. Only the owner's account reads them all and marks them done.
+    // Suggestions from Settings. Anyone signed in can send one. The owner's account reads them all and marks them done.
     match /suggestions/{s} {
       function owner() { return on() && me() == 'ZlebSuLrKcNYPoTETGZ6rOUwZFo1'; }
+      // Claude's own login. It can read suggestions and nothing else, and change nothing.
+      function reader() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email == 'claude-reader@two-plates-9559b.firebaseapp.com'; }
+      allow read: if reader();
       allow read, delete: if owner() || (on() && resource.data.from == me());
       allow create: if on()
         && request.resource.data.keys().hasOnly(['from', 'n', 't', 'u', 'at'])
