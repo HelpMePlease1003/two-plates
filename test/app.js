@@ -1389,13 +1389,12 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-02s', list: [
-  ['Send a suggestion', 'Write what should be fixed or added, and rate how urgent it is from 1 to 5.', 'Settings, then Suggestions'],
-  ['A better end to a workout', 'Your sets, weight and minutes are at the top, with Done and Share under them.', 'Train, after Finish workout', 1],
-  ['Sets are shorter to read', 'The weight is written once, like 40 kg × 6, 6, 6. Planned workouts say 4 sets of 6.', 'Workouts, Workout logs and graphs', 1],
-  ['The rest timer no longer covers Search and Scan', 'The food buttons move up while you rest. Calories now say kcal next to each food.', 'Food', 1],
-  ['Clearer names', 'Push, Pull, Legs instead of PPL, and your own workouts are always called My routines.', 'Train, then Custom or different workout', 1],
-  ['Tidier Settings', 'One list that is quicker to look through.', 'Settings', 1],
-  ['Delete is always red', 'It sits by itself at the bottom, away from the other buttons.', 'Workouts, foods, meals and runs', 1]
+  ['A better end to a workout', 'Your sets, weight and minutes are at the top, with Done and Share under them.', 'Train, after Finish workout'],
+  ['Sets are shorter to read', 'The weight is written once, like 40 kg × 6, 6, 6. Planned workouts say 4 sets of 6.', 'Workouts, Workout logs and graphs'],
+  ['The rest timer no longer covers Search and Scan', 'The food buttons move up while you rest. Calories now say kcal next to each food.', 'Food'],
+  ['Clearer names', 'Push, Pull, Legs instead of PPL, and your own workouts are always called My routines.', 'Train, then Custom or different workout'],
+  ['Tidier Settings', 'One list that is quicker to look through.', 'Settings'],
+  ['Delete is always red', 'It sits by itself at the bottom, away from the other buttons.', 'Workouts, foods, meals and runs']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

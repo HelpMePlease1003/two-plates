@@ -188,3 +188,18 @@ dialog::backdrop{opacity:0;transition:opacity .2s,display .2s allow-discrete,ove
 @starting-style{dialog[open]{opacity:0;transform:translateY(40px)}dialog[open]::backdrop{opacity:0}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}button:active:not(:disabled){transform:none}}
 .said b{white-space:pre-wrap}.said .sec{flex:none}#sgt{resize:vertical}
+/* one look for the same thing everywhere */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h2:focus{outline:0}
+::placeholder{color:#8e8e96;opacity:1}
+.u{font-style:normal;font-weight:400;font-size:12px;color:var(--dim);margin-left:3px}.row>b:last-child{white-space:nowrap}.hour .row>b{text-align:right;line-height:1.1}.hour .u{display:block;margin:0;font-size:11px}.done3{grid-auto-flow:column;grid-auto-columns:1fr;grid-template-columns:none}
+.link.del{color:#ff6b61;text-decoration-color:#ff6b6180}
+.best{display:flex;align-items:center;gap:8px}.best svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--nearly);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:ellipsis;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.setlist{display:grid}.setlist .split{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 0}.setlist .split:first-child{border-top:0}.setlist .split b{font-size:16px}
+.back{margin-left:-11px}
+.days [aria-pressed=true]>b{background:#303036;border-radius:99px;width:32px}
+.resting .quick{bottom:calc(var(--nav) + 60px)}.resting main{padding-bottom:calc(var(--nav) + 140px)}
+/* easier to tap */
+.tabs button{min-height:44px}.quick button::after{inset:-4px 0}.gchip button{min-height:44px}.gchip .more{padding:0 14px 0 8px}
+.wk .ic,.dayp .ic{position:relative}.wk .ic::after,.dayp .ic::after{content:"";position:absolute;inset:0 -4px}.wk .ic:first-child::after{inset:0 0 0 -6px}.wk .ic:last-child::after{inset:0 -6px 0 0}
+@media(max-width:359px){.seg button{font-size:13px;padding:6px 3px}.tabs button{font-size:12px;padding:6px 2px}}

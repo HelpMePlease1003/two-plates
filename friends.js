@@ -186,7 +186,7 @@ function account() {
   const c = S.social || {};
   openSheet('Friends account', `<p class="dim">Signed in as ${esc(st.user.email)}. Friends never see this address.</p>${field('anm', 'Name your friends see', st.me.name, 'maxlength="40"')}
   <label>Share my finished workouts<select id="aon"><option value="1">Yes</option><option value="0" ${c.on ? '' : 'selected'}>No, and remove the ones already shared</option></select></label><button class="pri">Save</button>
-  <button type="button" class="sec" data-a="fr" data-v="newcode">Get a new friend code</button><button type="button" class="sec" data-a="fr" data-v="out">Sign out</button><button type="button" class="link" data-a="fr" data-v="erase">Delete friends account</button>
+  <button type="button" class="sec" data-a="fr" data-v="newcode">Get a new friend code</button><button type="button" class="sec" data-a="fr" data-v="out">Sign out</button><button type="button" class="link del" data-a="fr" data-v="erase">Delete friends account</button>
   <div class="row"><span><b>Account ID</b><small style="-webkit-user-select:all;user-select:all;overflow-wrap:anywhere">${esc(st.user.uid)}</small></span><button type="button" class="sec" data-a="fr" data-v="copyid">Copy</button></div>`);
   sheet.onsub = async () => {
     const name = F('anm').trim(), on = F('aon') === '1'; if (!name) return toast('Enter a name first');
@@ -329,7 +329,7 @@ function newGroup() {
 function groupSheet(id) {
   const g = groupNow = st.groups.find(g => g.id === id); if (!g) return closeSheet(); const boss = g.by === st.user.uid, known = u => st.names[u] || st.msgs?.findLast(m => m.from === u)?.n, l = g.users.filter(u => u !== st.user.uid && u !== 'me'), no = l.filter(u => !known(u)).length, more = boss && g.users.length < 12 ? pals().filter(u => !g.users.includes(u)) : [];
   openSheet(g.n, `<button type="button" class="link back" data-a="fr" data-v="chat.${esc(id)}">${I.left}Back</button><div class="list"><div class="row"><span><b>You</b></span></div>${l.filter(known).map(u => `<div class="row"><span><b>${esc(known(u))}</b></span>${boss ? `<button type="button" class="link" data-a="fr" data-v="takeout.${esc(u)}">Take out</button>` : ''}</div>`).join('')}</div>${no ? `<p class="dim">And ${no} ${no === 1 ? 'person' : 'people'} you are not friends with.</p>` : ''}
-  ${more.length ? `<h3>Add a friend</h3><div class="list">${more.map(u => `<div class="row"><span><b>${esc(nameOf(u))}</b></span><button type="button" class="sec" data-a="fr" data-v="addto.${esc(u)}">Add</button></div>`).join('')}</div><p class="dim">They will see everything already sent in this group.</p>` : ''}<button type="button" class="link" data-a="fr" data-v="leave.${esc(id)}">${boss ? 'Delete group' : 'Leave group'}</button>`);
+  ${more.length ? `<h3>Add a friend</h3><div class="list">${more.map(u => `<div class="row"><span><b>${esc(nameOf(u))}</b></span><button type="button" class="sec" data-a="fr" data-v="addto.${esc(u)}">Add</button></div>`).join('')}</div><p class="dim">They will see everything already sent in this group.</p>` : ''}<button type="button" class="link del" data-a="fr" data-v="leave.${esc(id)}">${boss ? 'Delete group' : 'Leave group'}</button>`);
 }
 async function leave(g) { // the group goes when the person who made it does
   if (g.by !== st.user.uid) return updateDoc(doc(db, 'groups', g.id), { users: g.users.filter(u => u !== st.user.uid) });
