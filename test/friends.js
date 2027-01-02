@@ -1,8 +1,8 @@
-// Google login and friends. Only finished workouts and a display name leave the phone.
+// Google login, friends and the automatic backup. Friends get finished workouts and a display name. The backup is everything, for its owner only, and off until turned on.
 // Uses S, save, render, toast, openSheet and friends from app.js.
 import { initializeApp } from './vendor/firebase/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, deleteUser } from './vendor/firebase/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, query, where, orderBy, limit } from './vendor/firebase/firebase-firestore-lite.js';
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, Bytes, query, where, orderBy, limit } from './vendor/firebase/firebase-firestore-lite.js';
 
 // These identify the project and are meant to be public. firestore.rules protects the data.
 const app = initializeApp({
@@ -73,7 +73,7 @@ export function board() {
 
 /* keep the shared copy matching this phone */
 let timer, running = false;
-export function sync() { clearTimeout(timer); timer = setTimeout(push, 1200); }
+export function sync() { cloudSoon(); clearTimeout(timer); timer = setTimeout(push, 1200); }
 async function push() {
   if (TEST) return; // nothing leaves the test copy
   const c = S.social; if (!st.user || !st.me || !c || c.uid !== st.user.uid) return;
@@ -95,7 +95,8 @@ async function push() {
 onAuthStateChanged(auth, async u => {
   st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.note = ''; st.loaded = false; st.best = null; bestRun++;
   if (TEST && u && !tester()) return location.replace('../');
-  if (!u) { st.state = 'out'; return show(); }
+  if (!u) { st.state = 'out'; paintCloud(); return show(); }
+  paintCloud(); cloudOpen();
   try {
     const p = await getDoc(doc(db, 'people', u.uid)); if (st.user !== u) return;
     st.state = 'in';
@@ -107,7 +108,7 @@ onAuthStateChanged(auth, async u => {
 function setup() {
   openSheet('Set up friends', `${field('fnm', 'Name your friends will see', (st.user.displayName || '').split(' ')[0].slice(0, 40), 'maxlength="40"')}
   <label>Which workouts to share<select id="fpast"><option value="0">Only ones I finish from now on</option><option value="1">My earlier ones too</option></select></label>
-  <p class="dim">Friends you accept see your finished workouts: exercises, weights, reps and dates. Food, calories and body weight are never sent.</p><button class="pri">Start</button>`);
+  <p class="dim">Friends you accept see your finished workouts: exercises, weights, reps and dates. They never see your food, calories or body weight.</p><button class="pri">Start</button>`);
   sheet.onsub = async () => {
     const name = F('fnm').trim(); if (!name) return toast('Enter a name first');
     const since = F('fpast') === '1' ? 0 : Date.now(), uid = st.user.uid, code = newCode();
@@ -124,7 +125,7 @@ export function html() {
   if (st.state === 'loading') return top('') + '<div class="wrap"><p class="dim">Loading…</p></div>';
   if (st.state === 'broken') return top('') + `<div class="wrap">${note()}<button class="link" data-a="fr" data-v="out">Sign out</button></div>`;
   if (st.state === 'out') return top('<p>See what your friends lifted, and show them yours.</p>') + `<div class="wrap"><section class="card"><h2>Sign in to add friends</h2><p>You need this only for friends. Everything else works without an account.</p><button class="pri" data-a="fr" data-v="in">Continue with Google</button>
-    <p class="dim">Friends you accept see your finished workouts and the name you choose. Food, calories and body weight stay on this phone.</p></section></div>`;
+    <p class="dim">Friends you accept see your finished workouts and the name you choose. They never see your food, calories or body weight.</p></section></div>`;
   if (!st.me) return top('') + '<div class="wrap"><section class="card"><h2>One more step</h2><p>Choose the name your friends will see.</p><button class="pri" data-a="fr" data-v="setup">Set up friends</button><button class="link" data-a="fr" data-v="out">Sign out</button></section></div>';
   const inc = st.links.filter(l => l.status === 'pending' && l.from !== st.user.uid), sent = st.links.filter(l => l.status === 'pending' && l.from === st.user.uid), ok = st.links.filter(l => l.status === 'accepted'), wk = shift(key(), -6);
   return top(`<p>Your friend code</p><div class="bar"><b class="num" style="font-size:34px;letter-spacing:.06em">${esc(st.me.code)}</b><button style="background:#fff;color:#141414;font-weight:600" data-a="fr" data-v="share">Share</button></div>`) + `<div class="wrap cols">${note()}
@@ -162,7 +163,7 @@ export async function act(v, btn) {
       await setDoc(doc(db, 'friendships', users.join('_')), { users, from: st.user.uid, status: 'pending', at: Date.now() }); toast('Request sent'); await refresh();
     }
     if (k === 'newcode') { const code = newCode(), b = writeBatch(db); b.delete(doc(db, 'codes', st.me.code)); b.set(doc(db, 'codes', code), { uid: st.user.uid }); b.set(doc(db, 'people', st.user.uid), { name: st.me.name, code }); await b.commit(); st.me.code = code; show(); account(); toast('New code made. The old one no longer works.'); }
-    if (k === 'erase' && confirm('Delete your friends account? This removes your name, code, friends and shared workouts from the internet. Everything on this phone stays.')) await erase();
+    if (k === 'erase' && confirm('Delete your friends account? This removes your name, code, friends and shared workouts from the internet. Everything on this phone stays, and so does your automatic backup.')) await erase();
   } catch (e) { toast(problem(e)); } finally { if (btn) btn.disabled = false; }
 }
 function account() {
@@ -185,8 +186,82 @@ async function erase() {
   const links = (await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', st.user.uid)))).docs, b = writeBatch(db);
   links.slice(0, 400).forEach(d => b.delete(d.ref)); b.delete(doc(db, 'codes', st.me.code)); b.delete(doc(db, 'people', st.user.uid)); await b.commit();
   S.social = null; save(); closeSheet();
+  if (await getDoc(part('info', '')).then(d => d.exists(), () => false)) { st.me = null; show(); return toast('Friends account deleted. Your backup is still on.'); } // the backup needs the login
   try { await deleteUser(st.user); } catch { await signOut(auth); } // the login itself needs a recent sign-in to delete
   toast('Friends account deleted');
 }
 export const signedIn = () => !!st.me;
+
+/* ---------- automatic backup ----------
+   users/{uid}/backup holds one small 'info' document and the packed logs in parts 0 to 9. Test keeps its own copy, with a t in front.
+   What this phone knows about it is in cloud(), outside S, so a restored backup never brings another phone's state along.
+   It never replaces an online copy by itself when that came from another phone or is much fuller than what is here: it stops and asks. */
+const PART = 7e5, GAP = 6e5, part = (id, t = TEST ? 't' : '') => doc(db, 'users', st.user.uid, 'backup', t + id);
+const sumUp = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0) + '.' + (b >>> 0); };
+const through = async (x, s) => new Uint8Array(await new Response(new Blob([x]).stream().pipeThrough(s)).arrayBuffer());
+const size = s => ({ works: s.workouts.length + s.cardio.length, days: Object.values(s.days).filter(d => d.e.length || d.kg).length }), amount = i => i.works + i.days;
+const isMine = c => c.on && st.user && c.uid === st.user.uid;
+let cloudT, cloudBusy = null, cloudDirty = false;
+function cloudSoon() {
+  cloudDirty = true; const c = cloud(); if (cloudT || !isMine(c) || c.hold) return;
+  cloudT = setTimeout(() => { cloudT = 0; cloudPush(); }, Math.max(4000, GAP - (Date.now() - (c.tried || 0)))); // at most every 10 minutes, and when the app is put away
+}
+function cloudOpen() { const c = cloud(); if (!isMine(c)) return; if (c.hold) return popup('Backup is paused. Tap to fix it', () => A.backups()); cloudPush(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && cloudDirty) cloudPush(); });
+const cloudPush = claim => cloudBusy ||= sendCopy(claim).finally(() => { cloudBusy = null; paintCloud(); });
+async function sendCopy(claim) { // claim: the person chose to replace what is online
+  const c = cloud(); if (!isMine(c) || (c.hold && !claim)) return;
+  if (broken && !claim) return setCloud({ hold: 'small' });
+  clearTimeout(cloudT); cloudT = 0; const text = JSON.stringify(S), sum = sumUp(text), have = size(S); if (sum === c.sum && !claim) { cloudDirty = false; return; }
+  cloudDirty = false; setCloud({ tried: Date.now() }); paintCloud();
+  try {
+    const raw = new TextEncoder().encode(text), z = typeof CompressionStream === 'function' ? 1 : 0, b = z ? await through(raw, new CompressionStream('gzip')) : raw, n = Math.ceil(b.length / PART);
+    if (n > 8) throw { code: 'too-big' };
+    const info = { dev: c.dev, at: Date.now(), n, z, ...have };
+    const stop = await runTransaction(db, async t => {
+      const d = await t.get(part('info')), old = d.exists() ? d.data() : null;
+      if (!claim && old) { const hold = old.dev !== c.dev ? 'other' : amount(old) >= 6 && amount(have) < amount(old) / 2 ? 'small' : ''; if (hold) return { hold, info: old }; }
+      for (let i = 0; i < n; i++) t.set(part(i), { b: Bytes.fromUint8Array(b.slice(i * PART, (i + 1) * PART)) }); t.set(part('info'), info);
+    });
+    if (!isMine(cloud())) return; // turned off or signed out meanwhile
+    if (stop) { setCloud(stop); popup('Backup is paused. Tap to fix it', () => A.backups()); } else setCloud({ at: info.at, sum, hold: null, info: null, err: '' });
+  } catch (e) { cloudDirty = true; setCloud({ err: cloudProblem(e) }); }
+}
+const cloudProblem = e => !navigator.onLine ? 'No connection. It will save by itself when you are back online.' : e?.code === 'permission-denied' ? 'The online database refused it. Its new privacy rules may not be published yet.' : e?.code === 'too-big' ? 'Your logs are too big for the automatic backup. Use Save a file instead.' : e?.code === 'damaged' ? 'The online copy could not be read. Nothing on this phone was changed.' : problem(e);
+async function cloudOn() {
+  const d = await getDoc(part('info')), old = d.exists() ? d.data() : null, c = cloud(), dev = c.dev || uid(), base = { uid: st.user.uid, dev, err: '', sum: '', at: 0, tried: 0 };
+  if (old && old.dev !== dev && amount(old)) return setCloud({ ...base, on: false, hold: 'found', info: old });
+  setCloud({ ...base, on: true, hold: null, info: null }); await cloudPush(true);
+}
+async function cloudBack() {
+  const i = (await getDoc(part('info'))).data(); if (!i) throw { code: 'damaged' }; let n;
+  const l = await Promise.all([...Array(i.n)].map((_, k) => getDoc(part(k))));
+  try { let b = new Uint8Array(await new Blob(l.map(d => d.data().b.toUint8Array())).arrayBuffer()); if (i.z) b = await through(b, new DecompressionStream('gzip')); n = load(new TextDecoder().decode(b)); } catch (e) { console.warn(e); throw { code: 'damaged' }; }
+  if (amount(size(S)) && !confirm(`Replace what is on this phone with the online backup? It has ${had(i)}.`)) return;
+  const was = S; setCloud({ uid: st.user.uid, on: true, hold: null, info: null, err: '', at: i.at }); replaceAll(n); await cloudPush(true);
+  toast('Backup restored', amount(size(was)) ? () => replaceAll(was) : undefined);
+}
+const had = i => `${i.works} workout${i.works === 1 ? '' : 's'} and ${i.days} day${i.days === 1 ? '' : 's'} of food or weight`;
+export function cloudHtml() {
+  const c = cloud(), b = (v, t, k = 'sec') => `<button type="button" class="${k}" data-a="cl" data-v="${v}" ${cloudBusy ? 'disabled' : ''}>${t}</button>`, err = c.err ? `<p role="status">${esc(c.err)}</p>` : '';
+  if (st.user === null && st.state === 'loading') return '<p class="dim">Loading…</p>';
+  if (c.hold && st.user && c.uid === st.user.uid) return `<p><b>${{ found: 'You already have an online backup', other: 'Another phone is using this backup', small: 'This phone has much less than your backup' }[c.hold]}</b></p>
+    <p class="dim">${c.info ? `The online one has ${had(c.info)}, saved ${cloudWhen(c.info.at)}.` : 'Your logs on this phone could not be read.'} This phone has ${had(size(S))}. Nothing is replaced until you choose.</p>${err}${b('back', 'Use the online backup', 'pri')}${b('keep', "Keep what's on this phone")}`;
+  if (isMine(c)) return `<p><b>${cloudBusy ? 'Saving…' : c.at ? `Last saved ${cloudWhen(c.at)}` : 'Not saved yet'}</b></p>${err}<p class="dim">Saves by itself while you use the app, when you have a connection. On a new phone, turn this on with the same Google account to get everything back.</p><div class="g2">${b('now', 'Back up now')}${b('off', 'Turn off')}</div>`;
+  return `<p class="dim">Keep a private copy online, so you don't lose your logs with your phone. It has everything in the app, including food and body weight.</p>${c.on ? `<p role="status">${st.user ? 'You are signed in with a different Google account, so nothing is being saved.' : 'You are signed out, so nothing is being saved.'}</p>` : ''}${err}${b('on', st.user ? 'Turn on automatic backup' : 'Continue with Google', 'pri')}
+    <p class="dim">Friends can't see it. Whoever runs Two Plates could open it in the database.</p>`;
+}
+export async function cloudAct(v) {
+  if (v === 'on' && !st.user) { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { return toast(problem(e)); } st.user = auth.currentUser; } // first thing after the tap, or phones block the window
+  if (!st.user) return paintCloud();
+  if (v === 'off' && !confirm('Turn off automatic backup and delete the online copy? Everything on this phone stays.')) return;
+  try {
+    if (v === 'on') await cloudOn();
+    if (v === 'now') { await cloudPush(); const c = cloud(); if (!c.err && !c.hold) toast('Backed up'); }
+    if (v === 'keep') { setCloud({ on: true }); await cloudPush(true); }
+    if (v === 'back') await cloudBack();
+    if (v === 'off') { await cloudBusy; const b = writeBatch(db); b.delete(part('info')); for (let i = 0; i < 8; i++) b.delete(part(i)); await b.commit(); clearTimeout(cloudT); cloudT = 0; setCloud({ on: false, hold: null, info: null, at: 0, sum: '', err: '' }); toast('Automatic backup is off'); }
+  } catch (e) { setCloud({ err: cloudProblem(e) }); }
+  paintCloud();
+}
 sync();

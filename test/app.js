@@ -1187,7 +1187,7 @@ function numberBoxes(boxes) { // saved at once. An empty box, or 0 calories, kee
 }
 function settings() {
   const s = S.set;
-  openSheet('Settings', `${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', 'Save or restore your logs')}${split('about', 'About', "What's new, and where food data comes from")}
+  openSheet('Settings', `${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', cloudLine())}${split('about', 'About', "What's new, and where food data comes from")}
   ${TEST || friends?.tester() ? `<h3>Version</h3>${tabs('ver', TEST ? 'test' : 'live', [['live', 'Live'], ['test', 'Test']]).replaceAll('<button', '<button type="button"')}<p class="dim">${TEST ? 'You are trying changes on a copy of your logs. Nothing you log here is kept, and Friends is look-only.' : 'Only you see this. Test shows new changes first, on a copy of your logs.'}</p>${TEST ? '<button type="button" class="sec" data-a="example">Add example logs</button>' : ''}` : ''}`);
 }
 /* which tabs are in the menu, which one opens first, and what shows on each page */
@@ -1218,12 +1218,20 @@ function units() {
   $('#su').onchange = e => { s.unit = e.target.value; s.tonnes = false; changed(); };
   $('#sm').onchange = e => { s.miles = !!e.target.value; changed(); };
 }
+/* the automatic backup lives in friends.js, next to the login. This phone's side of it is kept apart from the logs */
+const cloud = () => { try { return JSON.parse(localStorage.getItem(KEY + '.cloud')) || {}; } catch { return {}; } };
+const setCloud = o => { try { localStorage.setItem(KEY + '.cloud', JSON.stringify({ ...cloud(), ...o })); } catch {} };
+const cloudWhen = t => { const d = key(new Date(t)); return `${d >= shift(key(), -1) ? dayName(d).toLowerCase() : `on ${short(d)}`} at ${new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`; };
+const cloudLine = () => { const c = cloud(); return c.hold ? 'Paused, needs your choice' : !c.on ? 'Save or restore your logs' : c.err ? 'Automatic, but the last try did not work' : c.at ? `Automatic, last saved ${cloudWhen(c.at)}` : 'Automatic'; };
+const paintCloud = () => { const b = $('#cloud'); if (b) b.innerHTML = friends ? friends.cloudHtml() : friendsErr ? '<p class="dim">This needs a connection.</p><button type="button" class="sec" data-a="cl" data-v="load">Try again</button>' : '<p class="dim">Loading…</p>'; };
+const replaceAll = n => { S = n; broken = false; at7 = tday = null; save(); if (sheet.open) closeSheet(); render(); };
 function backups() {
-  subpage('Backup', `<p class="dim">Your logs are kept on this phone. If you use Friends, a copy of your finished workouts is online too. Save a backup now and then, and before you change phones or delete the app.</p>
-  <div class="g2"><button type="button" class="sec" data-a="backup">Save backup</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>`);
+  subpage('Backup', `<h3>Automatic backup</h3><div id="cloud" class="stack"></div><h3>Backup file</h3><p class="dim">Save a copy yourself, to keep in Files or send to another phone.</p>
+  <div class="g2"><button type="button" class="sec" data-a="backup">Save a file</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore a file<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>`);
+  paintCloud(); if (!friends) loadFriends().then(paintCloud);
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; S = n; broken = false; save(); closeSheet(); render(); toast('Backup restored'); }
+    try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; replaceAll(n); toast('Backup restored'); }
     catch { toast('That file is not a Two Plates backup'); }
   };
 }
@@ -1285,7 +1293,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02b', list: [
+const NEWS = { id: '2027-01-02c', list: [
+  ['Automatic backup', 'Keep a private copy of everything online, saved by itself. It is off until you turn it on.', 'Settings, Backup', 1],
   ['Choose your tabs', 'Turn off the tabs you do not use, and pick which one the app opens on. Your logs are kept, and you can turn a tab back on any time.', 'Settings, Menu and pages', 1],
   ['Choose what shows on each page', 'Hide things like water, the training calendar or the recap.', 'Settings, Menu and pages', 1],
   ['Back to your workout', 'Go to another tab during a workout or run, and a bar above the menu takes you back to where you were.', 'Any other tab, during a workout', 1],
@@ -1338,7 +1347,7 @@ const A = {
     try { localStorage.setItem('twoplates.test', JSON.stringify(S)); } catch { return toast('Not enough space on this phone for a test copy'); }
     location.assign('test/');
   },
-  fr: (v, b) => friends.act(v, b), frload: loadFriends,
+  fr: (v, b) => friends.act(v, b), frload: loadFriends, cl: v => { if (v === 'load') { friendsErr = false; paintCloud(); return loadFriends().then(paintCloud); } friends?.cloudAct(v); },
   area: v => { area = v; render(); scrollTo(0, 0); }, part: v => { part = v; render(); scrollTo(0, 0); },
   sport: v => { sport = v; render(); }, miles: v => { S.set.miles = !!v; changed(); },
   movego: v => { S.move = { k: v, at: Date.now(), held: 0 }; changed(); }, movelog: v => moveSheet(v), cardio: v => { const c = S.cardio.find(c => c.id === v); if (c) moveSheet(c.k, c); },
@@ -1395,7 +1404,7 @@ document.addEventListener('visibilitychange', () => { awake(); if (document.hidd
   if (Date.now() - left > 18e5 && !busy() && !sheet.open && view !== home()) { area = 'lift'; A.go(home()); } // back after half an hour counts as opening it again
   if (Date.now() - left > 9e5) friends?.refresh();
   if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
-render(); toNow(); loadBig(); if (S.social || view === 'friends') loadFriends();
+render(); toNow(); loadBig(); if (S.social || view === 'friends' || cloud().on) loadFriends();
 addEventListener('hashchange', () => openTry());
 const tried = openTry(); if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); else if (!tried && localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
 navigator.storage?.persist?.().catch(() => {});

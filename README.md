@@ -7,7 +7,7 @@ A calorie and workout tracker for your phone. No account needed, no build step: 
 - Cardio machines with speed, incline, distance, level and calories
 - Runs and swims with a stopwatch, pace and weekly distance
 - Body weight, one-rep-max and weekly charts
-- Works offline once opened; data stays on the phone, with backup and restore in Settings
+- Works offline once opened; data stays on the phone, with a backup file and an optional automatic online backup in Settings
 
 ## Put it online
 In this repository: Settings > Pages > Deploy from a branch > `main`, `/ (root)` > Save.
@@ -20,6 +20,9 @@ Open the link on your phone, then Share > Add to Home Screen.
 
 ## Friends
 Optional Google login through Firebase. Only a display name and finished workouts are shared, with friends you accept. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
+
+## Automatic backup
+Off until someone turns it on in Settings > Backup, with the same Google login. Everything in the app is packed into `users/{uid}/backup`, which only that login can read, apart from whoever can open the Firebase project. The test copy keeps its own, with a `t` in front of the names. It needs the backup part of `firestore.rules` to be published.
 
 ## Credits
 `foods-au.txt` is a cleaned extract of [Open Food Facts](https://world.openfoodfacts.org), made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); barcode and online lookups use the same database. `foods-usda.txt` is from the USDA National Nutrient Database for Standard Reference, Release 28 (public domain). Barcode reader: zxing-wasm (MIT). Font: Lexend (OFL).

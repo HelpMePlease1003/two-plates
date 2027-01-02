@@ -55,5 +55,17 @@ service cloud.firestore {
         && request.resource.data.x is list && request.resource.data.x.size() <= 100;
       allow delete: if on() && me() == u;
     }
+
+    // Automatic backup: everything in the app, packed. Only its owner can read or write it, never friends.
+    match /users/{u}/backup/{p} {
+      allow read, delete: if on() && me() == u;
+      allow create, update: if on() && me() == u && (
+        (p.matches('^t?[0-7]$') && request.resource.data.keys().hasOnly(['b'])
+          && request.resource.data.b is bytes && request.resource.data.b.size() <= 700000)
+        || (p.matches('^t?info$') && request.resource.data.keys().hasOnly(['dev', 'at', 'n', 'z', 'works', 'days'])
+          && request.resource.data.dev is string && request.resource.data.dev.size() <= 40
+          && request.resource.data.at is number && request.resource.data.n is number && request.resource.data.n <= 8
+          && request.resource.data.z is number && request.resource.data.works is number && request.resource.data.days is number));
+    }
   }
 }
