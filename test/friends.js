@@ -44,7 +44,7 @@ export async function refresh() {
 }
 /* a very small pop-up for each new squat, bench press or deadlift record of a friend, once, on the next open */
 function news() {
-  if (!st.loaded || st.note) return; const k = KEY + '.prseen'; let had = []; try { had = JSON.parse(localStorage.getItem(k)) || []; } catch {}
+  if (!st.loaded || st.note || !shown('friends')) return; const k = KEY + '.prseen'; let had = []; try { had = JSON.parse(localStorage.getItem(k)) || []; } catch {}
   const all = st.feed.map(f => ({ ...f, l: BIG3.filter(([, n]) => f.w.x.some(x => x.pr && x.n === n)) })).filter(f => f.l.length && f.w.d >= shift(key(), -7)), l = all.filter(f => !had.includes(f.w.id));
   if (!l.length) return; try { localStorage.setItem(k, JSON.stringify(all.map(f => f.w.id))); } catch {}
   const f = l[0], [t, n] = f.l[0], b = records([f.w]).get(n), more = f.l.length - 1, rest = l.length - 1;
@@ -55,7 +55,7 @@ const seeWorkout = ({ u, w }) => openSheet(`${nameOf(u)}: ${w.n}`, `<p class="di
 let bestRun = 0;
 const pals = () => st.links.filter(l => l.status === 'accepted').map(other), haveAll = () => !!st.best && pals().every(u => st.best.has(u));
 export async function best() {
-  if (!st.me || !st.loaded || (haveAll() && Date.now() - st.bestAt < 3e5)) return;
+  if (!st.me || !st.loaded || !ranked() || (haveAll() && Date.now() - st.bestAt < 3e5)) return;
   const run = ++bestRun, l = await Promise.all(pals().map(u => getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(200))).then(r => { const l = r.docs.map(d => tidy(d.id, d.data())); return [u, Object.assign(records(l), { hid: l.some(hides) })]; }, () => [u, null])));
   if (run !== bestRun || !st.me) return; st.best = new Map(l); st.bestAt = Date.now(); show();
 }
