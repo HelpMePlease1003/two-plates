@@ -198,13 +198,14 @@ function daySheet() {
 const allW = () => [...S.routines, ...PROGRAMS, ...SESSIONS.flatMap(c => c[1]), ...RETIRED], findW = id => allW().find(r => r.id === id);
 const planW = id => { const r = findW(id), x = r?.built && S.plan?.edit?.[id]; return x ? { ...r, x, edited: 1 } : r; }; // with the changes saved for this split
 const plan = () => S.plan || { id: 'ppl', n: PLANS[0][1], days: PLANS[0][2], done: {} };
+const GO = ['go', 'Go as you go', Array(7).fill('')], going = () => S.plan?.id === 'go'; // no set days: you pick each time. Kept as seven empty days, so every saved plan has the same shape
 const planDone = (w, i) => { const v = plan().done[`${w}.${i}`]; return v === 'rest' || !!v && S.workouts.some(x => x.id === v); };
 let tday = null; // the past day workouts are being logged for, or null for today
 const goDay = d => { tday = d < key() ? d : null; render(); };
 const loggedOn = d => S.workouts.filter(w => w.d === d);
-const weekNav = () => { if (!S.plan) return ''; const [w] = at7 || nextDay(); return `<div class="weeknav"><button class="ic" data-a="planweek" data-v="${w - 1}" ${w ? '' : 'disabled'} aria-label="Week before">${I.left}</button><b>Week ${w + 1}</b><button class="ic" data-a="planweek" data-v="${w + 1}" aria-label="Week after">${I.right}</button></div>`; };
+const weekNav = () => { if (!S.plan || going()) return ''; const [w] = at7 || nextDay(); return `<div class="weeknav"><button class="ic" data-a="planweek" data-v="${w - 1}" ${w ? '' : 'disabled'} aria-label="Week before">${I.left}</button><b>Week ${w + 1}</b><button class="ic" data-a="planweek" data-v="${w + 1}" aria-label="Week after">${I.right}</button></div>`; };
 function dayStrip() {
-  if (!S.plan) return ''; const [w, i] = at7 || nextDay();
+  if (!S.plan || going()) return ''; const [w, i] = at7 || nextDay();
   return `<div class="days">${plan().days.map((_, j) => `<button data-a="planday" data-v="${w}.${j}" aria-pressed="${j === i}" aria-label="Day ${j + 1}${planDone(w, j) ? ', done' : ''}"><i class="${j === i ? 'on' : ''}"></i>DAY${planDone(w, j) ? `<span class="ok">${I.tick}</span>` : `<b>${j + 1}</b>`}</button>`).join('')}</div>`;
 }
 function dateRow() { // one row: the date workouts are logged for, and the week of the split
@@ -236,6 +237,7 @@ const art = w => `<svg class="art" viewBox="0 0 390 330" preserveAspectRatio="xM
   <g transform="translate(130 36) scale(1.28)">${bodyMap(w, 0)}</g><g transform="translate(258 36) scale(1.28)">${bodyMap(w, 1)}</g><rect width="390" height="330" fill="url(#gb)"/></svg>`;
 function heroCard() {
   if (!S.plan) return `<section class="hero">${art([[], []])}<div class="over"><h2>Choose your split</h2><p class="dim">Pick how you want to train each week. You can change it any time.</p></div><button class="pri" style="min-height:54px" data-a="plan">Choose split</button></section>`;
+  if (going()) return goCard();
   const p = plan(), [w, i] = at7 || nextDay(), id = p.days[i], r = id && planW(id), done = planDone(w, i);
   const other = t => `<button class="sec wide" style="min-height:48px;font-size:15px" data-a="instead" data-v="${w}.${i}">${t}</button>`;
   if (!r) return `<section class="hero"><div style="padding-top:22px;display:grid;gap:8px"><h2>Rest day</h2><p class="dim">${id ? 'The workout for this day was deleted. Pick another in your split.' : 'Nothing planned. Eat, sleep, recover.'}</p></div><div class="g2"><button class="sec" data-a="plan">Change split</button><button class="pri" data-a="restday" data-v="${w}.${i}">${done ? 'Undo' : 'Mark as done'}</button></div>${other('Train anyway')}</section>`;
@@ -243,6 +245,22 @@ function heroCard() {
   return `<section class="hero">${art(m)}<div class="over"><h2>${esc(r.n)}</h2><div class="tags">${[...new Set(m[0].map(groupName))].slice(0, 4).map(x => `<span class="tag">${x}</span>`).join('')}</div></div>
   <div class="nums"><div><b class="num">${r.x.length}</b><span>Exercises</span></div><div><b class="num">${setsOf(r)}</b><span>Sets</span></div><div><b class="num">${minsOf(r)}</b><span>Minutes</span></div></div>
   <div class="g2"><button class="sec" data-a="view" data-v="${esc(r.id)}.${w}.${i}">View workout</button><button class="pri" data-a="start" data-v="${esc(r.id)}.${w}.${i}">${done ? 'Do it again' : `${tday ? 'Log' : 'Start'} Day ${i + 1}`}</button></div>${other('Custom or different workout')}</section>`;
+}
+/* the split with no set days: pick a type of workout, or a custom one */
+const TYPES = [['Push', 'ppl'], ['Pull', 'ppl'], ['Legs', 'ppl', 'Legs'], ['Upper', 'ul'], ['Lower', 'ul', 'Legs'], ['Full body', 'fb'], ...['Chest', 'Back', 'Shoulders', 'Arms', 'Abs', 'Cardio'].map(g => [g, '', g])]; // name, split with ready-made ones, exercise group to open on
+const goCard = () => `<section class="hero go"><h2>${tday ? 'What did you train?' : 'What are you training?'}</h2><div class="g3">${TYPES.map(([t]) => `<button class="sec" data-a="gotype" data-v="${t}">${t}</button>`).join('')}</div>
+  <button class="pri" data-a="gostart" data-v="">Custom workout</button>${S.routines.length ? '<button class="sec wide" data-a="pick" data-v="own">My saved workouts</button>' : ''}</section>`;
+const readyOf = t => { const p = TYPES.find(x => x[0] === t)[1]; return p ? packOf(p).filter(r => r.n.startsWith(t + ' ')).map(r => planW(r.id)) : []; };
+const lastOf = t => S.workouts.find(w => w.x.length && (w.n === t || readyOf(t).some(r => r.n === w.n)));
+const again = w => w.x.map(({ n, s }) => { const l = s.filter(s => s.t !== 'W'), warm = !l.length, u = warm ? s : l; return [n, u.length, u[0].r, ...(warm ? ['W'] : [])]; }); // a finished workout as one to start
+function goType(t) {
+  const ready = readyOf(t), w = lastOf(t), names = l => esc(l.map(x => x[0]).join(', ')); if (!ready.length && !w) return goStart(t);
+  openSheet(t, `<button type="button" class="pri" data-a="gostart" data-v="${t}">Choose my own exercises</button><div class="list">${w ? `<button type="button" class="row" data-a="goagain" data-v="${t}"><span><b>Same as last time</b><small>${short(w.d)}: ${names(again(w))}</small></span>${I.right}</button>` : ''}${ready.map(r => `<button type="button" class="row" data-a="insteadgo" data-v="${r.id}"><span><b>${esc(r.n)}</b><small>${names(r.x)}</small></span>${I.right}</button>`).join('')}</div>`);
+  sheet.onsub = () => {};
+}
+function goStart(t) { // starts empty, with the exercise list open on the right muscle
+  if (sheet.open) closeSheet(); begin(t || 'Custom workout', []); A.addex();
+  const g = TYPES.find(x => x[0] === t)?.[2]; if (g) { exMuscle = g; sheet.exShow(); $('#xc .on').scrollIntoView({ block: 'nearest', inline: 'center' }); }
 }
 const PLUS = (a, v = '') => `<div class="plusrow"><button type="button" class="ic plusb" data-a="${a}" data-v="${esc(v)}" aria-label="Add exercise">${I.plus}</button><small aria-hidden="true">Add exercise</small></div>`;
 const WARMBAR = (a, v = '') => `<button type="button" class="warmbar" data-a="${a}" data-v="${esc(v)}">Add warm-up</button>`;
@@ -269,7 +287,7 @@ function insteadSheet(v) { // train something else on a planned day
 function pickSheet(g) {
   const own = g === 'own', row = r => `<button type="button" class="row" data-a="insteadgo" data-v="${esc(r.id)}"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span>${I.right}</button>`;
   const used = own ? [...new Set(plan().days)].filter(id => id && !S.routines.some(r => r.id === id) && !PROGRAMS.some(r => r.id === id)).map(findW).filter(Boolean) : []; // short sessions someone put in their own split
-  openSheet(own ? 'Custom' : PICKS.find(p => p[0] === g)[1], `<button type="button" class="link back" data-a="instead" data-v="">${I.left}All options</button>${own && !S.routines.length ? '<p class="dim">No saved routines yet. Open a finished workout and tap Save as routine, or build one here.</p>' : ''}
+  openSheet(own ? 'Custom' : PICKS.find(p => p[0] === g)[1], `${going() ? '' : `<button type="button" class="link back" data-a="instead" data-v="">${I.left}All options</button>`}${own && !S.routines.length ? '<p class="dim">No saved routines yet. Open a finished workout and tap Save as routine, or build one here.</p>' : ''}
   <div class="list">${own ? S.routines.map(r => swipe(r, row(r))).join('') + used.map(row).join('') : packOf(g).map(r => row(planW(r.id))).join('')}</div>${own ? `${S.routines.length ? '<p class="dim">Swipe left on a routine to delete it.</p>' : ''}<button type="button" class="sec" data-a="routine" data-v="">Build a new routine</button>` : ''}`);
   sheet.onsub = () => {};
 }
@@ -293,6 +311,7 @@ function planSheet() {
   const p = plan(), opt = v => `<option value="">Rest</option>${RETIRED.filter(r => r.id === v).map(r => `<option value="${r.id}" selected>${r.n}</option>`).join('')}${[['Custom', S.routines], ...PICKS.map(([id, n]) => [n, packOf(id)]), ...SESSIONS.filter(c => c[1] !== PROGRAMS)].filter(g => g[1].length).map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(r => `<option value="${esc(r.id)}" ${r.id === v ? 'selected' : ''}>${esc(r.n)}</option>`).join('')}</optgroup>`).join('')}`;
   const now = S.plan?.id, dayNames = d => d.filter(Boolean).map(x => findW(x).n).join(', '), perWeek = d => { const l = d.filter(Boolean).map(x => minsOf(planW(x))); return `${l.length} days a week, about ${Math.round(l.reduce((a, b) => a + b) / l.length / 5) * 5} min each`; };
   openSheet('Choose your split', `<div class="splits">${PLANS.map(([id, n, d]) => `<button type="button" class="split" data-a="setplan" data-v="${id}" aria-pressed="${now === id}"><span><b>${n}</b><small>${perWeek(d)}<br>${dayNames(d)}</small></span>${now === id ? '<span class="tag">Current</span>' : ''}</button>`).join('')}
+  <button type="button" class="split" data-a="setplan" data-v="go" aria-pressed="${now === 'go'}"><span><b>${GO[1]}</b><small>No set days. Each time you train, pick the type of workout or start a custom one</small></span>${now === 'go' ? '<span class="tag">Current</span>' : ''}</button>
   <button type="button" class="split" data-a="custom" aria-expanded="${now === 'own'}" aria-controls="own" aria-pressed="${now === 'own'}"><span><b>Custom</b><small>Choose each day yourself</small></span>${now === 'own' ? '<span class="tag">Current</span>' : ''}<svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
   <p class="dim">New to lifting? Start with Full Body.</p>
   <div id="own" ${now === 'own' ? '' : 'hidden'}><div class="own"><div>${(now === 'own' ? p.days : Array(7).fill('')).map((v, i) => `<label class="oday"><b>Day ${i + 1}</b><select id="pd${i}">${opt(v)}</select></label>`).join('')}</div><button class="pri">Save my split</button></div></div>
@@ -330,9 +349,9 @@ function viewTrain() {
   ${PLUS('addex')}${a.edit ? `<div class="card span">${lateWarm}<button class="pri" data-a="finish">Save changes</button><button class="link" data-a="discard">Cancel editing</button><p class="dim">Tap a set number to mark it W (warm-up) or D (drop set).</p></div>` : `<div class="card span">${lateWarm}${changedPlan(a) ? `<label class="check"><input type="checkbox" id="keep" ${a.keep === false ? '' : 'checked'}><span>Keep these exercises for my next ${esc(planW(a.src).n)} days</span></label>` : ''}<label>Time spent, minutes<input id="pmin" inputmode="numeric" placeholder="Optional" value="${a.mins || ''}"></label>${a.d || !timing() ? '' : `<p class="dim" style="margin-top:-6px">Leave it empty to use the timer${S.set.restIn === false ? ', without rest' : ''}: <span id="elm"></span>&nbsp;min.</p>`}<button class="pri" data-a="finish">${a.d ? `Save to ${short(a.d)}` : 'Finish workout'}</button><button class="link" data-a="discard">Discard workout</button>
   <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up) or D (drop set).</p></div>`}</div>`;
   const item = (a, i, t, d) => `<button class="row" data-a="${a}">${i}<span><b>${t}</b><small>${d}</small></span>${I.right}</button>`, n = S.workouts.length;
-  return `<header class="top"><div class="bar"><button class="plan" data-a="plan" aria-label="${S.plan ? `Split: ${esc(plan().n)}. Change split` : 'Choose split'}">${LOGO}<span>${S.plan ? esc(plan().n) : 'Choose split'} ${I.right.replace('<svg', '<svg class="go"')}<small>${S.plan ? 'Weekly split' : 'Tap to pick your week'}</small></span></button><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${trainTabs()}</header>
+  return `<header class="top"><div class="bar"><button class="plan" data-a="plan" aria-label="${S.plan ? `Split: ${esc(plan().n)}. Change split` : 'Choose split'}">${LOGO}<span>${S.plan ? esc(plan().n) : 'Choose split'} ${I.right.replace('<svg', '<svg class="go"')}<small>${going() ? 'No set days' : S.plan ? 'Weekly split' : 'Tap to pick your week'}</small></span></button><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${trainTabs()}</header>
   <div class="wrap">${S.move ? `<button class="sec" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}${dateRow()}${heroCard()}
-  <div class="list menu">${item('logs', I.book, 'Workout logs', n ? `${n} finished` : 'Your finished sessions')}${!shown('library') ? '' : item('library', I.body, 'Exercise library', `${Object.values(EXERCISES).flat().length} exercises and ${new Set(Object.values(WARM).flat()).size} warm-ups${myEx().length ? `, plus ${myEx().length} of yours` : ''}`)}${!shown('builder') ? '' : item('builder', I.grid, 'Workout builder', 'Make your own')}${!shown('empty') ? '' : item('empty', I.plus, 'Empty workout', tday ? `For ${short(tday)}, add as you go` : 'Start now, add as you go')}</div></div>`;
+  <div class="list menu">${item('logs', I.book, 'Workout logs', n ? `${n} finished` : 'Your finished sessions')}${!shown('library') ? '' : item('library', I.body, 'Exercise library', `${Object.values(EXERCISES).flat().length} exercises and ${new Set(Object.values(WARM).flat()).size} warm-ups${myEx().length ? `, plus ${myEx().length} of yours` : ''}`)}${!shown('builder') ? '' : item('builder', I.grid, 'Workout builder', 'Make your own')}${!shown('empty') || going() ? '' : item('empty', I.plus, 'Empty workout', tday ? `For ${short(tday)}, add as you go` : 'Start now, add as you go')}</div></div>`;
 }
 /* ---------- next weight: compares the last sessions with the planned reps ---------- */
 function stepOf(n) { // smallest sensible jump, in the unit on screen
@@ -431,9 +450,9 @@ function checkCard(always) { // on Food only when it is due and has an answer. O
 function examples() { // only in Test: something to look at before there are weeks of real logs
   const kg = Object.keys(S.days).sort().reverse().map(d => S.days[d].kg).find(Boolean) || 80;
   for (let i = 21; i >= 0; i--) { const d = editDay(shift(key(), -i)); if (i % 3 === 0) d.kg = r1(kg + i * .02 + (i % 2 ? .2 : -.1)); else delete d.kg; if (i) d.e = [{ id: uid(), n: 'Example food', d: 'Example', k: 2150 + i * 37 % 200, p: 140, c: 230, f: 70, h: 12, m: 1 }]; }
-  S.check = null; const [w, i] = nextDay(), id = plan().days[i], r = id && planW(id);
+  S.check = null; const days = going() ? PLANS[0][2] : plan().days, id = days[going() ? 0 : nextDay()[1]], r = id && planW(id);
   if (r) for (const ago of [21, 14, 7]) { const at = Date.now() - ago * 864e5; S.workouts.push({ id: uid(), n: 'Example ' + r.n, d: key(new Date(at)), at, end: at + 27e5, x: r.x.filter(x => !x[3] && countOf(x[0]) === 'r').map(([n, s, k], j) => ({ n, s: [...Array(+s)].map((_, q) => ({ w: into((S.set.unit === 'lb' ? 90 : 40) - (j % 3 === 1 && ago > 7 ? stepOf(n) : 0)), r: j % 3 && q ? k - 2 : +k })) })) }); }
-  const used = new Set(r ? r.x.map(x => x[0]) : []), rest = [...new Set(plan().days)].filter(d => d && d !== id).map(planW).filter(Boolean); // other days, so the freshness map has something to show
+  const used = new Set(r ? r.x.map(x => x[0]) : []), rest = [...new Set(days)].filter(d => d && d !== id).map(planW).filter(Boolean); // other days, so the freshness map has something to show
   if (rest.length) [1, 2, 34, 41, 48].forEach((ago, q) => { const o = rest[q % rest.length], at = Date.now() - ago * 864e5, x = o.x.filter(x => !x[3] && !used.has(x[0]) && countOf(x[0]) === 'r'); if (x.length) S.workouts.push({ id: uid(), n: 'Example ' + o.n, d: key(new Date(at)), at, end: at + 27e5, x: x.map(([n, s, k]) => ({ n, s: [...Array(+s)].map(() => ({ w: into((S.set.unit === 'lb' ? 80 : 35) + (ago < 9 ? 5 : 0)), r: +k })) })) }); });
   S.workouts.sort((a, b) => b.at - a.at); changed();
 }
@@ -1166,7 +1185,7 @@ function giftUse(v) {
 function giftList(k) { // what you have to send: [name, line under it, make it]
   const u = l => l.filter((g, i) => l.findIndex(o => o[0] === g[0]) === i), W = (r, t) => [r.n, t, () => gift.w(asW(r))];
   if (k === 'm') return [...S.meals.map(m => [m.n, macroLine(m.x), () => gift.m(m)]), ...Object.entries(day(key()).e.reduce((o, x) => ((o[hourOf(x)] ||= []).push(x), o), {})).map(([h, l]) => [mealName(l), `Today, ${hourName(+h)} · ${macroLine(l)}`, () => gift.m({ n: mealName(l), x: l })])];
-  if (k === 's') { const p = plan(); return [...(S.plan ? [[p.n, 'Your split', () => gift.s(p)]] : []), ...PLANS.filter(x => x[0] !== S.plan?.id).map(([, n, d]) => [n, 'Ready-made', () => gift.s({ n, days: d })])]; }
+  if (k === 's') { const p = plan(); return [...(S.plan && !going() ? [[p.n, 'Your split', () => gift.s(p)]] : []), ...PLANS.filter(x => x[0] !== S.plan?.id).map(([, n, d]) => [n, 'Ready-made', () => gift.s({ n, days: d })])]; }
   return u([...S.routines.map(r => W(r, 'Your routine')), ...(S.plan ? [...new Set(plan().days)].filter(id => id && findW(id)).map(id => W(planW(id), 'In your split')) : []), ...S.workouts.slice(0, 20).map(w => [w.n, `Finished ${short(w.d)}`, () => gift.w(w)])]);
 }
 const keepOwn = t => { for (const o of t.own) if (!ownEx(o.n)) S.exercises.push(o); };
@@ -1349,10 +1368,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02m', list: [
-  ['Send things to friends', 'Send a workout, meal, split or exercise to a friend in the app. They can use it or save it in one tap. Your weights are not sent.', 'Friends, then tap a friend'],
-  ['Groups', 'Make a group with your friends. Everything you send each other stays in one list, like a chat.', 'Friends, then New group'],
-  ['Cheers', 'Tap the 💪 next to a friend\'s workout. They see it the next time they open the app.', 'Friends']
+const NEWS = { id: '2027-01-02n', list: [
+  ['Go as you go split', 'A split with no set days. Each time you train, pick the type of workout, like Push, Legs or Arms, or start a custom one.', 'Train, tap your split at the top, then Go as you go', 1]
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1369,7 +1386,7 @@ const A = {
   close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => { menuPage('fromleft'); sheet.scrollTop = backY.menuback || 0; }, parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
-  setplan: v => { const [id, n, d] = PLANS.find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
+  setplan: v => { const [id, n, d] = [...PLANS, GO].find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
   restday: v => { const d = { ...plan().done }; planDone(...at(v)) ? delete d[v] : d[v] = 'rest'; S.plan = { ...plan(), done: d }; at7 = null; changed(); }, view: viewWorkout, logs, builder: () => { backTo = builder; builder(); }, newfood: () => foodForm(), scan: v => { if (v !== 'keep') { hour = nowHour(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
   food: v => portion(found[+v], null, want), online, reload: () => { loadBig(); $('#res').innerHTML = foodRows(F('q')); }, fixfood: () => foodForm(sheet.food, '', sheet.entry),
   entry: v => { const x = day(date).e.find(e => e.id === v); if (!x) return; hour = hourOf(x); x.food ? portion(x.food, x) : quick(x); },
@@ -1382,8 +1399,9 @@ const A = {
   water: v => { const d = editDay(date); d.water = Math.max(0, (d.water || 0) + +v); changed(); if (sheet.open) daySheet(); else toast(`Water: ${d.water} glass${d.water === 1 ? '' : 'es'}`, () => d.water--); },
   weigh: () => { const k = date; openSheet('Body weight', `${field('bw', `${dayName(k)}, ${S.set.unit}`, day(k).kg ? out(day(k).kg) : '')}<button class="pri">Save weight</button>`); sheet.onsub = () => { const w = into(F('bw')); if (w && (w < 20 || w > 400)) return toast('Check that number'); editDay(k).kg = w || undefined; closeSheet(); changed(); }; $('#bw').focus(); },
   torch: () => { const t = cam?.getVideoTracks()[0]; if (t) t.applyConstraints({ advanced: [{ torch: sheet.lit = !sheet.lit }] }).catch(() => {}); },
+  gotype: goType, gostart: goStart, goagain: t => { const w = lastOf(t); closeSheet(); begin(w.n, again(w)); },
   empty: () => begin('Workout', []), start: v => { const [id, w, i] = v.split('.'), r = i ? planW(id) : findW(id); if (!r) return; if (sheet.open) closeSheet(); begin(r.n, r.x, i ? `${w}.${i}` : null, i && id); },
-  tday: () => goDay(key()), instead: v => insteadSheet(v), pick: v => { backTo = () => pickSheet('own'); pickSheet(v); }, delask: v => askDelete(v), delyes: () => sheet.yes(), delno: () => sheet.no(), insteadgo: v => { const r = v && planW(v), p = inst.count ? inst.v : null; closeSheet(); begin(r ? r.n : 'Custom workout', r ? r.x : [], p, v); },
+  tday: () => goDay(key()), instead: v => insteadSheet(v), pick: v => { backTo = () => pickSheet('own'); pickSheet(v); }, delask: v => askDelete(v), delyes: () => sheet.yes(), delno: () => sheet.no(), insteadgo: v => { const r = v && planW(v), p = !going() && inst.count ? inst.v : null; closeSheet(); begin(r ? r.n : 'Custom workout', r ? r.x : [], p, v); },
   resetday: v => { const id = v.split('.')[0], was = S.plan.edit[id]; delete S.plan.edit[id]; changed(); viewWorkout(v); toast('Original exercises are back', () => { S.plan.edit[id] = was; closeSheet(); }); },
   addset: v => { const s = S.active.x[+v].s, l = s.at(-1); s.push({ w: l?.w ?? null, r: null, ...(l?.t === 'W' && isWarm(S.active.x[+v]) ? { t: 'W' } : {}) }); changed(); }, rmset: v => { S.active.x[+v].s.pop(); changed(); }, editw: editWorkout, rename: renameLog,
   delset: v => { const [i, j] = at(v), a = S.active, x = a.x[i]; if (x.s.length === 1) return A.rmex(i); const [s] = x.s.splice(j, 1); changed(); toast('Removed', () => x.s.splice(j, 0, s)); },
