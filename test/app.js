@@ -52,7 +52,7 @@ function load(raw) {
   out.plan = isObj(o.plan) && Array.isArray(o.plan.days) && o.plan.days.length === 7 && isObj(o.plan.done) ? o.plan : null;
   if (out.plan && !isObj(out.plan.edit)) out.plan.edit = {};
   const pre = PLANS.find(p => p[0] === out.plan?.id); if (pre) Object.assign(out.plan, { n: pre[1], days: [...pre[2]] }); // ready-made splits follow the current version
-  if (!Array.isArray(out.set.hide)) delete out.set.hide; if (!TABS.some(t => t[0] === out.set.first)) delete out.set.first;
+  if (!LEVELS.some(l => l[0] === out.set.lv)) delete out.set.lv; if (!Array.isArray(out.set.hide)) delete out.set.hide; if (!TABS.some(t => t[0] === out.set.first)) delete out.set.first;
   for (const k of ['rests']) if (!isObj(out[k])) out[k] = {}; out.breaks = Array.isArray(out.breaks) ? out.breaks.filter(b => Array.isArray(b) && typeof b[0] === 'string') : []; if (!isObj(out.check)) out.check = null; out.supers = Array.isArray(out.supers) ? out.supers.filter(p => Array.isArray(p) && p.length === 2) : [];
   for (const d of Object.values(out.days)) if (!Array.isArray(d.e)) d.e = [];
   return out;
@@ -263,7 +263,7 @@ function heroCard() {
 const TYPES = [['Push', 'ppl'], ['Pull', 'ppl'], ['Legs', 'ppl', 'Legs'], ['Upper', 'ul'], ['Lower', 'ul', 'Legs'], ['Full body', 'fb'], ...['Chest', 'Back', 'Shoulders', 'Arms', 'Abs', 'Cardio'].map(g => [g, '', g])]; // name, split with ready-made ones, exercise group to open on
 const goCard = () => `<section class="hero go"><h2>${tday ? 'What did you train?' : 'What are you training?'}</h2><div class="g3">${TYPES.map(([t]) => `<button class="sec" data-a="gotype" data-v="${t}">${t}</button>`).join('')}</div>
   <button class="pri" data-a="gostart" data-v="">Custom workout</button>${S.routines.length ? '<button class="sec wide" data-a="pick" data-v="own">My routines</button>' : ''}</section>`;
-const readyOf = t => { const p = TYPES.find(x => x[0] === t)[1]; return p ? packOf(p).filter(r => r.n.startsWith(t + ' ')).map(r => planW(r.id)) : []; };
+const readyOf = t => { const p = TYPES.find(x => x[0] === t)[1]; return p ? packOf(p).filter(r => r.n === t || r.n.startsWith(t + ' ')).map(r => planW(r.id)) : []; };
 const lastOf = t => S.workouts.find(w => w.x.length && (w.n === t || readyOf(t).some(r => r.n === w.n)));
 const again = w => w.x.map(({ n, s }) => { const l = s.filter(s => s.t !== 'W'), warm = !l.length, u = warm ? s : l; return [n, u.length, u[0].r, ...(warm ? ['W'] : [])]; }); // a finished workout as one to start
 function goType(t) {
@@ -288,12 +288,13 @@ function addToDay(v, e) { // e: [name, sets, reps, W for a warm-up]. Warm-ups go
   changed(); viewWorkout(v); toast(`${e[0]} added to your ${r.n} days`, () => { if (own) own.x = was; else if (was) S.plan.edit[id] = was; else delete S.plan.edit[id]; closeSheet(); });
 }
 let inst = null; // the planned day being replaced: { v: 'week.day', count: tick it off in the split }
-const PICKS = [['ppl', 'Push, Pull, Legs', 'One of the six days'], ['ul', 'Upper, Lower', 'One of the four days'], ['fb', 'Full Body', 'Everything in one session']];
-const packOf = id => { const l = [...new Set(PLANS.find(p => p[0] === id)[2])].filter(Boolean).map(findW), f = r => l.findIndex(o => o.n.split(' ')[0] === r.n.split(' ')[0]); return [...l].sort((a, b) => f(a) - f(b)); }; // Push A, Push B, Pull A and so on
+const PICKS = [['ppl', 'Push, Pull, Legs'], ['ul', 'Upper, Lower'], ['fb', 'Full Body']];
+const level = () => S.set.lv || 3; // people from before there were levels keep the workouts they had
+const packOf = id => PACKS[level()][id].map(i => PROGRAMS[i]).filter(Boolean); // Push A, Push B, Pull A and so on
 function insteadSheet(v) { // train something else on a planned day
   if (v) inst = { v, count: true }; const n = S.routines.length, tile = (id, t, d) => `<button type="button" class="split" data-a="pick" data-v="${id}"><span><b>${t}</b><small>${d}</small></span>${I.right}</button>`;
   openSheet('Custom or different workout', `<button type="button" class="pri" data-a="insteadgo" data-v="">Custom workout</button><p class="dim">Starts empty, so you can add any exercises you like.</p>
-  <div class="splits picks">${PICKS.map(x => tile(...x)).join('')}${tile('own', 'My routines', n ? `${n} saved routine${n === 1 ? '' : 's'}` : 'Routines you save go here')}</div>
+  <div class="splits picks">${PICKS.map(([id, t]) => tile(id, t, `${packOf(id).length} workouts to pick from`)).join('')}${tile('own', 'My routines', n ? `${n} saved routine${n === 1 ? '' : 's'}` : 'Routines you save go here')}</div>
   <label class="check"><input type="checkbox" id="cnt" ${inst.count ? 'checked' : ''}><span>Count it as Day ${at(inst.v)[1] + 1} of my split</span></label>`);
   $('#cnt').onchange = e => inst.count = e.target.checked; sheet.onsub = () => {};
 }
@@ -334,15 +335,21 @@ function keepPlan(a) {
   const own = S.routines.find(r => r.id === id); if (own) { const was = own.x; own.x = x; return () => { own.x = was; }; }
   const was = S.plan.edit?.[id]; S.plan.edit = { ...S.plan.edit, [id]: x }; return () => { was ? S.plan.edit[id] = was : delete S.plan.edit[id]; };
 }
+const daysOf = d => d.filter(Boolean).length, dayNames = d => d.filter(Boolean).map(x => findW(x).n).join(', ');
+const perWeek = d => { const l = d.filter(Boolean).map(x => minsOf(planW(x))); return `${l.length} days a week, about ${Math.round(l.reduce((a, b) => a + b) / l.length / 5) * 5} min each`; };
+const levelSplits = lv => PLANS.filter(p => p[3] === lv).sort((a, b) => daysOf(a[2]) - daysOf(b[2]));
+let planLv = 3; // the level being looked at. It becomes yours when you pick a split
+const splitList = () => `<div class="seg" role="group" aria-label="Level">${LEVELS.map(([v, n]) => `<button type="button" data-a="planlv" data-v="${v}" aria-pressed="${v === planLv}">${n}</button>`).join('')}</div>
+  <div class="splits">${levelSplits(planLv).map(([id, n, d]) => `<button type="button" class="split" data-a="setplan" data-v="${id}" aria-pressed="${S.plan?.id === id}"><span><b>${n}</b><small>${perWeek(d)}<br>${dayNames(d)}</small></span>${S.plan?.id === id ? '<span class="tag">Current</span>' : ''}</button>`).join('')}</div>`;
 function planSheet() {
-  const p = plan(), opt = v => `<option value="">Rest</option>${RETIRED.filter(r => r.id === v).map(r => `<option value="${r.id}" selected>${r.n}</option>`).join('')}${[['My routines', S.routines], ...PICKS.map(([id, n]) => [n, packOf(id)]), ...SESSIONS.filter(c => c[1] !== PROGRAMS)].filter(g => g[1].length).map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(r => `<option value="${esc(r.id)}" ${r.id === v ? 'selected' : ''}>${esc(r.n)}</option>`).join('')}</optgroup>`).join('')}`;
-  const now = S.plan?.id, dayNames = d => d.filter(Boolean).map(x => findW(x).n).join(', '), perWeek = d => { const l = d.filter(Boolean).map(x => minsOf(planW(x))); return `${l.length} days a week, about ${Math.round(l.reduce((a, b) => a + b) / l.length / 5) * 5} min each`; };
-  openSheet('Choose your split', `${now ? '' : '<p class="dim">New to lifting? Start with Full Body.</p>'}<div class="splits">${PLANS.map(([id, n, d]) => `<button type="button" class="split" data-a="setplan" data-v="${id}" aria-pressed="${now === id}"><span><b>${n}</b><small>${perWeek(d)}<br>${dayNames(d)}</small></span>${now === id ? '<span class="tag">Current</span>' : ''}</button>`).join('')}
-  <button type="button" class="split" data-a="setplan" data-v="go" aria-pressed="${now === 'go'}"><span><b>${GO[1]}</b><small>No set days. Each time you train, pick the type of workout or start a custom one</small></span>${now === 'go' ? '<span class="tag">Current</span>' : ''}</button>
+  planLv = PLANS.find(p => p[0] === S.plan?.id)?.[3] || S.set.lv || (S.plan || S.workouts.length ? 3 : 1);
+  const p = plan(), opt = v => `<option value="">Rest</option>${RETIRED.filter(r => r.id === v).map(r => `<option value="${r.id}" selected>${r.n}</option>`).join('')}${[['My routines', S.routines], ...LEVELS.map(([v, n]) => [n, PROGRAMS.filter(r => r.level === v)]), ...SESSIONS.filter(c => c[1] !== PROGRAMS)].filter(g => g[1].length).map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(r => `<option value="${esc(r.id)}" ${r.id === v ? 'selected' : ''}>${esc(r.n)}</option>`).join('')}</optgroup>`).join('')}`;
+  const now = S.plan?.id;
+  openSheet('Choose your split', `<div id="lvs" class="stack">${splitList()}</div><div class="splits"><button type="button" class="split" data-a="setplan" data-v="go" aria-pressed="${now === 'go'}"><span><b>${GO[1]}</b><small>No set days. Each time you train, pick the type of workout or start a custom one</small></span>${now === 'go' ? '<span class="tag">Current</span>' : ''}</button>
   <button type="button" class="split" data-a="custom" aria-expanded="${now === 'own'}" aria-controls="own" aria-pressed="${now === 'own'}"><span><b>Custom</b><small>Choose each day yourself</small></span>${now === 'own' ? '<span class="tag">Current</span>' : ''}<svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
   <div id="own" ${now === 'own' ? '' : 'hidden'}><div class="own"><div>${(now === 'own' ? p.days : Array(7).fill('')).map((v, i) => `<label class="oday"><b>Day ${i + 1}</b><select id="pd${i}">${opt(v)}</select></label>`).join('')}</div><button class="pri">Save my split</button></div></div>
   ${now ? '<p class="dim">Changing to a different split starts again at week 1. Your workout logs are kept.</p>' : ''}`);
-  sheet.onsub = () => { if ($('#own').hidden) return; const d = p.days.map((_, i) => F('pd' + i)); if (!d.some(Boolean)) return toast('Choose at least one workout'); S.plan = { id: 'own', n: 'Custom split', days: d, done: p.id === 'own' ? p.done : {}, edit: p.edit || {} }; at7 = null; closeSheet(); changed(); };
+  sheet.onsub = () => { if ($('#own').hidden) return; const d = p.days.map((_, i) => F('pd' + i)); if (!d.some(Boolean)) return toast('Choose at least one workout'); S.set.lv = planLv; S.plan = { id: 'own', n: 'Custom split', days: d, done: p.id === 'own' ? p.done : {}, edit: p.edit || {} }; at7 = null; closeSheet(); changed(); };
 }
 const logRow = w => `<button type="button" class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${minsText(w)}${(k => `${k} set${k === 1 ? '' : 's'}`)(w.x.reduce((t, x) => t + x.s.length, 0))}</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`;
 let logQ = '', logN = 50; // what is searched for, and how many are listed so far
@@ -771,8 +778,9 @@ const closeSheet = () => sheet.close();
    Not in the iPhone home screen app: it has no Back button, and the spare step would only add a swipe that does nothing. */
 let spare = !!history.state?.sheet;
 function holdBack() { if (spare || navigator.standalone) return; history.pushState({ sheet: 1 }, ''); spare = true; }
-addEventListener('popstate', () => { if (!spare || location.hash.startsWith('#try=')) return; spare = false; if (sheet.open) closeSheet(); else history.back(); });
+addEventListener('popstate', () => { if (!spare || location.hash.startsWith('#try=')) return; spare = false; if (sheet.open) closeSheet(); else if (tourBox?.open) tourBox.close(); else history.back(); });
 sheet.addEventListener('close', () => {
+  if (wel) { const first = wel.first; wel = null; if (first) { S.set.met = 1; save(); if (!S.workouts.length && !busy()) tour(); } }
   stopCam(); if (sheet.contains($('#toast'))) document.body.append($('#toast'));
   if (mdraft) { const d = mdraft; mdraft = null; if (d.x.length) toast('Meal not saved', () => { mdraft = d; mealEdit(); }); }
 });
@@ -1263,7 +1271,7 @@ function giftUse(v) {
 function giftList(k) { // what you have to send: [name, line under it, make it]
   const u = l => l.filter((g, i) => l.findIndex(o => o[0] === g[0]) === i), W = (r, t) => [r.n, t, () => gift.w(asW(r))];
   if (k === 'm') return [...S.meals.map(m => [m.n, macroLine(m.x), () => gift.m(m)]), ...Object.entries(day(key()).e.reduce((o, x) => ((o[hourOf(x)] ||= []).push(x), o), {})).map(([h, l]) => [mealName(l), `Today, ${hourName(+h)} · ${macroLine(l)}`, () => gift.m({ n: mealName(l), x: l })])];
-  if (k === 's') { const p = plan(); return [...(S.plan && !going() ? [[p.n, 'Your split', () => gift.s(p)]] : []), ...PLANS.filter(x => x[0] !== S.plan?.id).map(([, n, d]) => [n, 'Ready-made', () => gift.s({ n, days: d })])]; }
+  if (k === 's') { const p = plan(); return [...(S.plan && !going() ? [[p.n, 'Your split', () => gift.s(p)]] : []), ...PLANS.filter(x => x[0] !== S.plan?.id).map(([, n, d, lv]) => [n, `Ready-made, ${LEVELS[lv - 1][1].toLowerCase()}`, () => gift.s({ n, days: d })])]; }
   return u([...S.routines.map(r => W(r, 'Your routine')), ...(S.plan ? [...new Set(plan().days)].filter(id => id && findW(id)).map(id => W(planW(id), 'In your split')) : []), ...S.workouts.slice(0, 20).map(w => [w.n, `Finished ${short(w.d)}`, () => gift.w(w)])]);
 }
 const keepOwn = t => { for (const o of t.own) if (!ownEx(o.n)) S.exercises.push(o); };
@@ -1338,7 +1346,7 @@ function numberBoxes(boxes) { // saved at once. An empty box, or 0 calories, kee
 }
 function settings() {
   const s = S.set;
-  openSheet('Settings', `<div class="setlist">${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', cloudLine())}${split('suggest', 'Suggestions', 'Say what to fix or add')}${split('about', 'About', "What's new, and where food data comes from")}</div>
+  openSheet('Settings', `<div class="setlist">${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('hello', 'Find my split', 'Answer a few questions to get workouts that fit you')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', cloudLine())}${split('suggest', 'Suggestions', 'Say what to fix or add')}${split('tour', 'Show me around', 'A short tour of the app')}${split('about', 'About', "What's new, and where food data comes from")}</div>
   ${TEST || friends?.tester() ? `<h3>Version</h3>${tabs('ver', TEST ? 'test' : 'live', [['live', 'Live'], ['test', 'Test']]).replaceAll('<button', '<button type="button"')}<p class="dim">${TEST ? 'You are trying changes on a copy of your logs. Nothing you log here is kept, and Friends is look-only.' : 'Only you see this. Test shows new changes first, on a copy of your logs.'}</p>${TEST ? '<button type="button" class="sec" data-a="example">Add example logs</button>' : ''}` : ''}`);
 }
 /* which tabs are in the menu, which one opens first, and what shows on each page */
@@ -1379,7 +1387,7 @@ const paintCloud = () => { const b = $('#cloud'); if (b) b.innerHTML = friends ?
 const replaceAll = n => { S = n; broken = false; at7 = tday = null; save(); if (sheet.open) closeSheet(); render(); };
 function backups() {
   subpage('Backup', `<h3>Automatic backup</h3><div id="cloud" class="stack"></div><h3>Backup file</h3><p class="dim">Save a copy yourself, to keep in Files or send to another phone.</p>
-  <div class="g2"><button type="button" class="sec" data-a="backup">Save a file</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore a file<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>`);
+  <div class="g2"><button type="button" class="sec" data-a="backup">Save a file</button><label class="sec" style="border-radius:16px;padding:10px;text-align:center;color:var(--ink);font-size:16px;cursor:pointer">Restore a file<input id="restore" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;min-height:0;opacity:0"></label></div>`, wel ? ['welback', 'Back'] : undefined);
   paintCloud(); if (!friends) loadFriends().then(paintCloud);
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -1453,10 +1461,76 @@ function calcSheet() {
   };
 }
 
+/* ---------- the first time the app is opened: a few questions, then a short tour. Both can be opened again from Settings ---------- */
+const isNew = () => !S.set.met && !S.plan && !S.workouts.length && !S.cardio.length && !S.routines.length && !Object.keys(S.days).length;
+let wel = null; // the answers so far: { first, days, h, w }
+const lastKg = () => Object.keys(S.days).sort().reverse().map(d => S.days[d].kg).find(Boolean);
+function hello(step = 1) {
+  const skip = `<button type="button" class="link" data-a="wel" data-v="${step + 1}">Skip this question</button>`, lb = S.set.unit === 'lb', { h, w } = wel;
+  const page = (title, html) => { openSheet(title, `${step > 1 ? `<button type="button" class="link back" data-a="wel" data-v="${step - 1}">${I.left}Back</button>` : ''}${step < 4 ? `<p class="dim">Question ${step} of 3</p>` : ''}${html}`); sheet.firstElementChild.classList.add('wel'); };
+  if (step === 1) return page(wel.first ? `Welcome to ${APP}` : 'Find my split', `<div><h3>How much lifting have you done?</h3><p class="dim">Your answers pick workouts that fit you. You can skip any question.</p></div><div class="splits">${LEVELS.map(([v, n, d]) => `<button type="button" class="split" data-a="wellv" data-v="${v}" aria-pressed="${S.set.lv === v}"><span><b>${n}</b><small>${d}</small></span></button>`).join('')}</div><div class="end">${skip}${wel.first ? '<button type="button" class="link" data-a="backups">I have a backup to restore</button>' : ''}</div>`);
+  if (step === 2) return page('Your week', `<div><h3>How many days a week do you want to lift?</h3><p class="dim">Pick what you can keep up most weeks.</p></div><div class="g5">${[2, 3, 4, 5, 6].map(n => `<button type="button" class="sec" data-a="weldays" data-v="${n}" aria-pressed="${wel.days === n}" aria-label="${n} days">${n}</button>`).join('')}</div><div class="end">${skip}</div>`);
+  if (step === 3) {
+    page('About you', `<div><h3>How tall are you, and what do you weigh?</h3><p class="dim">Used for your food targets and weight graph. Friends can't see it.</p></div><div class="seg" role="group" aria-label="Units">${[['kg', 'kg and cm'], ['lb', 'lb and feet']].map(([v, n]) => `<button type="button" data-a="welunit" data-v="${v}" aria-pressed="${v === S.set.unit}">${n}</button>`).join('')}</div>
+    <div class="${lb ? 'g3' : 'g2'}">${lb ? field('wft', 'Height, ft', h ? Math.floor(Math.round(h / 2.54) / 12) : '') + field('win', 'Inches', h ? Math.round(h / 2.54) % 12 : '') : field('wcm', 'Height, cm', h ? Math.round(h) : '')}${field('wkg', `Weight, ${S.set.unit}`, w ? out(w) : '')}</div><div class="end"><button class="pri">Next</button>${skip}</div>`);
+    sheet.onsub = () => {
+      welRead(); const { h, w } = wel; if (h && (h < 100 || h > 250)) return toast('Check your height'); if (w && (w < 30 || w > 350)) return toast('Check your weight');
+      if (h || w) S.set.body = { ...S.set.body, ...(h ? { h } : {}), ...(w ? { w } : {}) };
+      if (w && Math.abs(w - (lastKg() || 0)) > .06) editDay(key()).kg = w; // also today's weigh-in
+      changed(); hello(4);
+    };
+    return;
+  }
+  const lv = S.set.lv || 1, days = wel.days || 3, l = levelSplits(lv), [id, n, d] = l.filter(p => daysOf(p[2]) <= days).at(-1) || l[0], got = daysOf(d), same = S.plan?.id === id;
+  planLv = lv;
+  page('Your split', `<div><h3>${n}</h3><p class="dim">${LEVELS[lv - 1][1]}, ${perWeek(d)}</p></div>${got < days ? `<p>You picked ${days} days. ${got} is plenty at this level, because rest is when you get stronger.</p>` : ''}
+  <div class="list">${[...new Set(d)].filter(Boolean).map(planW).map(r => `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span></div>`).join('')}</div>
+  ${lv === 1 ? '<p class="dim">Start light. At the end of a set you should feel you could do 2 or 3 more.</p>' : ''}${S.plan && !same ? '<p class="dim">Changing to a different split starts again at week 1. Your workout logs are kept.</p>' : ''}
+  <div class="end"><button type="button" class="pri" data-a="setplan" data-v="${id}">${same ? 'Keep this split' : 'Use this split'}</button><button type="button" class="link" data-a="plan">See all splits</button></div>`);
+}
+function welRead() { // what is typed in, as cm and kg
+  const lb = S.set.unit === 'lb'; wel.h = lb ? (num(F('wft')) * 12 + num(F('win'))) * 2.54 : num(F('wcm')); wel.w = into(F('wkg'));
+}
+/* the tour: one thing at a time is lit up on the real page. [page, what to light up, title, text] */
+const STOPS = () => [
+  ['train', '.hero .pri', ...(S.plan ? ['Train from here', going() ? 'Pick what you are training, then tick off each set as you finish it.' : 'Your next workout is always here. Start it, then tick off each set as you finish it.'] : ['Pick your split first', 'A split is your week of workouts. Once you have one, your next workout shows here.'])],
+  ['train', '.plan', 'Change your split', 'Tap its name to pick another split or build your own week.'],
+  ['day', '.quick', 'Log your food', 'Search for a food, scan a barcode, or type in the calories. Swipe this row sideways for more.'],
+  ['prs', 'nav [data-v=prs]', 'See your best lifts', 'PRs fill in by themselves from the sets you tick off.'],
+  ['stats', 'nav [data-v=stats]', 'See your progress', 'Your training calendar, streak and graphs grow with every workout.'],
+  ['friends', 'nav [data-v=friends]', 'Train with friends', 'Add friends to share workouts and compare lifts. This is optional and needs a Google login.'],
+  ['train', '.top [data-a=settings]', 'Make it yours', 'Units, backup and hiding pages are in Settings. You can open this tour again there too.']
+].filter(s => shown(s[0]));
+let tourBox = null, tourAt = 0;
+function tour() {
+  if (S.active || S.move) return toast('Finish what you are doing first, then take the tour');
+  if (!tourBox) {
+    tourBox = document.createElement('dialog'); tourBox.id = 'tour'; tourBox.setAttribute('aria-labelledby', 'tourh'); document.body.append(tourBox);
+    tourBox.addEventListener('close', () => { view = 'train'; area = 'lift'; render(); scrollTo(0, 0); }); addEventListener('resize', () => tourBox.open && placeTour());
+  }
+  tourBox.innerHTML = '<i class="spot"></i><div class="say"></div>'; tourBox.showModal(); holdBack(); tourStep(0);
+}
+function tourStep(i) {
+  const l = STOPS(); if (i >= l.length) return tourBox.close(); tourAt = i; const [v, , t, d] = l[i];
+  if (v !== 'friends') { view = v; area = 'lift'; date = key(); tday = null; render(); } // Friends is only pointed at, because opening it goes online
+  tourBox.lastElementChild.innerHTML = `<p class="dim">${i + 1} of ${l.length}</p><h2 id="tourh" tabindex="-1">${t}</h2><p>${d}</p><div class="bar"><button class="link" data-a="tourend">${i < l.length - 1 ? 'Skip tour' : ''}</button><div class="btns">${i ? `<button class="sec" data-a="tourgo" data-v="${i - 1}">Back</button>` : ''}<button class="pri" data-a="tourgo" data-v="${i + 1}">${i < l.length - 1 ? 'Next' : 'Done'}</button></div></div>`;
+  if (i === l.length - 1) tourBox.querySelector('[data-a=tourend]').remove();
+  $('#main').classList.remove('enter'); placeTour(); $('#tourh').focus({ preventScroll: true });
+}
+function placeTour() {
+  const el = $(STOPS()[tourAt][1]), [spot, say] = tourBox.children; if (!el) { spot.hidden = true; return; } spot.hidden = false;
+  if (!el.closest('nav,.quick')) { scrollTo(0, 0); if (el.getBoundingClientRect().bottom > innerHeight - 110) el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+  const r = el.getBoundingClientRect(), x = Math.max(4, r.left - 6), y = Math.max(4, r.top - 6), h = r.bottom + 6 - y;
+  Object.assign(spot.style, { left: x + 'px', top: y + 'px', width: Math.min(innerWidth - 4, r.right + 6) - x + 'px', height: h + 'px' });
+  const room = say.offsetHeight + 14; say.style.top = (innerHeight - y - h > room + 12 ? y + h + 14 : Math.max(12, y - room)) + 'px';
+}
+
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-03b', list: [
+const NEWS = { id: '2027-01-03c', list: [
   ['Two Plates is now called Kilbo', 'New name and a new K logo. Your logs, friends and settings stay the same. An icon already on your Home Screen may keep the old look. Leave it there, because deleting it can delete your logs.', 'Everywhere', 1],
+  ['Workouts for your level', 'Beginner and intermediate splits, next to the advanced ones. Answer up to three questions and the app picks one for you.', 'Settings, then Find my split. New people see it when they first open the app', 1],
+  ['A short tour', 'Shows where everything is, one thing at a time.', 'Settings, then Show me around', 1],
   ['Supersets', 'Pair two exercises and do them back to back. The rest timer waits until both are done, and the pair is remembered.', 'The three dots on an exercise, during a workout'],
   ['New bests as they happen', 'A small pop-up when you tick a set that beats your record. It now follows the same rule as your PRs, and counts extra reps on lifts without weight.', 'During a workout'],
   ['No more 0 kg by accident', 'An empty box takes the weight from your last set. If there is nothing to go on, the app asks.', 'During a workout'],
@@ -1481,7 +1555,7 @@ const A = {
   close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, suggest: () => suggest(), sugback: () => { suggest('fromleft'); sheet.scrollTop = backY.sugback || 0; }, urge: v => { sug.u = sug.u === +v ? 0 : +v; paintUrge(); sheet.querySelector(`[data-a=urge][data-v="${v}"]`).focus(); }, sgload: () => { friendsErr = false; paintSuggest(); loadFriends().then(paintSuggest); }, sg: (v, b) => friends?.suggestAct(v, b), lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => { menuPage('fromleft'); sheet.scrollTop = backY.menuback || 0; }, parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
-  setplan: v => { const [id, n, d] = [...PLANS, GO].find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
+  planlv: v => { planLv = +v; $('#lvs').innerHTML = splitList(); sheet.querySelector(`[data-a=planlv][data-v="${v}"]`).focus(); }, setplan: v => { const [id, n, d, lv] = [...PLANS, GO].find(p => p[0] === v); S.set.lv = lv || planLv; if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
   restday: v => { const d = { ...plan().done }; planDone(...at(v)) ? delete d[v] : d[v] = 'rest'; S.plan = { ...plan(), done: d }; at7 = null; changed(); }, view: viewWorkout, logs: () => logs(), logmore: () => { const n = logN; logN += 100; $('#lr').innerHTML = logList(); $('#lr').querySelectorAll('.row')[n]?.focus({ preventScroll: true }); }, builder: () => { backTo = builder; builder(); }, newfood: () => foodForm(), scan: v => { if (v !== 'keep') { hour = nowHour(); if (view !== 'day') date = key(); view = 'day'; render(); } scan(); },
   food: v => portion(found[+v], null, want), online, reload: () => { loadBig(); $('#res').innerHTML = foodRows(F('q')); }, fixfood: () => foodForm(sheet.food, '', sheet.entry),
   entry: v => { const x = day(date).e.find(e => e.id === v); if (!x) return; hour = hourOf(x); x.food ? portion(x.food, x) : quick(x); },
@@ -1534,6 +1608,8 @@ const A = {
   recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, piccopy: copyPic, pictab: v => { picTab = v; picOpts(); }, picset: picSet, picphoto: picPhoto, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
   calm: v => { calm = Math.max(0, calm + +v); render(); }, calday: calDay, pause: pauseSheet, pausego: v => { S.breaks.push([v, null]); closeSheet(); changed(); toast('Streak paused'); },
   unpause: () => { const l = shift(monday(key()), -7); S.breaks = S.breaks.map(([a, b]) => [a, b || l]).filter(([a, b]) => a <= b); changed(); toast('Welcome back. Your streak is running again.'); },
+  hello: () => { wel = { h: S.set.body?.h, w: lastKg() || S.set.body?.w }; hello(); }, wel: v => hello(+v), welback: () => hello(), wellv: v => { S.set.lv = +v; changed(); hello(2); }, weldays: v => { wel.days = +v; hello(3); }, welunit: v => { welRead(); S.set.unit = v; changed(); hello(3); },
+  tour: () => { closeSheet(); tour(); }, tourgo: v => tourStep(+v), tourend: () => tourBox.close(),
   news: newsSheet, goal: v => { S.set.goal = +v; changed(); }, example: () => { if (!TEST) return; examples(); closeSheet(); toast('Example logs added to this test copy'); },
   checkin: v => {
     const o = S.set, was = { kcal: o.kcal, c: o.c, f: o.f }, had = S.check, k = +v; S.check = { d: key() };
@@ -1582,7 +1658,7 @@ document.addEventListener('visibilitychange', () => { awake(); if (document.hidd
   if (seen !== key()) { if (date === seen) date = key(); seen = key(); render(); } });
 render(); toNow(); loadBig(); if (S.social || view === 'friends' || cloud().on) loadFriends();
 addEventListener('hashchange', () => openTry());
-const tried = openTry(); if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); else if (!tried && localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
+const tried = openTry(); if (!S.active && !broken) try { if (!localStorage.getItem(KEY)) localStorage.setItem(KEY + '.news', NEWS.id); if (isNew()) { if (!tried) { wel = { first: 1 }; hello(); } } else if (!tried && localStorage.getItem(KEY + '.news') !== NEWS.id) newsSheet(); } catch {} // someone brand new has nothing to compare with
 navigator.storage?.persist?.().catch(() => {});
 if (!TEST && 'serviceWorker' in navigator && isSecureContext) { // the saved copy opens at once. A newer one is fetched behind it, and shown straight away if nothing was touched yet
   const sw = navigator.serviceWorker, had = !!sw.controller; let used = false;
