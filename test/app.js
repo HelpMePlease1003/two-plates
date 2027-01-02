@@ -44,7 +44,7 @@ const blank = () => ({ v: 1, days: {}, workouts: [], foods: [], meals: [], routi
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 function load(raw) {
   const o = JSON.parse(raw), b = blank();
-  if (!isObj(o) || o.v !== 1 || !isObj(o.days) || !Array.isArray(o.workouts)) throw Error('Not a Two Plates backup');
+  if (!isObj(o) || o.v !== 1 || !isObj(o.days) || !Array.isArray(o.workouts)) throw Error('Not a Kilbo backup');
   const out = { ...b, ...o, set: { ...b.set, ...(isObj(o.set) ? o.set : {}) } };
   for (const k of ['workouts', 'foods', 'meals', 'routines', 'exercises', 'cardio']) if (!Array.isArray(out[k])) out[k] = [];
   out.meals = out.meals.filter(m => isObj(m) && Array.isArray(m.x));
@@ -321,7 +321,9 @@ function planSheet() {
 const logRow = w => `<button type="button" class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>${short(w.d)} · ${minsText(w)}${(k => `${k} set${k === 1 ? '' : 's'}`)(w.x.reduce((t, x) => t + x.s.length, 0))}</small></span><b>${tot(volume(w))} ${totalUnit()}</b></button>`;
 const logs = () => openSheet('Workout logs', (S.workouts.length ? `<div class="list">${S.workouts.slice(0, 200).map(w => logRow(w)).join('')}</div>` : '<p class="dim">Finished workouts are listed here.</p>'));
 const builder = () => openSheet('Workout builder', `<button type="button" class="pri" data-a="routine" data-v="">Build a new routine</button><button type="button" class="sec" data-a="trypaste">Add a shared workout</button>${S.routines.length ? `<div class="list">${S.routines.map(r => swipe(r, `<div class="row"><span><b>${esc(r.n)}</b><small>${esc(r.x.map(x => x[0]).join(', '))}</small></span><button type="button" class="link" data-a="routine" data-v="${esc(r.id)}">Edit</button><button type="button" class="sec" data-a="view" data-v="${esc(r.id)}">Open</button></div>`)).join('')}</div><p class="dim">Swipe left on one to delete it.</p>` : '<p class="dim">Your own workouts will be listed here. You can also use them in a custom split.</p>'}`);
-const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="#fafafa"/><circle cx="21" cy="17" r="12" fill="#77777d" stroke="#0a0a0b" stroke-width="2"/><circle cx="21" cy="17" r="3.5" fill="#0a0a0b"/></svg>';
+const MARK = ['M156 116h24a20 20 0 0 1 20 20v240a20 20 0 0 1-20 20h-24a20 20 0 0 1-20-20V136a20 20 0 0 1 20-20ZM224 244V116H376A152 128 0 0 1 224 244Z', 'M224 268V396H376A152 128 0 0 0 224 268Z']; // the K, 240 wide and 280 high from 136, 116: bar and top half, then the grey half
+const LOGO = `<svg class="logo" viewBox="108 108 296 296" aria-hidden="true"><path d="${MARK[0]}" fill="#fafafa"/><path d="${MARK[1]}" fill="#8d8d8d"/></svg>`;
+const drawMark = (x, px, py, h, ink, soft) => { x.save(); x.translate(px, py); x.scale(h / 280, h / 280); x.translate(-136, -116); MARK.forEach((d, i) => { if (i && !soft) x.globalAlpha *= .55; x.fillStyle = i && soft || ink; x.fill(new Path2D(d)); }); x.restore(); }; // the K on a picture
 const liveTotal = () => tot(volume({ x: S.active.x.map(x => ({ s: x.s.filter(s => S.active.edit || s.ok) })) }));
 function cardioBox(x, i, s, j, p, cut) { // minutes, speed, incline and so on, instead of sets, reps and weight
   const ed = S.active.edit, many = x.s.length > 1, box = (k, label, v, ph) => `<label>${label}<input inputmode="decimal" autocomplete="off" data-s="${i}.${j}.${k}" value="${v ?? ''}" placeholder="${ph || '–'}"></label>`;
@@ -615,8 +617,7 @@ async function recapPic() { // drawn on the phone. The picture is ready before S
   const text = (t, px, py, size, o = {}) => { // shrinks, then cuts, to fit
     const w = o.w || W - P * 2, set = s => x.font = `${o.b ? 600 : 400} ${s}px Lexend, sans-serif`; let s = size; set(s); while (x.measureText(t).width > w && s > size * .7) set(--s);
     if (x.measureText(t).width > w) { while (t && x.measureText(t + '…').width > w) t = t.slice(0, -1); t = t.trimEnd() + '…'; } x.fillStyle = o.c || '#fafafa'; x.textAlign = o.a || 'left'; x.fillText(t, px, py); };
-  const disc = (cx, cy, rad, c) => { x.beginPath(); x.arc(cx, cy, rad, 0, 7); x.fillStyle = c; x.fill(); };
-  x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, W, H); disc(P + 26, 110, 26, '#fafafa'); disc(P + 46, 110, 30, '#0a0a0b'); disc(P + 46, 110, 26, '#77777d'); disc(P + 46, 110, 8, '#0a0a0b'); text('Two Plates', P + 92, 124, 40, { b: 1 });
+  x.fillStyle = '#0a0a0b'; x.fillRect(0, 0, W, H); drawMark(x, P, 82, 56, '#fafafa', '#8d8d8d'); text('Kilbo', P + 66, 124, 40, { b: 1 });
   text(r.title, P, 262, 92, { b: 1 }); if (!r.ago) text('So far', P, 316, 34, { c: '#a0a0a6' });
   const cw = (W - P * 2) / 3; recNums(r).forEach(([v, n], i) => { text(v, P + cw * i, 440, 82, { b: 1, w: cw - 24 }); text(n, P + cw * i, 488, 32, { c: '#a0a0a6', w: cw - 24 }); });
   text(recBarName(r), P, 584, 32, { c: '#a0a0a6' }); const max = Math.max(1, ...r.bars.map(b => b[1])), n = r.bars.length, g = n > 6 ? 14 : 24, bw = (W - P * 2 - g * (n - 1)) / n;
@@ -626,7 +627,7 @@ async function recapPic() { // drawn on the phone. The picture is ready before S
 }
 async function showPic(cv, name, alt, under, run) { // puts a finished picture in the open sheet, ready to share
   const blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), box = $('#rp'); if (!blob || !box || run !== camRun) return;
-  const file = new File([blob], `two-plates-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'workout'}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const file = new File([blob], `kilbo-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'workout'}.png`, { type: 'image/png' }), url = URL.createObjectURL(blob);
   const old = box.querySelector('img')?.src; box.innerHTML = `<img src="${url}" alt="${esc(alt)}">${under}`; if (old) URL.revokeObjectURL(old); sheet.pic = { file, url };
 }
 async function sharePic() {
@@ -1157,7 +1158,7 @@ function trySheet(t) { // someone else's workout, opened from their link
   const unit = n => COUNT[t.own.find(o => o.n === n)?.u || countOf(n)][1], k = t.x.reduce((a, e) => a + e[1], 0), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   openSheet(t.n, `<p class="dim">Shared workout · ${plural(t.x.length, 'exercise')} · ${plural(k, 'set')}</p><div class="list">${t.x.map(([n, s, c, warm]) => `<div class="row"><span><b>${esc(n)}</b><small>${warm ? 'Warm-up, ' : ''}${s} × ${c} ${unit(n)}</small></span></div>`).join('')}</div>
   <button type="button" class="pri" data-a="trystart">Try it now</button><button type="button" class="sec" data-a="trysave">Save to my routines</button><p class="dim">You choose your own weights.</p>${t.foot || ''}
-  ${app || S.workouts.length ? '' : `<h3>Is Two Plates on your Home Screen?</h3><p class="dim">Copy this workout, open the app from your Home Screen, then go to Workout builder and tap Add a shared workout.</p><button type="button" class="sec" data-a="trycopy">Copy for the app</button>`}`); sheet.try = t;
+  ${app || S.workouts.length ? '' : `<h3>Is Kilbo on your Home Screen?</h3><p class="dim">Copy this workout, open the app from your Home Screen, then go to Workout builder and tap Add a shared workout.</p><button type="button" class="sec" data-a="trycopy">Copy for the app</button>`}`); sheet.try = t;
 }
 async function sendSheet(g) { // to a friend or a group. Never your weights
   if (!g) return; if (!friends) await loadFriends(); if (!friends) return toast('This needs a connection'); friends.sendTo(g);
@@ -1247,9 +1248,8 @@ async function paintWorkout() { // with weights and total off, nothing on it say
   if (PICS.rings()) { x.strokeStyle = ink; x.lineWidth = 26; for (let i = 0; i < 7; i++) { x.globalAlpha = .2 - i * .024; x.beginPath(); x.arc(W - 90, F - 60, 120 + i * 95, 0, 7); x.stroke(); } x.globalAlpha = 1; }
   if (clear) { x.shadowColor = ink === '#fff' ? '#0009' : '#fff9'; x.shadowBlur = 18 * k; } // keeps the words readable on any photo
   x.translate(W * (1 - fit) / 2, (F - H * fit) / 2); x.scale(fit, fit); x.textBaseline = 'middle';
-  const lg = document.createElement('canvas'), l = lg.getContext('2d'); lg.width = 76; lg.height = 52; const disc = (cx, q, how = 'source-over') => { l.globalCompositeOperation = how; l.beginPath(); l.arc(cx, 26, q, 0, 7); l.fill(); }; l.fillStyle = ink; disc(26, 26); disc(46, 30, 'destination-out'); disc(46, 26); disc(46, 8, 'destination-out'); // the gaps are see-through
-  x.drawImage(lg, P, foot - 20, 58, 40);
-  y = foot - 20; put('Two Plates', P + 76, 28, 600, ink, 40); if (end) put(end, W - P, 28, 500, soft, 40, 'right'); ops.forEach(f => f());
+  drawMark(x, P, foot - 20, 40, ink);
+  y = foot - 20; put('Kilbo', P + 46, 28, 600, ink, 40); if (end) put(end, W - P, 28, 500, soft, 40, 'right'); ops.forEach(f => f());
   showPic(cv, w.n, `${w.n} workout picture`, '', run);
 }
 
@@ -1317,7 +1317,7 @@ function backups() {
   $('#restore').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const n = load(await f.text()); if (!confirm(`Replace everything in the app with this backup? It has ${Object.keys(n.days).length} days and ${n.workouts.length} workouts.`)) return; replaceAll(n); toast('Backup restored'); }
-    catch { toast('That file is not a Two Plates backup'); }
+    catch { toast('That file is not a Kilbo backup'); }
   };
 }
 const about = () => subpage('About', `<button type="button" class="sec" data-a="news">What's new</button><h3>Food data</h3>
@@ -1366,7 +1366,7 @@ function popup(text, tap, icon = I.cup) { // the very small pop-up at the top of
   p.firstElementChild.onclick = () => { p.hidden = true; tap?.(); };
 }
 async function backup() {
-  const f = new File([JSON.stringify(S)], `two-plates-${key()}.json`, { type: 'application/json' });
+  const f = new File([JSON.stringify(S)], `kilbo-${key()}.json`, { type: 'application/json' });
   if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
 }
@@ -1388,7 +1388,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02s', list: [
+const NEWS = { id: '2027-01-03a', list: [
+  ['Two Plates is now called Kilbo', 'New name and a new K logo. Your logs, friends and settings stay the same. An icon already on your Home Screen may keep the old look. Leave it there, because deleting it can delete your logs.', 'Everywhere', 1],
   ['A better end to a workout', 'Your sets, weight and minutes are at the top, with Done and Share under them.', 'Train, after Finish workout'],
   ['Sets are shorter to read', 'The weight is written once, like 40 kg × 6, 6, 6. Planned workouts say 4 sets of 6.', 'Workouts, Workout logs and graphs'],
   ['The rest timer no longer covers Search and Scan', 'The food buttons move up while you rest. Calories now say kcal next to each food.', 'Food'],
