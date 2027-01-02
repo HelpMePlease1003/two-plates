@@ -1182,8 +1182,10 @@ async function paintWorkout() { // with weights and total off, nothing on it say
 const slideIn = c => { const f = sheet.firstElementChild; f.classList.add(c); f.onanimationend = () => f.classList.remove(c); };
 const toggle = (id, on, off, t, d) => `<label class="row switch"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`;
 const split = (a, t, d, v = '') => `<button type="button" class="split" data-a="${a}" data-v="${v}"><span><b>${t}</b><small>${d}</small></span>${I.right}</button>`;
+const backY = {}; // how far down each settings page was, so Back returns to the same spot
 function subpage(title, html, back = ['unsocial', 'Settings'], from = 'fromright') {
   const h = sheet.open ? sheet.offsetHeight : 0;
+  if (!h) backY[back[0]] = 0; else if (sheet.querySelector('h2').textContent === back[1]) backY[back[0]] = sheet.scrollTop;
   openSheet(title, `<button type="button" class="link back" data-a="${back[0]}">${I.left}${back[1]}</button>${html}`);
   if (h) { sheet.firstElementChild.style.minHeight = h - 2 + 'px'; slideIn(from); }
 }
@@ -1267,7 +1269,7 @@ function social() {
   $('#swt').onchange = e => { c.weights = e.target.checked; save(); }; // friends.js sends the shared workouts again, with or without weights
   $('#spr').onchange = e => { const on = e.target.checked; if (!on) for (const w of S.workouts) if (w.end >= c.prAt && w.id in c.sent) c.sent[w.id] = 0; c.pr = on; if (on) c.prAt = Date.now(); save(); }; // off: takes the news back
 }
-function unsocial() { settings(); slideIn('fromleft'); }
+function unsocial() { settings(); sheet.scrollTop = backY.unsocial || 0; slideIn('fromleft'); }
 const newBig3 = w => { // which of the three lifts were beaten in this workout. The first time doing one is not a record
   const was = records(S.workouts.filter(o => o.at < w.at)), now = records([w]);
   return BIG3.map(b => b[1]).filter(n => { const o = was.get(n), b = now.get(n); return o && b?.w && (b.w > o.w || (b.w === o.w && b.r > o.r)); });
@@ -1301,9 +1303,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02j', list: [
-  ['Tidier exercises', 'Form, Graph, Rest and the other options are now behind one button with three dots. You can also tap the picture to see the form.', 'In a workout, next to the exercise name'],
-  ['Your workout is higher up', 'The date and the week share one row. Tap the date to log a workout on another day.', 'Train']
+const NEWS = { id: '2027-01-02k', list: [
+  ['Back keeps your place', 'When you go back from a settings page, you return to where you were, not the top.', 'Settings']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1317,7 +1318,7 @@ const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
   go: v => { if (view === 'train' && S.active && area === 'lift') workY = scrollY; view = v; prq = ''; tday = null; if (v === 'day') { date = key(); wide.delete('hours'); } if (v === 'friends' && !friends) loadFriends(); render(); toNow(); if (v === 'prs' && ranked()) friends?.best(); }, backto: () => { view = 'train'; area = S.active ? 'lift' : 'fit'; tday = null; render(); scrollTo(0, S.active ? workY : 0); }, rank: v => { rank = +v; paintPrs(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
-  close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => menuPage('fromleft'), parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
+  close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => { menuPage('fromleft'); sheet.scrollTop = backY.menuback || 0; }, parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
   setplan: v => { const [id, n, d] = PLANS.find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },

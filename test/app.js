@@ -1304,7 +1304,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-02k', list: [
-  ['Back keeps your place', 'When you go back from a settings page, you return to where you were, not the top.', 'Settings', 1]
+  ['Back keeps your place', 'When you go back from a settings page, you return to where you were, not the top.', 'Settings']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
