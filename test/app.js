@@ -1374,8 +1374,7 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-02o', list: [
-  ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting', 1],
-  ['Go as you go split', 'A split with no set days. Each time you train, pick the type of workout, like Push, Legs or Arms, or start a custom one.', 'Train, tap your split at the top, then Go as you go']
+  ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
