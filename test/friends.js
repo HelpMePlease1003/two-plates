@@ -97,12 +97,12 @@ async function push() {
 onAuthStateChanged(auth, async u => {
   st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.last = {}; st.cheers = []; st.groups = []; st.msgs = null; st.note = ''; st.loaded = false; st.best = null; bestRun++;
   if (TEST && u && !tester()) return location.replace('../');
-  if (!u) { st.state = 'out'; paintCloud(); return show(); }
-  paintCloud(); cloudOpen();
+  if (!u) { st.state = 'out'; paintCloud(); paintSuggest(); return show(); }
+  paintCloud(); paintSuggest(); cloudOpen();
   try {
     const p = await getDoc(doc(db, 'people', u.uid)); if (st.user !== u) return;
     st.state = 'in';
-    if (p.exists()) { st.me = p.data(); if (S.social?.uid !== u.uid) { S.social = { uid: u.uid, on: true, since: Date.now(), sent: {} }; save(); } sync(); show(); refresh(); }
+    if (p.exists()) { st.me = p.data(); if (S.social?.uid !== u.uid) { S.social = { uid: u.uid, on: true, since: Date.now(), sent: {} }; save(); } sync(); show(); paintSuggest(); refresh(); }
     else { show(); if (view === 'friends') setup(); }
   } catch (e) { st.state = 'broken'; st.note = problem(e); show(); }
 });
@@ -202,6 +202,7 @@ async function erase() {
   const links = (await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', st.user.uid)))).docs, b = writeBatch(db);
   for (const g of (await getDocs(query(collection(db, 'groups'), where('users', 'array-contains', st.user.uid))).catch(() => ({ docs: [] }))).docs) { await clear(() => query(collection(g.ref, 'sent'), where('from', '==', st.user.uid), limit(150))); await leave({ id: g.id, ...g.data() }); }
   for (const d of links) await unlink({ id: d.id, ...d.data() });
+  await clear(() => query(collection(db, 'suggestions'), where('from', '==', st.user.uid), limit(150))).catch(() => {});
   await clear(() => query(collection(db, 'users', st.user.uid, 'cheers'), limit(150))).catch(() => {}); b.delete(doc(db, 'codes', st.me.code)); b.delete(doc(db, 'people', st.user.uid)); await b.commit();
   S.social = null; save(); closeSheet();
   if (await getDoc(part('info', '')).then(d => d.exists(), () => false)) { st.me = null; show(); return toast('Friends account deleted. Your backup is still on.'); } // the backup needs the login
@@ -415,3 +416,44 @@ export async function cloudAct(v) {
   paintCloud();
 }
 sync();
+
+/* ---------- suggestions: anyone signed in sends them, only the owner's account reads them all (see firestore.rules) ---------- */
+let sugs = null; // the owner's list. In Test it is pretend
+const DEMOSUGS = TEST ? [{ id: 's1', n: 'Sam (example)', t: 'The rest timer sound is too quiet in the gym.', u: 4, at: Date.now() - 72e5 }, { id: 's2', n: 'Alex (example)', t: 'Please add more stretches.', u: 1, at: Date.now() - 36e5 }, { id: 's3', n: '', t: 'I could not find where to change pounds to kilograms.', u: 2, at: Date.now() - 2e8, done: true }] : [];
+export function suggestHtml() {
+  if (st.state === 'loading' && !st.user && !TEST) return '<p class="dim">Loading…</p>';
+  if (!st.user && !TEST) return '<button type="button" class="pri" data-a="sg" data-v="in">Continue with Google to send</button><p class="dim">Signing in keeps out spam. You do not need to add any friends.</p>';
+  return `<button class="pri">Send suggestion</button><p class="dim">${TEST ? 'Pretend. Nothing is sent from Test.' : `Only the maker of Two Plates can read it${st.me ? ', with the name your friends see' : ''}. Other people cannot.`}</p>${TEST || tester() ? `<button type="button" class="split" data-a="sg" data-v="list"><span><b>Read suggestions</b><small>Only you see this</small></span>${I.right}</button>` : ''}`;
+}
+export async function sendSuggestion() {
+  const t = sug.t.trim(), b = $('#sgo .pri'); if (!b || b.disabled || (!st.user && !TEST)) return;
+  if (!t) { toast('Write your suggestion first'); return $('#sgt').focus(); }
+  const was = sug, x = { n: String(st.me?.name || '').slice(0, 40), t, u: sug.u }; b.disabled = true;
+  try {
+    if (TEST) DEMOSUGS.push({ ...x, id: uid(), n: 'You', at: Date.now() }); else await setDoc(doc(collection(db, 'suggestions')), { ...x, from: st.user.uid, at: serverTimestamp() });
+    if (sug === was && sug.t.trim() === t) { sug = { t: '', u: 0 }; if ($('#sgt')) { $('#sgt').value = ''; paintUrge(); } } toast(TEST ? 'Pretend sent. It is in Read suggestions.' : 'Thanks, your suggestion was sent');
+  } catch (e) { toast(problem(e)); } finally { b.disabled = false; }
+}
+export async function suggestAct(v, btn) {
+  const [k, id] = v.split('.');
+  if (k === 'in') { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { toast(problem(e)); } return; } // first thing after the tap, or phones block the window
+  if (k === 'list') { subpage('Read suggestions', '<div id="sgl" class="stack"><p class="dim">Loading…</p></div>', ['sugback', 'Suggestions']); return loadSugs(); }
+  if (k === 'again') return loadSugs();
+  if (k === 'copy') {
+    const l = sugs.filter(x => !x.done), text = `Two Plates suggestions, most urgent first\n\n${l.map(x => `[${x.u ? `${x.u}/5` : 'not rated'}] ${x.t}\n(${x.n || 'No name'}, ${key(new Date(x.at))})`).join('\n\n')}`;
+    try { await navigator.clipboard.writeText(text); toast('Copied. Paste it to Claude.'); } catch { toast('Your phone did not allow copying'); } return;
+  }
+  const x = sugs?.find(x => x.id === id); if (k !== 'done' || !x) return; btn.disabled = true;
+  try { if (!TEST) await updateDoc(doc(db, 'suggestions', id), { done: !x.done }); x.done = !x.done; paintSugs(); } catch (e) { toast(problem(e)); btn.disabled = false; }
+}
+async function loadSugs() {
+  try {
+    sugs = TEST ? DEMOSUGS : (await getDocs(query(collection(db, 'suggestions'), orderBy('at', 'desc'), limit(200)))).docs.map(d => { const x = d.data(); return { id: d.id, n: String(x.n || '').slice(0, 40), t: String(x.t || '').slice(0, 1000), u: Math.min(5, Math.round(N(x.u))), at: x.at?.toMillis?.() || 0, done: !!x.done }; });
+    paintSugs();
+  } catch (e) { const b = $('#sgl'); if (b) b.innerHTML = `<p>${esc(problem(e))}</p><button type="button" class="sec" data-a="sg" data-v="again">Try again</button>`; }
+}
+function paintSugs() {
+  const b = $('#sgl'); if (!b) return; const by = (p, q) => q.u - p.u || q.at - p.at, open = sugs.filter(x => !x.done).sort(by), done = sugs.filter(x => x.done).sort(by);
+  const rows = l => `<div class="list">${l.map(x => `<div class="row said"><span><b>${esc(x.t)}</b><small>${x.u ? `${x.u} of 5, ${URGE[x.u].toLowerCase()}` : URGE[0]} · ${esc(x.n || 'No name')} · ${short(key(new Date(x.at)))}</small></span><button type="button" class="sec" data-a="sg" data-v="done.${esc(x.id)}">${x.done ? 'Reopen' : 'Done'}</button></div>`).join('')}</div>`;
+  sugs.sort(by); b.innerHTML = `${open.length ? `<p class="dim">Most urgent first.</p>${rows(open)}<button type="button" class="pri" data-a="sg" data-v="copy">Copy all for Claude</button>` : '<p>Nothing waiting. New suggestions show up here.</p>'}${done.length ? `<h3>Done</h3>${rows(done)}` : ''}`;
+}

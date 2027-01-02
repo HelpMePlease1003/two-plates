@@ -113,6 +113,20 @@ service cloud.firestore {
         && exists(/databases/$(db)/documents/users/$(u)/workouts/$(request.resource.data.w));
     }
 
+    // Suggestions from Settings. Anyone signed in can send one. Only the owner's account reads them all and marks them done.
+    match /suggestions/{s} {
+      function owner() { return on() && me() == 'ZlebSuLrKcNYPoTETGZ6rOUwZFo1'; }
+      allow read, delete: if owner() || (on() && resource.data.from == me());
+      allow create: if on()
+        && request.resource.data.keys().hasOnly(['from', 'n', 't', 'u', 'at'])
+        && request.resource.data.from == me() && request.resource.data.at == request.time
+        && request.resource.data.n is string && request.resource.data.n.size() <= 40
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 1000
+        && request.resource.data.u is int && request.resource.data.u >= 0 && request.resource.data.u <= 5;
+      allow update: if owner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done'])
+        && request.resource.data.done is bool;
+    }
+
     // Automatic backup: everything in the app, packed. Only its owner can read or write it, never friends.
     match /users/{u}/backup/{p} {
       allow read, delete: if on() && me() == u;

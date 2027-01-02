@@ -21,6 +21,9 @@ Open the link on your phone, then Share > Add to Home Screen.
 ## Friends
 Optional Google login through Firebase. A display name and finished workouts are shared with friends you accept. Friends and groups (up to 12 people) can also send each other workouts (without weights), meals, splits, exercises and cheers, never free text. There are no phone notifications: the app looks for new ones when it is opened, every 3 minutes, and every 8 seconds while that list is open. In Test this is pretend and nothing is sent. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
 
+## Suggestions
+Settings > Suggestions sends a message and a 1 to 5 urgency to the `suggestions` collection. It needs the same Google login. Only the owner's account (named in `firestore.rules`) can read them all, under Read suggestions. In Test this is pretend. It needs the suggestions part of `firestore.rules` to be published.
+
 ## Automatic backup
 Off until someone turns it on in Settings > Backup, with the same Google login. Everything in the app is packed into `users/{uid}/backup`, which only that login can read, apart from whoever can open the Firebase project. The test copy keeps its own, with a `t` in front of the names. It needs the backup part of `firestore.rules` to be published.
 
