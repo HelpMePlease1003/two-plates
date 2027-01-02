@@ -1,6 +1,6 @@
 // Keeps the app usable offline and on bad signal. Used only by the live app: release.sh copies it there and gives every release a new number.
 // A release is saved whole, under its own number, and opened from there without waiting for the internet. So files of two releases never mix.
-const C = 'two-plates-58';
+const C = 'two-plates-59';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'forms.js', 'app.js', 'friends.js', 'foods-usda.txt', 'foods-au.txt', 'manifest.webmanifest', 'vendor/zxing-reader.js', 'vendor/zxing_reader.wasm', 'fonts/lexend-latin-400-normal.woff2', 'fonts/lexend-latin-500-normal.woff2', 'fonts/lexend-latin-600-normal.woff2', 'icons/192.png'];
 // The number in the address makes sure no server in between hands out a file from the release before.
 const save = async c => Promise.all(FILES.map(async f => { const r = await fetch(`${f}?v=${C}`, { cache: 'reload' }); if (!r.ok) throw Error(f); await c.put(f, r); }));

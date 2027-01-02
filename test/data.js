@@ -214,13 +214,13 @@ const PROGRAMS = [
   ['Lower A', [['Leg press', 3, 10], ['Dumbbell Romanian deadlift', 3, 10], ['Leg extension', 2, 12], ['Seated leg curl', 2, 12], ['Standing calf raise', 2, 12], ['Plank', 2, 20]]],
   ['Upper B', [['Dumbbell bench press', 3, 10], ['Lat pulldown', 3, 10], ['Machine row', 2, 10], ['Lateral raise', 2, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
   ['Lower B', [['Goblet squat', 3, 10], ['Glute bridge', 3, 12], ['Leg press', 2, 12], ['Lying leg curl', 2, 12], ['Seated calf raise', 2, 12], ['Dead bug', 2, 10]]],
-  // Intermediate, from p20: the big barbell lifts, with about 10 sets a week for each big muscle.
+  // Intermediate, from p20: the big barbell lifts come in, with more sets than beginner and fewer than advanced.
   ['Full body A', [['Back squat', 3, 8], ['Barbell bench press', 3, 8], ['Seated cable row', 3, 10], ['Lying leg curl', 2, 12], ['Lateral raise', 2, 12], ['Triceps pushdown', 2, 12]]],
   ['Full body B', [['Romanian deadlift', 3, 8], ['Incline dumbbell press', 3, 10], ['Lat pulldown', 3, 10], ['Leg press', 3, 10], ['Dumbbell curl', 2, 12], ['Cable crunch', 2, 12]]],
   ['Full body C', [['Hack squat', 3, 10], ['Seated dumbbell press', 3, 10], ['Dumbbell row', 3, 10], ['Hip thrust', 2, 10], ['Pec deck', 2, 12], ['Hammer curl', 2, 12]]],
-  ['Upper A', [['Barbell bench press', 3, 8], ['Barbell row', 3, 8], ['Seated dumbbell press', 3, 10], ['Lat pulldown', 2, 10], ['Barbell curl', 2, 10], ['Triceps pushdown', 2, 12]]],
+  ['Upper A', [['Barbell bench press', 4, 8], ['Barbell row', 3, 8], ['Seated dumbbell press', 3, 10], ['Lat pulldown', 2, 10], ['Barbell curl', 2, 10], ['Triceps pushdown', 2, 12]]],
   ['Lower A', [['Back squat', 3, 8], ['Romanian deadlift', 3, 8], ['Leg extension', 2, 12], ['Lying leg curl', 2, 12], ['Standing calf raise', 3, 12], ['Cable crunch', 2, 12]]],
-  ['Upper B', [['Incline dumbbell press', 3, 10], ['Lat pulldown', 3, 10], ['Seated cable row', 3, 10], ['Lateral raise', 3, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
+  ['Upper B', [['Incline dumbbell press', 4, 10], ['Lat pulldown', 3, 10], ['Seated cable row', 3, 10], ['Lateral raise', 3, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
   ['Lower B', [['Leg press', 3, 10], ['Hip thrust', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 2, 12], ['Seated calf raise', 3, 15], ['Hanging knee raise', 2, 10]]],
   ['Push', [['Barbell bench press', 3, 8], ['Seated dumbbell press', 3, 10], ['Cable fly', 2, 12], ['Lateral raise', 3, 12], ['Triceps pushdown', 3, 12]]],
   ['Pull', [['Barbell row', 3, 8], ['Lat pulldown', 3, 10], ['Face pull', 2, 15], ['Barbell curl', 3, 10], ['Hammer curl', 2, 12]]],

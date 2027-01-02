@@ -207,3 +207,5 @@ select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:
 .nudge{background:var(--card);border:1px solid var(--line);padding-right:4px;gap:8px}.nudge .sec{background:var(--up);color:var(--ink);flex:none}.nudge .ic{width:44px;min-height:44px}.nudge .ic svg{width:18px;height:18px;color:var(--dim)}
 .steps{margin:0;padding-left:22px;display:grid;gap:8px}.exname small{display:block;color:var(--dim);font-size:13px}
 @media(max-width:759px){.pair1{border-bottom-left-radius:6px;border-bottom-right-radius:6px}.pair2{border-top-left-radius:6px;border-top-right-radius:6px;margin-top:-10px}}
+/* set types, from the three dots on an exercise */
+.stype{display:grid;gap:6px}.stype b{font-weight:500;font-size:15px}.stype .seg{flex-wrap:nowrap}.stype .seg button{flex:1 1 auto;min-height:44px;padding:6px 4px;white-space:nowrap}@media(max-width:359px){.stype .seg button{font-size:13px}}
