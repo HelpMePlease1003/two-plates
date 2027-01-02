@@ -4,6 +4,8 @@
 :root{color-scheme:dark;--bg:#0a0a0b;--card:#151517;--up:#232327;--ink:#fafafa;--dim:#a0a0a6;--line:#2b2b30;--act:#fff;--onact:#0a0a0b;--done:#26262b;--iron:#8d8d8d;--iron2:#5f5f5f;--far:#3f3f3f;--skin:#5c5c5c;--mus:#7d7d7d;--hair:#d0d0d0;--hot:#ff453a;--warm:#ff9f2e;--tired:#ff453a;--nearly:#ffc02e;--fresh:#3fae63;--prop:#484848;--nav:calc(82px + env(safe-area-inset-bottom))}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Lexend,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* iPhone home screen app: on pages shorter than the screen iOS ends the view one status bar early, which lifts the menu (WebKit 301108). A page as tall as the screen prevents it. */
+@media(display-mode:standalone),(display-mode:fullscreen){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 main{padding-bottom:calc(var(--nav) + 80px)}
 h1,h2,h3,.num{font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
 h1{font-size:28px}h2{font-size:21px}h3{font-size:17px}p{margin:0}
