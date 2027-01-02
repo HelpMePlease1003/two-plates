@@ -18,6 +18,8 @@ Open the link on your phone, then Share > Add to Home Screen.
 1. Every new idea or change goes in `test/` only, then push. Nobody on the live app sees it. (`sw.js` exists only in the live app.)
 2. Only once the owner has tried it and said to release it, run `sh release.sh`, then push. It copies `test/` over the live files and renews the offline copy in `sw.js`.
 
+The new name, Kilbo, and its logo stay in Test while `KILBO_READY` in `test/data.js` is `false`. Releases until then keep the name Two Plates. See `CLAUDE.md`.
+
 ## Friends
 Optional Google login through Firebase. A display name and finished workouts are shared with friends you accept. Friends and groups (up to 12 people) can also send each other workouts (without weights), meals, splits, exercises and cheers, never free text. There are no phone notifications: the app looks for new ones when it is opened, every 3 minutes, and every 8 seconds while that list is open. In Test this is pretend and nothing is sent. `firestore.rules` holds the privacy rules: paste it into Firebase > Firestore > Rules > Publish after any change.
 
