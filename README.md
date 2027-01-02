@@ -15,8 +15,8 @@ Open the link on your phone, then Share > Add to Home Screen.
 
 ## Test before release
 `test/` is a full copy of the app that only tester accounts can switch to (Settings > Version). `TESTERS` in `friends.js` lists their account IDs.
-1. Every new idea or change goes in `test/` only, then push. Nobody on the live app sees it. (`sw.js` exists only in the live app.)
-2. Only once the owner has tried it and said to release it, run `sh release.sh`, then push. It copies `test/` over the live files and renews the offline copy in `sw.js`.
+1. Every new idea or change goes in `test/` only, then push. Nobody on the live app sees it. (`test/sw.js` is not used by Test itself. It is the offline copy's code for the next release.)
+2. Only once the owner has tried it and said to release it, run `sh release.sh`, then push. It copies `test/` over the live files and gives the offline copy in `sw.js` a new number. Live opens from that saved copy, so phones only get a change that went through `release.sh`.
 
 The new name, Kilbo, and its logo stay in Test while `KILBO_READY` in `test/data.js` is `false`. Releases until then keep the name Two Plates. See `CLAUDE.md`.
 

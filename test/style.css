@@ -203,3 +203,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:36px;text-overflow:
 .tabs button{min-height:44px}.quick button::after{inset:-4px 0}.gchip button{min-height:44px}.gchip .more{padding:0 14px 0 8px}
 .wk .ic,.dayp .ic{position:relative}.wk .ic::after,.dayp .ic::after{content:"";position:absolute;inset:0 -4px}.wk .ic:first-child::after{inset:0 0 0 -6px}.wk .ic:last-child::after{inset:0 -6px 0 0}
 @media(max-width:359px){.seg button{font-size:13px;padding:6px 3px}.tabs button{font-size:12px;padding:6px 2px}}
+/* the small reminder on Train, its steps, and the two halves of a superset */
+.nudge{background:var(--card);border:1px solid var(--line);padding-right:4px;gap:8px}.nudge .sec{background:var(--up);color:var(--ink);flex:none}.nudge .ic{width:44px;min-height:44px}.nudge .ic svg{width:18px;height:18px;color:var(--dim)}
+.steps{margin:0;padding-left:22px;display:grid;gap:8px}.exname small{display:block;color:var(--dim);font-size:13px}
+@media(max-width:759px){.pair1{border-bottom-left-radius:6px;border-bottom-right-radius:6px}.pair2{border-top-left-radius:6px;border-top-right-radius:6px;margin-top:-10px}}
