@@ -696,17 +696,21 @@ function goingBar() { // on other pages, the way back to what is still running
   document.body.classList.toggle('going', on); b.hidden = !on;
   b.innerHTML = on ? `<button data-a="backto">${I.left}<span>${a ? `Back to ${a.edit ? 'editing ' : ''}${esc(a.n)}` : `Back to your ${MOVES[S.move.k][0].toLowerCase()}`}</span>${a && (a.d || a.edit || !timing()) ? '' : `<b class="num" id="${a ? 'el' : 'mt'}"></b>`}</button>` : '';
 }
+let lastSpot, lastTab = -1;
 function render() {
   if (!shown(view)) view = 'train';
   if (area === 'fit' && !shown('fit') && !S.move) area = 'lift';
   if ((part === 'fit' && !shown('fit')) || (part === 'body' && !shown('day'))) part = 'lift';
   if (busy()) try { localStorage.setItem(KEY + '.last', JSON.stringify([view, area])); } catch {}
+  const spot = [view, area, part].join(); $('#main').classList.toggle('enter', spot !== lastSpot); lastSpot = spot; // only a new page glides in, not every change on it
   $('#main').innerHTML = { day: viewDay, train: viewTrain, prs: viewPrs, stats: viewStats, friends: viewFriends }[view]();
   if ($('#pick')) $('#pick').onchange = e => { const v = e.target.value; if (/^\d{4}-\d\d-\d\d$/.test(v) && v <= key()) { date = v; render(); } };
   paintNav(); goingBar(); tick(); fadeGoals($('#main')); awake();
 }
 function paintNav() {
-  $('#nav').innerHTML = TABS.filter(t => shown(t[0])).map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${i}${v === 'friends' && friends?.unread() ? '<i class="new" role="img" aria-label="Something new"></i>' : ''}<span>${n}</span></button>`).join('');
+  const l = TABS.filter(t => shown(t[0])), i = l.findIndex(t => t[0] === view), nav = $('#nav'); // the highlight slides over from the tab you were on
+  nav.classList.toggle('enter', lastTab >= 0 && i !== lastTab); nav.style.setProperty('--from', `${(lastTab - i) * 100}%`); lastTab = i;
+  nav.innerHTML = l.map(([v, n, i]) => `<button data-a="go" data-v="${v}" ${v === view ? 'aria-current="page"' : ''}>${i}${v === 'friends' && friends?.unread() ? '<i class="new" role="img" aria-label="Something new"></i>' : ''}<span>${n}</span></button>`).join('');
 }
 
 /* ---------- sheets ---------- */
@@ -717,7 +721,7 @@ function openSheet(title, html) {
 }
 const closeSheet = () => sheet.close();
 sheet.addEventListener('close', () => {
-  stopCam(); document.body.append($('#toast'));
+  stopCam(); if (sheet.contains($('#toast'))) document.body.append($('#toast'));
   if (mdraft) { const d = mdraft; mdraft = null; if (d.x.length) toast('Meal not saved', () => { mdraft = d; mealEdit(); }); }
 });
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
@@ -1249,7 +1253,7 @@ async function paintWorkout() { // with weights and total off, nothing on it say
 }
 
 /* ---------- settings: a list of pages that slide in over each other ---------- */
-const slideIn = c => { const f = sheet.firstElementChild; f.classList.add(c); f.onanimationend = () => f.classList.remove(c); };
+const slideIn = c => { const f = sheet.firstElementChild; f.classList.add(c); f.onanimationend = e => { if (e.target === f) f.classList.remove(c); }; };
 const toggle = (id, on, off, t, d) => `<label class="row switch"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''} ${off ? 'disabled' : ''}></label>`;
 const split = (a, t, d, v = '') => `<button type="button" class="split" data-a="${a}" data-v="${v}"><span><b>${t}</b><small>${d}</small></span>${I.right}</button>`;
 const backY = {}; // how far down each settings page was, so Back returns to the same spot
@@ -1373,7 +1377,9 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02o', list: [
+const NEWS = { id: '2027-01-02p', list: [
+  ['Smoother all over', 'Pages, sheets, charts, buttons and ticked sets now move gently. Less movement is used if your phone has Reduce Motion on.', 'Everywhere', 1],
+  ['Smoother exercise videos', 'The moves run at twice as many pictures a second, and cardio moves slow down and turn like real arms and legs.', 'Tap the picture of any exercise', 1],
   ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting']
 ] };
 function newsSheet() {
@@ -1414,7 +1420,7 @@ const A = {
   tick: v => {
     const [i, j] = at(v), x = S.active.x[i], s = x.s[j]; if (s.ok) { s.ok = 0; unrest(v); return changed(); }
     fillSet(x, s, j); if (!s.r) return toast(`Enter the ${COUNT[countOf(x.n)][0].toLowerCase()} first`); s.ok = 1;
-    const ms = s.t !== 'W' && countOf(x.n) !== 'm' ? restOf(x.n) * 1000 : 0; if (!S.active.d) restNow(ms, x, s, v); if (ms && !S.active.d) { try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
+    const ms = s.t !== 'W' && countOf(x.n) !== 'm' ? restOf(x.n) * 1000 : 0; if (!S.active.d) restNow(ms, x, s, v); if (ms && !S.active.d) { try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed(); $(`.tick[data-v="${v}"]`)?.classList.add('pop');
   },
   ver: async v => {
     if (v === (TEST ? 'test' : 'live')) return; if (TEST) return location.assign('../');
@@ -1464,6 +1470,7 @@ const A = {
   addr: () => exSheet(n => { const warm = isWarmPick(n), c = countOf(n); draft.x.push([n, warm || c === 'm' ? 1 : 3, COUNT[c][2], ...(warm ? ['W'] : [])]); routineSheet(); }), rmr: v => { draft.x.splice(+v, 1); routineSheet(); },
   delr: () => askDelete(draft.id, routineSheet, closeSheet)
 };
+document.addEventListener('touchstart', () => {}, { passive: true }); // iPhones only show a button being pressed when something listens for touches
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) A[b.dataset.a](b.dataset.v, b); if (S.active && !lock) awake(); });
 document.addEventListener('input', e => {
   const t = e.target;
