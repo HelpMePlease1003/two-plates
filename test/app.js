@@ -1293,14 +1293,13 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02c', list: [
-  ['Automatic backup', 'Keep a private copy of everything online, saved by itself. It is off until you turn it on.', 'Settings, Backup', 1],
-  ['Choose your tabs', 'Turn off the tabs you do not use, and pick which one the app opens on. Your logs are kept, and you can turn a tab back on any time.', 'Settings, Menu and pages', 1],
-  ['Choose what shows on each page', 'Hide things like water, the training calendar or the recap.', 'Settings, Menu and pages', 1],
-  ['Back to your workout', 'Go to another tab during a workout or run, and a bar above the menu takes you back to where you were.', 'Any other tab, during a workout', 1],
-  ['Settings during a workout', 'The Settings button now stays at the top while you train.', 'Train, during a workout', 1],
-  ['A shorter Settings page', 'Settings are grouped by name, so they are quicker to find.', 'Settings', 1],
-  ['The logo stays on', 'Shared workout pictures always have the Two Plates logo, so its switch is gone from Details.', 'Train, Workout logs, then Share']
+const NEWS = { id: '2027-01-02d', list: [
+  ['Automatic backup', 'Keep a private copy of everything online, saved by itself. It is off until you turn it on.', 'Settings, Backup'],
+  ['Choose your tabs', 'Turn off the tabs you do not use, and pick which one the app opens on. Your logs are kept, and you can turn a tab back on any time.', 'Settings, Menu and pages'],
+  ['Choose what shows on each page', 'Hide things like water, the training calendar or the recap.', 'Settings, Menu and pages'],
+  ['Back to your workout', 'Go to another tab during a workout or run, and a bar above the menu takes you back to where you were.', 'Any other tab, during a workout'],
+  ['Settings during a workout', 'The Settings button now stays at the top while you train.', 'Train, during a workout'],
+  ['A shorter Settings page', 'Settings are grouped by name, so they are quicker to find.', 'Settings']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
