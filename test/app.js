@@ -1298,9 +1298,9 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02e', list: [
-  ['A much shorter Progress page', 'Each card shows the main thing first. Tap the button at the bottom of a card for the rest. Nothing was removed.', 'Progress, Weightlifting', 1],
-  ['Kilograms, pounds and tonnes', 'You now choose these in one place, so the extra buttons on Progress are gone.', 'Settings, Units', 1]
+const NEWS = { id: '2027-01-02f', list: [
+  ['A much shorter Progress page', 'Each card shows the main thing first. Tap the button at the bottom of a card for the rest. Nothing was removed.', 'Progress, Weightlifting'],
+  ['Kilograms, pounds and tonnes', 'You now choose these in one place, so the extra buttons on Progress are gone.', 'Settings, Units']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

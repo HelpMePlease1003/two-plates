@@ -364,14 +364,18 @@ function streak() { // weeks in a row with at least one workout, run or swim. Pa
   return { n, best, now: t.has(now), missed: !!first && first < shift(now, -7) && !t.has(shift(now, -7)) && !onBreak(shift(now, -7)) };
 }
 const paused = () => S.breaks.some(b => !b[1]);
+/* Progress cards start short. The button at the bottom of a card opens the rest of it, until the app is closed. */
+const wide = new Set;
+const moreBtn = (k, t) => `<button class="more1" data-a="more" data-v="${k}" aria-expanded="${wide.has(k)}">${wide.has(k) ? 'Show less' : t}<svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>`;
 function calCard() {
   const now = new Date(), a = new Date(now.getFullYear(), now.getMonth() - calm, 1), n = new Date(a.getFullYear(), a.getMonth() + 1, 0).getDate(), pad = (a.getDay() + 6) % 7, s = streak(), today = key();
-  const lift = new Set(S.workouts.map(w => w.d)), move = new Set(S.cardio.map(c => c.d)), ds = [...Array(n)].map((_, i) => shift(key(a), i)), wk = k => `week${k === 1 ? '' : 's'}`;
-  return `<section class="card span"><h2>Training calendar</h2><div class="nums strk"><div><b class="num">${s.n}</b><span>${wk(s.n)} in a row</span></div><div><b class="num">${s.best}</b><span>Best</span></div><div><b class="num">${ds.filter(d => lift.has(d) || move.has(d)).length}</b><span>Days this month</span></div></div>
-  <div class="bar"><button class="ic" data-a="calm" data-v="1" aria-label="Month before">${I.left}</button><h3>${a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3><button class="ic" data-a="calm" data-v="-1" ${calm ? '' : 'disabled'} aria-label="Month after">${I.right}</button></div>
-  <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="dim">${d}</span>`).join('')}${'<span></span>'.repeat(pad)}${ds.map((d, i) => { const l = lift.has(d), m = move.has(d), c = `${l ? 'lift' : m ? 'move' : ''} ${l && m ? 'both' : ''} ${d === today ? 'now' : ''} ${d > today ? 'soon' : ''}`; return l || m ? `<button class="${c}" data-a="calday" data-v="${d}" aria-label="${fmt(d)}: ${l ? 'workout' : ''}${l && m ? ' and ' : ''}${m ? 'run or swim' : ''}">${i + 1}</button>` : `<span class="${c}">${i + 1}</span>`; }).join('')}</div>
-  <p class="dim calkey"><i class="lift"></i>Workout<i class="move"></i>Run or swim</p>
-  ${paused() ? `<p class="dim">Your streak is paused, so missed weeks don't count against you.</p><button class="sec" data-a="unpause">Resume my streak</button>` : `<p class="dim">${!s.n ? 'Train once this week to start a streak.' : s.now ? "This week is done. One workout, run or swim a week keeps it going." : 'Train once before Sunday night to keep it going.'}</p>${s.best ? `<button class="link" style="justify-self:start" data-a="pause">Sick or away? Pause it</button>` : ''}`}</section>`;
+  const lift = new Set(S.workouts.map(w => w.d)), move = new Set(S.cardio.map(c => c.d)), ds = [...Array(n)].map((_, i) => shift(key(a), i)), wk = k => `week${k === 1 ? '' : 's'}`, full = wide.has('cal');
+  const dot = d => { const i = toDate(d).getDate(), l = lift.has(d), m = move.has(d), c = `${l ? 'lift' : m ? 'move' : ''} ${l && m ? 'both' : ''} ${d === today ? 'now' : ''} ${d > today ? 'soon' : ''}`; return l || m ? `<button class="${c}" data-a="calday" data-v="${d}" aria-label="${fmt(d)}: ${l ? 'workout' : ''}${l && m ? ' and ' : ''}${m ? 'run or swim' : ''}">${i}</button>` : `<span class="${c}">${i}</span>`; };
+  return `<section class="card span" id="c-cal"><h2>Training calendar</h2><div class="nums strk"><div><b class="num">${s.n}</b><span>${wk(s.n)} in a row</span></div><div><b class="num">${s.best}</b><span>Best</span></div><div><b class="num">${ds.filter(d => lift.has(d) || move.has(d)).length}</b><span>Days this month</span></div></div>
+  ${full ? `<div class="bar"><button class="ic" data-a="calm" data-v="1" aria-label="Month before">${I.left}</button><h3>${a.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h3><button class="ic" data-a="calm" data-v="-1" ${calm ? '' : 'disabled'} aria-label="Month after">${I.right}</button></div>` : ''}
+  <div class="cal">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<span class="dim">${d}</span>`).join('')}${full ? '<span></span>'.repeat(pad) + ds.map(dot).join('') : [...Array(7)].map((_, i) => dot(shift(monday(today), i))).join('')}</div>
+  ${full ? '<p class="dim calkey"><i class="lift"></i>Workout<i class="move"></i>Run or swim</p>' : ''}
+  ${paused() ? `<p class="dim">Your streak is paused, so missed weeks don't count against you.</p><button class="sec" data-a="unpause">Resume my streak</button>` : `<p class="dim">${!s.n ? 'Train once this week to start a streak.' : s.now ? "This week is done. One workout, run or swim a week keeps it going." : 'Train once before Sunday night to keep it going.'}</p>${s.best && full ? `<button class="link" style="justify-self:start" data-a="pause">Sick or away? Pause it</button>` : ''}`}${moreBtn('cal', 'Full calendar')}</section>`;
 }
 function pauseSheet() {
   const s = streak(), m = monday(key());
@@ -489,12 +493,11 @@ let range = 'all';
 function lifted() {
   const now = new Date(), from = { week: shift(key(), -6), month: key(new Date(now.getFullYear(), now.getMonth(), 1)), year: `${now.getFullYear()}-01-01`, all: '' }[range];
   const l = S.workouts.filter(w => w.d >= from), sum = l.reduce((t, w) => t + volume(w), 0), top = l.reduce((a, w) => !a || volume(w) > volume(a) ? w : a, null), max = top ? volume(top) : 0, u = totalUnit();
-  return `<section class="card span"><h2>Total weight lifted</h2><div class="seg" role="group" aria-label="Time range">${[['week', '7 days'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time']].map(([k, n]) => `<button data-a="range" data-v="${k}" aria-pressed="${k === range}">${n}</button>`).join('')}</div>
-  <div class="seg" role="group" aria-label="Weight unit">${[['kg', 'Kilograms'], ['lb', 'Pounds'], ['t', 'Tonnes']].map(([k, n]) => `<button data-a="unit" data-v="${k}" aria-pressed="${k === u}">${n}</button>`).join('')}</div>
+  return `<section class="card span" id="c-lifted"><h2>Total weight lifted</h2><div class="seg" role="group" aria-label="Time range">${[['week', '7 days'], ['month', 'Month'], ['year', 'Year'], ['all', 'All time']].map(([k, n]) => `<button data-a="range" data-v="${k}" aria-pressed="${k === range}">${n}</button>`).join('')}</div>
   <p><b class="num" id="sum" style="font-size:52px">${tot(sum)}</b> ${u}</p>
-  ${l.length ? `<p class="dim">${l.length} session${l.length === 1 ? '' : 's'}, average ${tot(sum / l.length)} ${u}. Biggest: ${esc(top.n)}, ${tot(max)} ${u} on ${short(top.d)}.</p>
-  <div class="list">${l.slice(0, 10).map(w => `<button class="row vol" data-a="workout" data-v="${esc(w.id)}"><span>${esc(w.n)}<small> ${short(w.d)}</small><i style="width:${max ? volume(w) / max * 100 : 0}%"></i></span><b>${tot(volume(w))}</b></button>`).join('')}</div>${l.length > 10 ? `<p class="dim">Showing the latest 10. The total counts all ${l.length}.</p>` : ''}` : '<p class="dim">No finished sessions in this range yet.</p>'}
-  <p class="dim">Weight × reps for every working set. Warm-ups and bodyweight sets aren't counted. For dumbbells, log both together if you want both counted.</p></section>`;
+  ${l.length ? `<p class="dim">${l.length} session${l.length === 1 ? '' : 's'}, average ${tot(sum / l.length)} ${u}. Biggest: ${esc(top.n)}, ${tot(max)} ${u} on ${short(top.d)}.</p>${!wide.has('lifted') ? '' : `
+  <div class="list">${l.slice(0, 10).map(w => `<button class="row vol" data-a="workout" data-v="${esc(w.id)}"><span>${esc(w.n)}<small> ${short(w.d)}</small><i style="width:${max ? volume(w) / max * 100 : 0}%"></i></span><b>${tot(volume(w))}</b></button>`).join('')}</div>${l.length > 10 ? `<p class="dim">Showing the latest 10. The total counts all ${l.length}.</p>` : ''}
+  <p class="dim">Weight × reps for every working set. Warm-ups and bodyweight sets aren't counted. For dumbbells, log both together if you want both counted.</p>`}${moreBtn('lifted', 'Each workout')}` : '<p class="dim">No finished sessions in this range yet.</p>'}</section>`;
 }
 /* one point per day for an exercise, oldest first */
 const METRICS = { top: ['Heaviest', x => out(Math.max(...x.map(s => s.w)))], one: ['Est. 1-rep max', x => out(Math.max(...x.map(e1)))], vol: ['Total lifted', x => Math.round(out(x.reduce((t, s) => t + s.w * s.r, 0)))], reps: ['Best reps', x => Math.max(...x.map(s => s.r))] };
@@ -511,8 +514,8 @@ function spark(v) {
   return `<svg class="spark" viewBox="0 0 80 32" aria-hidden="true"><polyline points="${xy.map(p => p.join(' ')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${xy.at(-1)[0]}" cy="${xy.at(-1)[1]}" r="3.5" fill="currentColor"/></svg>`;
 }
 function exerciseGraphs() {
-  const names = [...new Set(S.workouts.flatMap(w => w.x.map(x => x.n)))].filter(n => liftHistory(n).length);
-  return `<section class="card span"><h2>Exercise progress</h2>${names.length ? `<p class="dim">Latest session against the one before. Tap an exercise for its graphs.</p><div class="list two">${names.map(n => { const k = mainMetric(n), v = points(n, k).map(p => p[1]), u = k === 'top' ? S.set.unit : COUNT[countOf(n)][1]; return `<button class="row" data-a="graph" data-v="${esc(n)}"><span><b>${esc(n)}</b><small>${change(v.at(-1), v.at(-2), u)}</small></span>${spark(v)}<b>${v.at(-1)} ${u}</b></button>`; }).join('')}</div>` : '<p class="dim">Finish a workout and each exercise gets its own graph here.</p>'}</section>`;
+  const names = [...new Set(S.workouts.flatMap(w => w.x.map(x => x.n)))].filter(n => liftHistory(n).length), few = wide.has('graphs') ? names : names.slice(0, 5); // latest workout first
+  return `<section class="card span" id="c-graphs"><h2>Exercise progress</h2>${names.length ? `<p class="dim">Latest session against the one before. Tap an exercise for its graphs.</p><div class="list two">${few.map(n => { const k = mainMetric(n), v = points(n, k).map(p => p[1]), u = k === 'top' ? S.set.unit : COUNT[countOf(n)][1]; return `<button class="row" data-a="graph" data-v="${esc(n)}"><span><b>${esc(n)}</b><small>${change(v.at(-1), v.at(-2), u)}</small></span>${spark(v)}<b>${v.at(-1)} ${u}</b></button>`; }).join('')}</div>${names.length > 5 ? moreBtn('graphs', `See all ${names.length}`) : ''}` : '<p class="dim">Finish a workout and each exercise gets its own graph here.</p>'}</section>`;
 }
 function graph(name, k = mainMetric(name)) {
   const h = liftHistory(name), p = points(name, k), c = COUNT[countOf(name)], u = k === 'reps' ? c[1] : S.set.unit, show = Object.entries(METRICS).filter(([m]) => m === 'reps' || countOf(name) !== 'm');
@@ -544,11 +547,12 @@ function freshCard() {
   const h = '<h2>Muscle freshness</h2>'; if (!S.workouts.length && !S.cardio.length) return `<section class="card span">${h}<p class="dim">Finish a workout and this shows which muscles need rest and which are ready.</p></section>`;
   const f = freshness(), w = [[], []]; w.of = m => { const g = FRESH.find(x => x[1].includes(m)); return g ? freshTone(f[g[0]]) : 'mus'; };
   const l = Object.entries(f).filter(([n, v]) => v < .85).sort((a, b) => a[1] - b[1]), ok = FRESH.map(x => x[0]).filter(n => f[n] >= .85 && !['Inner thighs', 'Shins'].includes(n));
-  return `<section class="card span">${h}<div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div>
+  const full = wide.has('fresh');
+  return `<section class="card span" id="c-fresh">${h}<div class="maps">${[0, 1].map(b => `<figure><svg viewBox="-46 0 92 200" aria-hidden="true">${bodyMap(w, b)}</svg><figcaption>${b ? 'Back' : 'Front'}</figcaption></figure>`).join('')}</div>
   <p class="dim frkey"><i class="tired"></i>Needs rest<i class="nearly"></i>Nearly ready<i class="fresh"></i>Ready</p>
-  ${l.map(([n, v]) => `<div class="mus frow"><span>${n}</span><div><i class="${freshTone(v)}" style="width:${Math.max(3, v * 100)}%"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}
+  ${!full ? '' : l.map(([n, v]) => `<div class="mus frow"><span>${n}</span><div><i class="${freshTone(v)}" style="width:${Math.max(3, v * 100)}%"></i></div><b>${Math.round(v * 100)}%</b></div>`).join('')}
   ${ok.length ? `<p><b>Ready to train:</b> ${l.length ? ok.join(', ').replace(/, (\w)/g, (_, c) => ', ' + c.toLowerCase()) : 'everything'}</p>` : ''}
-  <p class="dim">A rough guess from your sets, runs and swims over the last 3 days. If something is still sore, trust your body.</p></section>`;
+  ${full || !l.length ? "<p class=\"dim\">A rough guess from your sets, runs and swims over the last 3 days. If something is still sore, trust your body.</p>" : ''}${l.length ? moreBtn('fresh', 'Each muscle') : ''}</section>`;
 }
 /* ---------- monthly and yearly recap ---------- */
 let recBy = 'm', recAgo = 0; // m or y, and how many back from this one
@@ -575,12 +579,12 @@ const recNums = r => [[r0(r.l.length), r.l.length === 1 ? 'workout' : 'workouts'
 const recBarName = r => `${r.kg ? `Weight lifted, ${totalUnit()}` : 'Sessions'}, each ${r.year ? 'month' : 'week'}`;
 function recapCard() {
   const r = recap(), max = Math.max(1, ...r.bars.map(b => b[1])), any = r.l.length || r.c.length, small = v => !v ? '' : !r.kg ? v : S.set.tonnes ? r1(v / 1000) : out(v) >= 1e4 ? Math.round(out(v) / 1000) + 'k' : out(v) >= 1000 ? r1(out(v) / 1000) + 'k' : r0(out(v));
-  return `<section class="card span"><h2>Recap</h2><div class="seg" role="group" aria-label="Recap length">${[['m', 'Month'], ['y', 'Year']].map(([v, n]) => `<button data-a="recby" data-v="${v}" aria-pressed="${v === recBy}">${n}</button>`).join('')}</div>
+  return `<section class="card span" id="c-recap"><h2>Recap</h2><div class="seg" role="group" aria-label="Recap length">${[['m', 'Month'], ['y', 'Year']].map(([v, n]) => `<button data-a="recby" data-v="${v}" aria-pressed="${v === recBy}">${n}</button>`).join('')}</div>
   <div class="bar"><button class="ic" data-a="recgo" data-v="1" ${r.older ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} before">${I.left}</button><h3>${r.title}${r.ago ? '' : ' so far'}</h3><button class="ic" data-a="recgo" data-v="-1" ${r.ago ? '' : 'disabled'} aria-label="${r.year ? 'Year' : 'Month'} after">${I.right}</button></div>
   ${!any ? '<p class="dim">Nothing logged here. Finished workouts, runs and swims show up in your recap.</p>' : `<div class="nums strk">${recNums(r).map(([v, n]) => `<div><b class="num">${v}</b><span>${n}</span></div>`).join('')}</div>
   <h3>${recBarName(r)}</h3><div class="week" style="grid-template-columns:repeat(${r.bars.length},1fr);gap:${r.year ? 4 : 8}px">${r.bars.map(([n, v]) => `<div><span>${small(v)}</span><i style="height:${v / max * 70}%"></i><span class="dim">${n}</span></div>`).join('')}</div>
-  ${r.more == null ? '' : `<p class="dim">${r.more ? `${Math.abs(r.more)}% ${r.more > 0 ? 'more' : 'less'} weight lifted than` : 'The same weight lifted as'} the ${r.year ? 'year' : 'month'} before.</p>`}
-  <div class="list">${recFacts(r).map(([t, d]) => `<div class="row"><span><b>${t}</b><small>${esc(d)}</small></span></div>`).join('')}</div><button class="pri" data-a="recpic">Make a picture to share</button>`}</section>`;
+  ${!wide.has('recap') ? '' : `${r.more == null ? '' : `<p class="dim">${r.more ? `${Math.abs(r.more)}% ${r.more > 0 ? 'more' : 'less'} weight lifted than` : 'The same weight lifted as'} the ${r.year ? 'year' : 'month'} before.</p>`}
+  <div class="list">${recFacts(r).map(([t, d]) => `<div class="row"><span><b>${t}</b><small>${esc(d)}</small></span></div>`).join('')}</div><button class="pri" data-a="recpic">Make a picture to share</button>`}${moreBtn('recap', 'Highlights and picture')}`}</section>`;
 }
 async function recapPic() { // drawn on the phone. The picture is ready before Share is tapped, because iPhones only open sharing straight after a tap.
   const r = recap(), W = 1080, H = 1350, cv = document.createElement('canvas'), x = cv.getContext('2d'), P = 84; cv.width = W; cv.height = H;
@@ -1214,8 +1218,9 @@ function targets() {
 }
 function units() {
   const s = S.set, opt = (v, t, on) => `<option value="${v}" ${on ? 'selected' : ''}>${t}</option>`;
-  subpage('Units', `<label>Weight<select id="su">${opt('lb', 'Pounds', s.unit !== 'kg')}${opt('kg', 'Kilograms', s.unit === 'kg')}</select></label><label>Distance and speed<select id="sm">${opt('', 'Kilometres', !s.miles)}${opt('1', 'Miles', s.miles)}</select></label><p class="dim">Your logs are converted, so you can switch any time.</p>`);
-  $('#su').onchange = e => { s.unit = e.target.value; s.tonnes = false; changed(); };
+  subpage('Units', `<label>Weight<select id="su">${opt('lb', 'Pounds', s.unit !== 'kg')}${opt('kg', 'Kilograms', s.unit === 'kg')}</select></label><label>Distance and speed<select id="sm">${opt('', 'Kilometres', !s.miles)}${opt('1', 'Miles', s.miles)}</select></label><label>Weight totals<select id="st">${opt('', 'Same as weight', !s.tonnes)}${opt('1', 'Tonnes', s.tonnes)}</select></label><p class="dim">Your logs are converted, so you can switch any time.</p>`);
+  $('#su').onchange = e => { s.unit = e.target.value; changed(); };
+  $('#st').onchange = e => { s.tonnes = !!e.target.value; changed(); };
   $('#sm').onchange = e => { s.miles = !!e.target.value; changed(); };
 }
 /* the automatic backup lives in friends.js, next to the login. This phone's side of it is kept apart from the logs */
@@ -1293,13 +1298,9 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02d', list: [
-  ['Automatic backup', 'Keep a private copy of everything online, saved by itself. It is off until you turn it on.', 'Settings, Backup'],
-  ['Choose your tabs', 'Turn off the tabs you do not use, and pick which one the app opens on. Your logs are kept, and you can turn a tab back on any time.', 'Settings, Menu and pages'],
-  ['Choose what shows on each page', 'Hide things like water, the training calendar or the recap.', 'Settings, Menu and pages'],
-  ['Back to your workout', 'Go to another tab during a workout or run, and a bar above the menu takes you back to where you were.', 'Any other tab, during a workout'],
-  ['Settings during a workout', 'The Settings button now stays at the top while you train.', 'Train, during a workout'],
-  ['A shorter Settings page', 'Settings are grouped by name, so they are quicker to find.', 'Settings']
+const NEWS = { id: '2027-01-02f', list: [
+  ['A much shorter Progress page', 'Each card shows the main thing first. Tap the button at the bottom of a card for the rest. Nothing was removed.', 'Progress, Weightlifting'],
+  ['Kilograms, pounds and tonnes', 'You now choose these in one place, so the extra buttons on Progress are gone.', 'Settings, Units']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1354,7 +1355,7 @@ const A = {
   movedone: () => { const m = S.move; if (m.at) { m.held += Date.now() - m.at; m.at = 0; } changed(); moveSheet(m.k, { s: Math.max(1, Math.round(m.held / 1000)) }, true); },
   movedrop: () => { const m = S.move; S.move = null; changed(); toast('Discarded', () => S.move ||= m); },
   movedel: v => { const c = S.cardio.find(c => c.id === v); S.cardio = S.cardio.filter(x => x !== c); closeSheet(); changed(); toast(`${MOVES[c.k][0]} deleted`, () => { S.cardio.push(c); S.cardio.sort((a, b) => b.at - a.at); }); },
-  unit: v => { S.set.tonnes = v === 't'; if (v !== 't') S.set.unit = v; changed(); },
+  more: v => { if (wide.has(v)) wide.delete(v); else wide.add(v); if (v === 'cal') calm = 0; render(); const c = $('#c-' + v); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' }); $(`[data-a=more][data-v=${v}]`)?.focus({ preventScroll: true }); },
   range: v => { range = v; render(); },
   usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
