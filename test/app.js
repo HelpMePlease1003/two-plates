@@ -91,6 +91,7 @@ const muscle = n => FORMS[n]?.m || groupOf(ownEx(n)?.m) || 'Other';
 // What a set counts: r reps, s seconds, m minutes. Warm-up moves have no weight box.
 const countOf = n => FORMS[n]?.u || ownEx(n)?.u || (muscle(n) === 'Cardio' ? 'm' : 'r'), COUNT = { r: ['Reps', 'reps', 10], s: ['Seconds', 'sec', 30], m: ['Minutes', 'min', 15] };
 const restOf = n => S.rests[n] ?? S.set.rest; // seconds of rest after a set, 0 for none
+const KIND = { W: 'warm-up', D: 'drop set', F: 'to failure' }, plain = s => !s.t || s.t === 'F'; // what a set can be marked as. Plain: a normal working set, also when taken to failure
 const isWarm = x => !!x.s.length && x.s.every(s => s.t === 'W'), noLoad = n => muscle(n) === 'Warm-up';
 const noBox = n => noLoad(n) || muscle(n) === 'Cardio' && countOf(n) !== 'm'; // no weight box
 /* Cardio machines: what can be typed in besides the minutes. Speed is stored in km/h and distance in metres.
@@ -266,6 +267,7 @@ const goCard = () => `<section class="hero go"><h2>${tday ? 'What did you train?
 const readyOf = t => { const p = TYPES.find(x => x[0] === t)[1]; return p ? packOf(p).filter(r => r.n.startsWith(t + ' ')).map(r => planW(r.id)) : []; };
 const lastOf = t => S.workouts.find(w => w.x.length && (w.n === t || readyOf(t).some(r => r.n === w.n)));
 const again = w => w.x.map(({ n, s }) => { const l = s.filter(s => s.t !== 'W'), warm = !l.length, u = warm ? s : l; return [n, u.length, u[0].r, ...(warm ? ['W'] : [])]; }); // a finished workout as one to start
+const redrop = w => { S.active.x.forEach((x, i) => { const l = w.x[i].s, work = l.filter(s => s.t !== 'W'); (x.s.length === l.length ? l : work).forEach((s, j) => { if (isDrop(s)) x.s[j].t = 'D'; }); }); changed(); }; // drop sets come back when a workout is repeated
 function goType(t) {
   const ready = readyOf(t), w = lastOf(t), names = l => esc(l.map(x => x[0]).join(', ')); if (!ready.length && !w) return goStart(t);
   openSheet(t, `<button type="button" class="pri" data-a="gostart" data-v="${t}">Choose my own exercises</button><div class="list">${w ? `<button type="button" class="row" data-a="goagain" data-v="${t}"><span><b>Same as last time</b><small>${short(w.d)}: ${names(again(w))}</small></span>${I.right}</button>` : ''}${ready.map(r => `<button type="button" class="row" data-a="insteadgo" data-v="${r.id}"><span><b>${esc(r.n)}</b><small>${names(r.x)}</small></span>${I.right}</button>`).join('')}</div>`);
@@ -323,6 +325,11 @@ function pairSheet(i) {
   const a = S.active.x, x = a[i], l = a.map((o, k) => [o, k]).filter(([o]) => o !== x && o.n !== x.n && canPair(o) && !mate(o));
   openSheet('Make a superset', `<p class="dim">Do ${esc(x.n)} and one more back to back. The rest timer waits until you have done both.</p>${l.length ? `<div class="list">${l.map(([o, k]) => `<button type="button" class="row" data-a="pairgo" data-v="${i}.${k}">${formSvg(o.n) || '<i class="thumb"></i>'}<span><b>${esc(o.n)}</b><small>${plural(o.s.length, 'set')}</small></span></button>`).join('')}</div>` : '<p>Add another exercise to this workout first, then pair them here.</p>'}`);
 }
+function typeSheet(i) {
+  const x = S.active.x[i];
+  openSheet('Set types', `<p class="dim">${esc(x.n)}</p>${x.s.map((s, j) => `<div class="stype" role="group" aria-label="Set ${j + 1}"><b>Set ${j + 1}</b><div class="seg">${[['', 'Normal'], ['W', 'Warm-up'], ['D', 'Drop'], ['F', 'Failure']].map(([t, n]) => `<button type="button" data-a="typepick" data-v="${i}.${j}.${t}" aria-pressed="${(s.t || '') === t}" ${t === 'D' && !j ? 'disabled' : ''}>${n}</button>`).join('')}</div></div>`).join('')}
+  <p class="dim">Warm-up: not counted in your totals.<br>Drop: a lighter set straight after the one before, no rest.<br>Failure: you kept going until you couldn't do another rep.</p><button type="button" class="pri" data-a="close">Done</button>`);
+}
 function movePart(i, d) { // a superset moves as one, past a whole superset too. Inside it the two swap places
   const l = S.active.x, x = l[i], m = mate(x); if (m && l[i + d] === m) { [l[i], l[i + d]] = [m, x]; return; }
   const own = m ? l.filter(o => o === x || o === m) : [x], rest = l.filter(o => !own.includes(o)), edge = d < 0 ? l[l.indexOf(own[0]) - 1] : l[l.indexOf(own.at(-1)) + 1]; if (!edge) return;
@@ -330,7 +337,7 @@ function movePart(i, d) { // a superset moves as one, past a whole superset too.
 }
 const changedPlan = a => { const r = a?.src && planW(a.src); return !!r && !!a.x.length && a.x.map(x => x.n).join('|') !== r.x.map(x => x[0]).join('|'); };
 function keepPlan(a) {
-  const id = a.src, r = planW(id), x = a.x.map(x => { const o = r.x.find(o => o[0] === x.n); return o || [x.n, x.s.length, x.r || x.s.find(s => s.r)?.r || COUNT[countOf(x.n)][2], ...(isWarm(x) ? ['W'] : [])]; });
+  const id = a.src, r = planW(id), x = a.x.map(x => { const o = r.x.find(o => o[0] === x.n); return o || [x.n, x.s.filter(s => !isDrop(s)).length || x.s.length, x.r || x.s.find(s => s.r)?.r || COUNT[countOf(x.n)][2], ...(isWarm(x) ? ['W'] : [])]; });
   const own = S.routines.find(r => r.id === id); if (own) { const was = own.x; own.x = x; return () => { own.x = was; }; }
   const was = S.plan.edit?.[id]; S.plan.edit = { ...S.plan.edit, [id]: x }; return () => { was ? S.plan.edit[id] = was : delete S.plan.edit[id]; };
 }
@@ -382,14 +389,14 @@ function viewTrain() {
     const m = mate(x), pairAt = m ? a.x[i + 1] === m ? 'pair1' : a.x[i - 1] === m ? 'pair2' : '' : '';
     return `<section class="card ${pairAt}" id="ex${i}"><div class="bar">${FORMS[x.n] ? `<button class="pic" data-a="form" data-v="${esc(x.n)}" aria-label="How to do ${esc(x.n)}">${formSvg(x.n)}</button>` : ''}<div class="exname"><h3>${esc(x.n)}</h3>${m ? `<small>Superset with ${esc(m.n)}</small>` : ''}</div>${warm ? '<span class="tag">Warm-up</span>' : ''}<button class="ic dots" data-a="exmenu" data-v="${i}" aria-label="Form, graph, rest and more for ${esc(x.n)}">${I.dots}</button></div>
     ${c === 'm' ? x.s.map((s, j) => cardioBox(x, i, s, j, pr[j], cut)).join('') : `${tipRow(x, i)}<div class="set head ${bare ? 'bare' : ''}"><span>Set</span>${bare ? '' : `<span>${S.set.unit}</span>`}<span>${COUNT[c][0]}</span><span>${a.edit ? 'Remove' : 'Done'}</span></div>
-    ${x.s.map((s, j) => { const p = pr[j]; return `<div class="set ${s.ok ? 'ok' : ''} ${bare ? 'bare' : ''}"><button data-a="settype" data-v="${i}.${j}" aria-label="Set ${j + 1} type: ${{ W: 'warm-up', D: 'drop set' }[s.t] || 'normal'}. Tap to change">${s.t || j + 1}</button>
+    ${x.s.map((s, j) => { const p = wasSet(x, j, pr); return `<div class="set ${s.ok ? 'ok' : ''} ${bare ? 'bare' : ''}"><button data-a="settype" data-v="${i}.${j}" aria-label="Set ${j + 1} type: ${KIND[s.t] || 'normal'}. Tap to change">${s.t || j + 1}</button>
     ${bare ? '' : `<input inputmode="decimal" data-s="${i}.${j}.w" aria-label="Weight, set ${j + 1}" value="${s.w == null ? '' : out(s.w)}" placeholder="${a.edit ? 0 : (g => g == null ? loaded(x.n) ? '–' : 0 : out(g))(greyW(x, j, pr))}">`}<input inputmode="numeric" data-s="${i}.${j}.r" aria-label="${COUNT[c][0]}, set ${j + 1}" value="${s.r ?? ''}" placeholder="${a.edit ? '–' : p?.r || x.r || 0}">
     ${a.edit ? cut(j) : `<button class="ic tick" data-a="tick" data-v="${i}.${j}" aria-pressed="${!!s.ok}" aria-label="Set ${j + 1} done">${I.tick}</button>`}</div>`; }).join('')}`}
     ${pr.length ? `<p class="dim">${a.edit ? 'The time before' : 'Last time'}: ${esc(setsText(x.n, pr))}</p>` : ''}
     <div class="btns"><button class="sec" data-a="addset" data-v="${i}">Add ${c === 'm' ? 'interval' : 'set'}</button>${x.s.length > 1 && !a.edit ? `<button class="sec" data-a="rmset" data-v="${i}">Remove last</button>` : ''}</div></section>`;
   }).join('')}
-  ${PLUS('addex')}${a.edit ? `<div class="card span">${lateWarm}<button class="pri" data-a="finish">Save changes</button><button class="link" data-a="discard">Cancel editing</button><p class="dim">Tap a set number to mark it W (warm-up) or D (drop set).</p></div>` : `<div class="card span">${lateWarm}${changedPlan(a) ? `<label class="check"><input type="checkbox" id="keep" ${a.keep === false ? '' : 'checked'}><span>Keep these exercises for my next ${esc(planW(a.src).n)} days</span></label>` : ''}<label>Time spent, minutes<input id="pmin" inputmode="numeric" placeholder="Optional" value="${a.mins || ''}"></label>${a.d || !timing() ? '' : `<p class="dim" style="margin-top:-6px">Leave it empty to use the timer${S.set.restIn === false ? ', without rest' : ''}: <span id="elm"></span>&nbsp;min.</p>`}<button class="pri" data-a="finish">${a.d ? `Save to ${short(a.d)}` : 'Finish workout'}</button><button class="link del" data-a="discard">Discard workout</button>
-  <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up) or D (drop set).</p></div>`}</div>`;
+  ${PLUS('addex')}${a.edit ? `<div class="card span">${lateWarm}<button class="pri" data-a="finish">Save changes</button><button class="link" data-a="discard">Cancel editing</button><p class="dim">Tap a set number to mark it W (warm-up), D (drop set) or F (to failure).</p></div>` : `<div class="card span">${lateWarm}${changedPlan(a) ? `<label class="check"><input type="checkbox" id="keep" ${a.keep === false ? '' : 'checked'}><span>Keep these exercises for my next ${esc(planW(a.src).n)} days</span></label>` : ''}<label>Time spent, minutes<input id="pmin" inputmode="numeric" placeholder="Optional" value="${a.mins || ''}"></label>${a.d || !timing() ? '' : `<p class="dim" style="margin-top:-6px">Leave it empty to use the timer${S.set.restIn === false ? ', without rest' : ''}: <span id="elm"></span>&nbsp;min.</p>`}<button class="pri" data-a="finish">${a.d ? `Save to ${short(a.d)}` : 'Finish workout'}</button><button class="link del" data-a="discard">Discard workout</button>
+  <p class="dim">Grey numbers are last time's. Tick a set without typing to repeat them. Tap a set number to mark it W (warm-up), D (drop set) or F (to failure).</p></div>`}</div>`;
   const item = (a, i, t, d) => `<button class="row" data-a="${a}">${i}<span><b>${t}</b><small>${d}</small></span>${I.right}</button>`, n = S.workouts.length;
   return `<header class="top"><div class="bar"><button class="plan" data-a="plan" aria-label="${S.plan ? `Split: ${esc(plan().n)}. Change split` : 'Choose split'}">${LOGO}<span>${S.plan ? esc(plan().n) : 'Choose split'} ${I.right.replace('<svg', '<svg class="go"')}<small>${going() ? 'No set days' : S.plan ? 'Weekly split' : 'Tap to pick your week'}</small></span></button><button class="ic" data-a="settings" aria-label="Settings">${I.gear}</button></div>${trainTabs()}</header>
   <div class="wrap">${S.move ? `<button class="sec" data-a="area" data-v="fit">Back to your ${MOVES[S.move.k][0].toLowerCase()}, still timing</button>` : ''}${dateRow()}${heroCard()}${safeTip()}
@@ -402,9 +409,9 @@ function stepOf(n) { // smallest sensible jump, in the unit on screen
 }
 function nextWeight(x) { // {w: weight in the unit on screen, up, t: headline, d: reason}, or null
   if (S.set.tips === false || S.active.d || !(x.r > 0) || isWarm(x) || noLoad(x.n) || countOf(x.n) !== 'r' || /assisted/i.test(x.n)) return null;
-  const h = [], plan = x.s.filter(s => !s.t).length;
+  const h = [], plan = x.s.filter(plain).length;
   for (const w of S.workouts) {
-    const s = w.x.filter(y => y.n === x.n).flatMap(y => y.s).filter(s => !s.t && s.w > 0 && s.r > 0); if (!s.length) continue;
+    const s = w.x.filter(y => y.n === x.n).flatMap(y => y.s).filter(s => plain(s) && s.w > 0 && s.r > 0); if (!s.length) continue;
     const top = Math.max(...s.map(s => s.w)); h.push({ d: w.d, top, hit: s.length >= Math.min(2, plan) && s.every(s => s.w < top || s.r >= x.r) }); if (h.length === 3) break;
   }
   if (!h.length) return null;
@@ -415,8 +422,8 @@ function nextWeight(x) { // {w: weight in the unit on screen, up, t: headline, d
   return { w: W, t: `Stay on ${W} ${u}`, d: `Get ${x.r} reps on every set, then go up.` };
 }
 function tipRow(x, i) {
-  if (x.s.some(s => s.ok && !s.t)) return ''; const t = nextWeight(x); if (!t) return '';
-  const open = x.s.filter(s => !s.ok && !s.t), set = open.length && open.every(s => s.w != null && Math.abs(out(s.w) - t.w) < .06);
+  if (x.s.some(s => s.ok && plain(s))) return ''; const t = nextWeight(x); if (!t) return '';
+  const open = x.s.filter(s => !s.ok && plain(s)), set = open.length && open.every(s => s.w != null && Math.abs(out(s.w) - t.w) < .06);
   return `<div class="tip"><span><b>${t.up ? `${t.t} ${t.w} ${S.set.unit}${t.t === 'Try' ? ' today' : ''}` : t.t}</b><small>${t.d}</small></span>${t.up && open.length ? set ? '<span class="tag">Filled in</span>' : `<button class="sec" data-a="usew" data-v="${i}">Use it</button>` : ''}</div>`;
 }
 /* ---------- training calendar and weekly streak ---------- */
@@ -1136,14 +1143,21 @@ function saveEdit() {
 }
 // The grey weight in an empty box: last time's for that set, else the one from the set before it today. Null when there is nothing to go on
 const loaded = n => countOf(n) !== 'm' && !noBox(n) && !!(FORMS[n]?.gear || /leg press|hack squat|pendulum|leg extension|leg curl|thigh machine|seated calf|sled/i.test(n)); // lifts that make no sense without a weight
+const isDrop = s => s?.t === 'D', wasSet = (x, j, l = last(x.n)) => isDrop(l[j]) === isDrop(x.s[j]) ? l[j] : undefined; // the same set last time. A drop set is only compared with a drop set
+function lighter(n, w) { // about 20% off, on a weight you can load. Null when there is nothing to take off
+  if (!(w > 0) || /assisted/i.test(n)) return null; const st = stepOf(n), W = out(w), v = r1(Math.min(Math.round(W * .8 / st) * st, W - st)); return v > 0 ? into(v) : null;
+}
 function greyW(x, j, l = last(x.n)) {
-  const p = l[j]?.w, b = x.s[j - 1], up = b && (b.t || '') === (x.s[j].t || '') ? b.w ?? greyW(x, j - 1, l) : null;
+  const p = wasSet(x, j, l)?.w, d = isDrop(x.s[j]); let k = j - 1; if (!d) while (isDrop(x.s[k])) k--; // a normal set looks past the drop sets before it
+  const b = x.s[k], from = b && (d || (b.t === 'W') === (x.s[j].t === 'W')) ? b.w ?? greyW(x, k, l) : null;
+  if (d) return p > 0 && p < from ? p : lighter(x.n, from) ?? (from === 0 ? 0 : p ?? null);
+  const up = from;
   return p || (p === 0 && FORMS[x.n]?.gear !== 'bar') ? p : up ?? null; // a barbell never weighs 0
 }
 const noW = (x, s) => s.w == null && loaded(x.n);
 const askW = x => { $('#ex' + S.active.x.indexOf(x))?.scrollIntoView({ block: 'center' }); toast(`${x.n}: enter the weight first, or 0 for none`); };
 function fillSet(x, s, j) { // boxes left empty take the grey numbers
-  const p = last(x.n)[j]; s.w ??= greyW(x, j); s.r ??= p?.r ?? (x.r || null); if (countOf(x.n) === 'm') for (const k of cardioKeys(x.n)) if (!CF[k][4]) s[k] ??= p?.[k]; return s;
+  const p = wasSet(x, j); s.w ??= greyW(x, j); s.r ??= p?.r ?? (x.r || null); if (countOf(x.n) === 'm') for (const k of cardioKeys(x.n)) if (!CF[k][4]) s[k] ??= p?.[k]; return s;
 }
 const unticked = () => S.active.x.flatMap(x => x.s.map((s, j) => [x, s, j]).filter(([, s]) => !s.ok && s.r > 0)); // typed in, but never ticked
 function askUnticked(l) {
@@ -1163,7 +1177,7 @@ function finish(sure) {
   S.workouts.unshift(w); S.workouts.sort((a, b) => b.at - a.at); if (a.p) { S.plan = { ...plan(), done: { ...plan().done, [a.p]: a.id } }; at7 = null; } S.active = null; setRest(0); save(); render(); scrollTo(0, 0); showWorkout(w, pr, !a.d); if (undo) toast(`Your next ${src} days will use these exercises`, undo);
 }
 const workoutLine = w => `${fmt(w.d)} · ${minsText(w)}${tot(volume(w))} ${totalUnit()} lifted`;
-const workoutSets = x => setsText(x.n, x.s, s => `${setText(x.n, s)}${s.t ? ` (${{ W: 'warm-up', D: 'drop' }[s.t]})` : ''}`);
+const workoutSets = x => setsText(x.n, x.s, s => `${setText(x.n, s)}${s.t ? ` (${s.t === 'D' ? 'drop' : KIND[s.t]})` : ''}`);
 function showWorkout(w, pr = [], fresh) { // fresh: it was finished just now
   const b = (a, t) => `<button type="button" class="sec" data-a="${a}" data-v="${esc(w.id)}">${t}</button>`, sets = sumBy(w.x, x => x.s.length), mins = w.end - w.at > 3e4 ? Math.max(1, Math.round((w.end - w.at) / 6e4)) : 0;
   openSheet(fresh ? `${w.n} done` : w.n, `${fresh ? `<div class="nums strk done3"><div><b class="num">${sets}</b><span>set${sets === 1 ? '' : 's'}</span></div><div><b class="num">${tot(volume(w))}</b><span>${totalUnit()} lifted</span></div>${mins ? `<div><b class="num">${mins}</b><span>minute${mins === 1 ? '' : 's'}</span></div>` : ''}</div>` : `<p class="dim">${workoutLine(w)}</p>`}${friends?.cheersFor(w.id) || ''}${pr.length ? `<p class="best">${I.cup}<b>New best: ${esc(pr.join(', '))}</b></p>` : ''}
@@ -1455,16 +1469,9 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-03b', list: [
+const NEWS = { id: '2027-01-03c', list: [
   ['Two Plates is now called Kilbo', 'New name and a new K logo. Your logs, friends and settings stay the same. An icon already on your Home Screen may keep the old look. Leave it there, because deleting it can delete your logs.', 'Everywhere', 1],
-  ['Supersets', 'Pair two exercises and do them back to back. The rest timer waits until both are done, and the pair is remembered.', 'The three dots on an exercise, during a workout'],
-  ['New bests as they happen', 'A small pop-up when you tick a set that beats your record. It now follows the same rule as your PRs, and counts extra reps on lifts without weight.', 'During a workout'],
-  ['No more 0 kg by accident', 'An empty box takes the weight from your last set. If there is nothing to go on, the app asks.', 'During a workout'],
-  ['A rest timer that stays', 'It keeps counting if the app closes, and the sound at the end is longer.', 'During a workout'],
-  ['Search your workout logs', 'Find a workout by name, exercise or month. Every workout is listed now, not only the last 200.', 'Train, then Workout logs'],
-  ['Keep your logs safe', 'A small reminder if backup is off, or if the app is not on your Home Screen. You can close it for good.', 'Train'],
-  ['Opens faster on bad signal', 'The app no longer waits for the internet before it opens.', 'Everywhere'],
-  ['Back closes the pop-up', 'The Back button on your phone no longer leaves the app when something is open.', 'Android phones and browsers']
+  ['Drop sets and set types', 'Add a drop set in one tap. It suggests a lighter weight and skips the rest before it. You can also mark sets as warm-up or to failure.', 'The three dots on an exercise, during a workout']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1494,22 +1501,29 @@ const A = {
   water: v => { const d = editDay(date); d.water = Math.max(0, (d.water || 0) + +v); changed(); if (sheet.open) daySheet(); else toast(`Water: ${d.water} glass${d.water === 1 ? '' : 'es'}`, () => d.water--); },
   weigh: () => { const k = date; openSheet('Body weight', `${field('bw', `${dayName(k)}, ${S.set.unit}`, day(k).kg ? out(day(k).kg) : '')}<button class="pri">Save weight</button>`); sheet.onsub = () => { const w = into(F('bw')); if (w && (w < 20 || w > 400)) return toast('Check that number'); editDay(k).kg = w || undefined; closeSheet(); changed(); }; $('#bw').focus(); },
   torch: () => { const t = cam?.getVideoTracks()[0]; if (t) t.applyConstraints({ advanced: [{ torch: sheet.lit = !sheet.lit }] }).catch(() => {}); },
-  gotype: goType, gostart: goStart, goagain: t => { const w = lastOf(t); closeSheet(); begin(w.n, again(w)); },
+  gotype: goType, gostart: goStart, goagain: t => { const w = lastOf(t); closeSheet(); begin(w.n, again(w)); redrop(w); },
   empty: () => begin('Workout', []), start: v => { const [id, w, i] = v.split('.'), r = i ? planW(id) : findW(id); if (!r) return; if (sheet.open) closeSheet(); begin(r.n, r.x, i ? `${w}.${i}` : null, i && id); },
   homehelp: homeHelp, hush: v => { const l = hushed(), put = l => { try { localStorage.setItem(KEY + '.hush', JSON.stringify(l)); } catch {} render(); }; put([...l, v]); toast(v === 'backup' ? 'Backup is always in Settings' : 'Hidden', () => put(l)); },
   tday: () => goDay(key()), instead: v => insteadSheet(v), pick: v => { backTo = () => pickSheet('own'); pickSheet(v); }, delask: v => askDelete(v), delyes: () => sheet.yes(), delno: () => sheet.no(), insteadgo: v => { const r = v && planW(v), p = !going() && inst.count ? inst.v : null; closeSheet(); begin(r ? r.n : 'Custom workout', r ? r.x : [], p, v); },
   resetday: v => { const id = v.split('.')[0], was = S.plan.edit[id]; delete S.plan.edit[id]; changed(); viewWorkout(v); toast('Original exercises are back', () => { S.plan.edit[id] = was; closeSheet(); }); },
   addset: v => { const s = S.active.x[+v].s, l = s.at(-1); s.push({ w: l?.w ?? null, r: null, ...(l?.t === 'W' && isWarm(S.active.x[+v]) ? { t: 'W' } : {}) }); changed(); }, rmset: v => { S.active.x[+v].s.pop(); changed(); }, editw: editWorkout, rename: renameLog,
   delset: v => { const [i, j] = at(v), a = S.active, x = a.x[i]; if (x.s.length === 1) return A.rmex(i); const [s] = x.s.splice(j, 1); changed(); toast('Removed', () => x.s.splice(j, 0, s)); },
-  settype: v => { const [i, j] = at(v), s = S.active.x[i].s[j]; s.t = { undefined: 'W', '': 'W', W: 'D', D: '' }[s.t]; changed(); },
+  settype: v => { const [i, j] = at(v), s = S.active.x[i].s[j]; s.t = { W: j ? 'D' : 'F', D: 'F', F: '' }[s.t] ?? 'W'; changed(); },
+  settypes: v => typeSheet(+v), typepick: v => { const [i, j, t] = v.split('.'); S.active.x[+i].s[+j].t = t; changed(); typeSheet(+i); $(`#sheet [data-v="${v}"]`)?.focus({ preventScroll: true }); },
+  adddrop: v => {
+    const x = S.active.x[+v], j = x.s.length, l = x.s[j - 1], s = { w: S.active.edit ? lighter(x.n, l.w) : null, r: null, t: 'D' }; x.s.push(s); unrest(`${v}.${j - 1}`); closeSheet(); changed();
+    toast(S.active.edit ? 'Drop set added' : `Drop set added, straight after set ${j}`, () => { const k = x.s.indexOf(s); if (k >= 0) x.s.splice(k, 1); });
+  },
   tick: v => {
     const [i, j] = at(v), x = S.active.x[i], s = x.s[j]; if (s.ok) { s.ok = 0; unrest(v); return changed(); }
     if (noW(x, fillSet(x, { ...s }, j))) { $(`[data-s="${i}.${j}.w"]`)?.focus(); return toast('Enter the weight first, or 0 for none'); }
     fillSet(x, s, j); if (!s.r) return toast(`Enter the ${COUNT[countOf(x.n)][0].toLowerCase()} first`); s.w ??= 0; s.ok = 1;
-    const m = S.active.d ? null : mate(x), half = m?.s[j] && !m.s[j].ok; // the other exercise of a superset still has this set to do, so no rest yet
-    const ms = s.t !== 'W' && countOf(x.n) !== 'm' ? Math.max(restOf(x.n), m ? restOf(m.n) : 0) * 1000 : 0; if (!S.active.d) restNow(half ? null : ms, x, s, v); if (!S.active.d) sound(); const top = !S.active.d && bestNow(x, s); changed(); $(`.tick[data-v="${v}"]`)?.classList.add('pop');
+    const drop = !S.active.d && isDrop(x.s[j + 1]) && !x.s[j + 1].ok; let b = j; while (b && isDrop(x.s[b])) b--; // b: the set these drop sets belong to
+    const m = S.active.d ? null : mate(x), half = !drop && m?.s[b] && !m.s[b].ok; // the other exercise of a superset still has this set to do, so no rest yet
+    const ms = s.t !== 'W' && countOf(x.n) !== 'm' ? Math.max(restOf(x.n), m ? restOf(m.n) : 0) * 1000 : 0; if (!S.active.d) restNow(half || drop ? null : ms, x, s, v); if (!S.active.d) sound(); const top = !S.active.d && bestNow(x, s); changed(); $(`.tick[data-v="${v}"]`)?.classList.add('pop');
     if (top) popup(`New best: ${setText(x.n, s)}, ${x.n}`);
-    if (half) toast(`Now ${m.n}, set ${j + 1}`); if (m) { const k = half ? j : m.s.findIndex(o => !o.ok); if (k >= 0) $(`.tick[data-v="${S.active.x.indexOf(m)}.${k}"]`)?.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); }
+    if (drop) { const w = x.s[j + 1].w ?? greyW(x, j + 1); toast(w > 0 ? `Drop to ${out(w)} ${S.set.unit}, no rest` : 'Now the drop set, no rest'); }
+    if (half) toast(`Now ${m.n}, set ${b + 1}`); if (m && !drop) { const k = half ? b : m.s.findIndex(o => !o.ok); if (k >= 0) $(`.tick[data-v="${S.active.x.indexOf(m)}.${k}"]`)?.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); }
   },
   ver: async v => {
     if (v === (TEST ? 'test' : 'live')) return; if (TEST) return location.assign('../');
@@ -1528,7 +1542,7 @@ const A = {
   movedel: v => { const c = S.cardio.find(c => c.id === v); S.cardio = S.cardio.filter(x => x !== c); closeSheet(); changed(); toast(`${MOVES[c.k][0]} deleted`, () => { S.cardio.push(c); S.cardio.sort((a, b) => b.at - a.at); }); },
   more: v => { if (wide.has(v)) wide.delete(v); else wide.add(v); if (v === 'cal') calm = 0; render(); const c = $('#c-' + v); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' }); $(`[data-a=more][data-v=${v}]`)?.focus({ preventScroll: true }); },
   range: v => { range = v; render(); },
-  usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && !s.t) s.w = into(t.w); }); changed(); },
+  usew: v => { const x = S.active.x[+v], t = nextWeight(x); if (t) x.s.forEach(s => { if (!s.ok && plain(s)) s.w = into(t.w); }); changed(); },
   restset: v => { const n = S.active.x[+v].n, now = S.rests[n]; openSheet('Rest after a set', `<p class="dim">For ${esc(n)}. It's remembered for next time.</p><div class="seg rests">${[['', `Usual, ${S.set.rest ? clock(S.set.rest) : 'off'}`], [0, 'Off'], ...[30, 60, 90, 120, 150, 180, 240, 300].map(s => [s, clock(s)])].map(([s, t]) => `<button type="button" data-a="restpick" data-v="${v}.${s}" aria-pressed="${s === (now ?? '')}">${t}</button>`).join('')}</div>`); },
   restpick: v => { const [i, s] = v.split('.'), n = S.active.x[+i].n; if (s === '') delete S.rests[n]; else S.rests[n] = +s; closeSheet(); changed(); },
   recby: v => { recBy = v; recAgo = 0; render(); }, recgo: v => { recAgo = Math.max(0, recAgo + +v); render(); }, recpic: recapPic, picshare: sharePic, piccopy: copyPic, pictab: v => { picTab = v; picOpts(); }, picset: picSet, picphoto: picPhoto, wshare: v => workoutPic(S.workouts.find(w => w.id === v), sheet.pr),
@@ -1544,7 +1558,7 @@ const A = {
   addex: v => exSheet(n => planEx(n), v === 'warm' ? 'Add warm-up' : 'Add exercise', v || 'main'), dayadd: v => exSheet(n => planEx(n, v), 'Add exercise'), daywarm: v => exSheet(n => planEx(n, v), 'Add warm-up', 'warm'), library: () => exSheet(n => formSheet(n), 'Exercise library'), form: (v, b) => formSheet(v, b.dataset.back), muscle: v => { exMuscle = v; exHead = ''; exOpen = false; sheet.exShow(); }, extab: v => { exTab = v; exMuscle = exHead = ''; exOpen = false; $('#xc').scrollLeft = 0; sheet.exShow(); },
   parts: v => { exOpen = !(exOpen && exMuscle === v); exMuscle = v; exHead = ''; sheet.exShow(); }, headpart: v => { exHead = exHead === v ? '' : v; sheet.exShow(); }, graph: v => graph(v), metric: v => graph(sheet.graph, v),
   exmenu: v => { const i = +v, l = S.active.x, n = l[i].n, rest = !S.active.d && !isWarm(l[i]) && countOf(n) !== 'm'; openSheet(n, `<div class="btns">${FORMS[n] ? `<button type="button" class="sec" data-a="form" data-v="${esc(n)}">Form</button>` : ''}<button type="button" class="sec" data-a="graph" data-v="${esc(n)}">Graph</button>${rest ? `<button type="button" class="sec" data-a="restset" data-v="${i}">Rest ${restOf(n) ? clock(restOf(n)) : 'off'}</button>` : ''}</div>
-  <div class="g2"><button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button></div><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button>${S.active.d || !canPair(l[i]) ? '' : mate(l[i]) ? `<button type="button" class="sec" data-a="unpair" data-v="${i}">Split up this superset</button>` : `<button type="button" class="sec" data-a="pair" data-v="${i}">Make a superset</button>`}<button type="button" class="link del" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
+  <div class="g2"><button type="button" class="sec" data-a="moveex" data-v="${i}.-1" ${i ? '' : 'disabled'}>Move up</button><button type="button" class="sec" data-a="moveex" data-v="${i}.1" ${i < l.length - 1 ? '' : 'disabled'}>Move down</button></div><button type="button" class="sec" data-a="swapex" data-v="${i}">Swap for another exercise</button>${canPair(l[i]) ? `<div class="g2"><button type="button" class="sec" data-a="adddrop" data-v="${i}">Add drop set</button><button type="button" class="sec" data-a="settypes" data-v="${i}">Set types</button></div>` : ''}${S.active.d || !canPair(l[i]) ? '' : mate(l[i]) ? `<button type="button" class="sec" data-a="unpair" data-v="${i}">Split up this superset</button>` : `<button type="button" class="sec" data-a="pair" data-v="${i}">Make a superset</button>`}<button type="button" class="link del" data-a="rmex" data-v="${i}">Remove from workout</button>`); },
   moveex: v => { movePart(...at(v)); closeSheet(); changed(); }, pair: v => pairSheet(+v),
   pairgo: v => { const [i, k] = at(v), l = S.active.x, x = l[i], m = l[k]; x.g = m.g = uid(); l.splice(k, 1); l.splice(l.indexOf(x) + 1, 0, m); closeSheet(); changed(); $('#ex' + l.indexOf(x))?.scrollIntoView({ block: 'start' }); toast(`${x.n} and ${m.n} are a superset`); },
   unpair: v => { const x = S.active.x[+v], m = mate(x), g = x.g, had = S.supers; delete x.g; delete m.g; S.supers = had.filter(p => !samePair(x.n, m.n)(p)); closeSheet(); changed(); toast('Superset split up', () => { x.g = m.g = g; S.supers = had; }); },
@@ -1552,7 +1566,7 @@ const A = {
   rmex: v => { const [x] = S.active.x.splice(+v, 1), a = S.active; closeSheet(); changed(); toast(`${x.n} removed`, () => a.x.splice(+v, 0, x)); },
   pickex: v => onPick(v), newown: () => { const q = F('xq').trim(); newOwn(isKnown(q) ? '' : q); }, delown: v => { const x = ownEx(v); x.off = 1; closeSheet(); changed(); toast(`${v} taken out. Your logs keep it.`, () => { delete x.off; }); },
   finish: () => finish(), finishall: () => { const l = unticked(), no = l.find(([x, s, j]) => noW(x, fillSet(x, { ...s }, j))); if (no) { closeSheet(); return askW(no[0]); } for (const [x, s, j] of l) { fillSet(x, s, j); s.ok = 1; } finish(true); }, finishsome: () => finish(true), discard: () => { if (S.active.edit) { const a = S.active; S.active = a.held || null; changed(); scrollTo(0, 0); return toast('Nothing was changed', () => { if (!S.active?.edit) S.active = { ...a, held: S.active }; }); } const a = S.active; S.active = null; setRest(0); changed(); toast('Workout discarded', () => S.active ||= a); },
-  wback: v => showWorkout(S.workouts.find(w => w.id === v), sheet.pr, sheet.fresh), workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); closeSheet(); begin(w.n, w.x.map(asPlan)); },
+  wback: v => showWorkout(S.workouts.find(w => w.id === v), sheet.pr, sheet.fresh), workout: v => showWorkout(S.workouts.find(w => w.id === v)), repeat: v => { const w = S.workouts.find(w => w.id === v); if (S.active) return toast('Finish your current workout first'); closeSheet(); begin(w.n, w.x.map(asPlan)); redrop(w); },
   delw: v => { if (S.active?.edit && S.active.id === v) return toast('Save or cancel your changes first'); const w = S.workouts.find(w => w.id === v); S.workouts = S.workouts.filter(x => x !== w); closeSheet(); changed(); toast('Workout deleted', () => { S.workouts.push(w); S.workouts.sort((a, b) => b.at - a.at); }); },
   wtor: v => { const w = S.workouts.find(w => w.id === v); draft = { n: w.n, x: w.x.map(asPlan) }; routineSheet(); },
   routine: v => { draft = v ? structuredClone(S.routines.find(r => r.id === v)) : { n: '', x: [] }; routineSheet(); },

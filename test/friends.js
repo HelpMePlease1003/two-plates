@@ -27,7 +27,7 @@ const problem = e => {
 const newCode = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(8))].map(n => a[n % 32]).join(''); };
 // Friends' workouts come from other people: keep only the fields and types we expect.
 const N = v => Number.isFinite(+v) ? Math.min(1e13, Math.max(0, +v)) : 0;
-const tidy = (id, w) => ({ id, n: String(w.n || 'Workout').slice(0, 100), d: /^\d{4}-\d\d-\d\d$/.test(w.d) ? w.d : key(), at: N(w.at), end: N(w.end), x: (Array.isArray(w.x) ? w.x : []).slice(0, 100).map(x => ({ n: String(x?.n || '').slice(0, 100), s: (Array.isArray(x?.s) ? x.s : []).slice(0, 100).map(s => ({ w: N(s?.w), r: N(s?.r), ...(['W', 'D'].includes(s?.t) ? { t: s.t } : {}) })), ...(x?.pr ? { pr: 1 } : {}), ...(x?.hw ? { hw: 1 } : {}) })) }); // pr: a new best on this lift. hw: they keep their weights private
+const tidy = (id, w) => ({ id, n: String(w.n || 'Workout').slice(0, 100), d: /^\d{4}-\d\d-\d\d$/.test(w.d) ? w.d : key(), at: N(w.at), end: N(w.end), x: (Array.isArray(w.x) ? w.x : []).slice(0, 100).map(x => ({ n: String(x?.n || '').slice(0, 100), s: (Array.isArray(x?.s) ? x.s : []).slice(0, 100).map(s => ({ w: N(s?.w), r: N(s?.r), ...(['W', 'D', 'F'].includes(s?.t) ? { t: s.t } : {}) })), ...(x?.pr ? { pr: 1 } : {}), ...(x?.hw ? { hw: 1 } : {}) })) }); // pr: a new best on this lift. hw: they keep their weights private
 const hides = w => w.x.some(x => x.hw), lifted = w => hides(w) ? 'Weights kept private' : `${tot(volume(w))} ${totalUnit()} lifted`;
 
 export async function refresh() {
