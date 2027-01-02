@@ -151,10 +151,10 @@ export async function act(v, btn) {
   if (k === 'newgroup') return newGroup();
   if (k === 'grp') return groupSheet(id);
   if (k === 'tab') return pickSheet(id);
-  if (k === 'open') { const m = st.msgs?.find(m => m.id === id), g = m && readGift(m.w); if (!m) return; const foot = `${m.from === st.user.uid || thread(chatId)?.g?.by === st.user.uid ? `<button type="button" class="link" data-a="fr" data-v="unsend.${esc(m.id)}">Delete for everyone</button>` : ''}<button type="button" class="link back" data-a="fr" data-v="chat.${esc(chatId)}">${I.left}Back to ${esc(thread(chatId)?.n || 'friends')}</button>`; return g ? giftSheet(g, foot) : openSheet('Could not be read', `<p>This may come from a newer version of the app. Close Kilbo and open it again.</p>${foot}`); }
+  if (k === 'open') { const m = st.msgs?.find(m => m.id === id), g = m && readGift(m.w); if (!m) return; const foot = `${m.from === st.user.uid || thread(chatId)?.g?.by === st.user.uid ? `<button type="button" class="link" data-a="fr" data-v="unsend.${esc(m.id)}">Delete for everyone</button>` : ''}<button type="button" class="link back" data-a="fr" data-v="chat.${esc(chatId)}">${I.left}Back to ${esc(thread(chatId)?.n || 'friends')}</button>`; return g ? giftSheet(g, foot) : openSheet('Could not be read', `<p>This may come from a newer version of the app. Close ${APP} and open it again.</p>${foot}`); }
   if (k === 'cheer') return cheer(id);
   if (k === 'who') return openSheet(nameOf(other(l)), `<button type="button" class="link back" data-a="fr" data-v="chat.${esc(l.id)}">${I.left}Back</button>${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts, and deletes what you sent each other.</p>`);
-  if (k === 'share') { const text = `Add me on Kilbo. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
+  if (k === 'share') { const text = `Add me on ${APP}. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
   if (k === 'account') return account();
   if (k === 'end' && l?.status === 'accepted' && !confirm(`Remove ${nameOf(other(l))}? This also deletes what you sent each other.`)) return;
   if (btn) btn.disabled = true;
@@ -400,7 +400,7 @@ export function cloudHtml() {
     <p class="dim">${c.info ? `The online one has ${had(c.info)}, saved ${cloudWhen(c.info.at)}.` : 'Your logs on this phone could not be read.'} This phone has ${had(size(S))}. Nothing is replaced until you choose.</p>${err}${b('back', 'Use the online backup', 'pri')}${b('keep', "Keep what's on this phone")}`;
   if (isMine(c)) return `<p><b>${cloudBusy ? 'Saving…' : c.at ? `Last saved ${cloudWhen(c.at)}` : 'Not saved yet'}</b></p>${err}<p class="dim">Saves by itself while you use the app, when you have a connection. On a new phone, turn this on with the same Google account to get everything back.</p><div class="g2">${b('now', 'Back up now')}${b('off', 'Turn off')}</div>`;
   return `<p class="dim">Keep a private copy online, so you don't lose your logs with your phone. It has everything in the app, including food and body weight.</p>${c.on ? `<p role="status">${st.user ? 'You are signed in with a different Google account, so nothing is being saved.' : 'You are signed out, so nothing is being saved.'}</p>` : ''}${err}${b('on', st.user ? 'Turn on automatic backup' : 'Continue with Google', 'pri')}
-    <p class="dim">Friends can't see it. Whoever runs Kilbo could open it in the database.</p>`;
+    <p class="dim">Friends can't see it. Whoever runs ${APP} could open it in the database.</p>`;
 }
 export async function cloudAct(v) {
   if (v === 'on' && !st.user) { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { return toast(problem(e)); } st.user = auth.currentUser; } // first thing after the tap, or phones block the window
@@ -423,7 +423,7 @@ const DEMOSUGS = TEST ? [{ id: 's1', n: 'Sam (example)', t: 'The rest timer soun
 export function suggestHtml() {
   if (st.state === 'loading' && !st.user && !TEST) return '<p class="dim">Loading…</p>';
   if (!st.user && !TEST) return '<button type="button" class="pri" data-a="sg" data-v="in">Continue with Google to send</button><p class="dim">Signing in keeps out spam. You do not need to add any friends.</p>';
-  return `<button class="pri">Send suggestion</button><p class="dim">${TEST ? 'Pretend. Nothing is sent from Test.' : `Only the maker of Kilbo can read it${st.me ? ', with the name your friends see' : ''}. Other people cannot.`}</p>${TEST || tester() ? `<button type="button" class="split" data-a="sg" data-v="list"><span><b>Read suggestions</b><small>Only you see this</small></span>${I.right}</button>` : ''}`;
+  return `<button class="pri">Send suggestion</button><p class="dim">${TEST ? 'Pretend. Nothing is sent from Test.' : `Only the maker of ${APP} can read it${st.me ? ', with the name your friends see' : ''}. Other people cannot.`}</p>${TEST || tester() ? `<button type="button" class="split" data-a="sg" data-v="list"><span><b>Read suggestions</b><small>Only you see this</small></span>${I.right}</button>` : ''}`;
 }
 export async function sendSuggestion() {
   const t = sug.t.trim(), b = $('#sgo .pri'); if (!b || b.disabled || (!st.user && !TEST)) return;
@@ -440,7 +440,7 @@ export async function suggestAct(v, btn) {
   if (k === 'list') { subpage('Read suggestions', '<div id="sgl" class="stack"><p class="dim">Loading…</p></div>', ['sugback', 'Suggestions']); return loadSugs(); }
   if (k === 'again') return loadSugs();
   if (k === 'copy') {
-    const l = sugs.filter(x => !x.done), text = `Kilbo suggestions, most urgent first\n\n${l.map(x => `[${x.u ? `${x.u}/5` : 'not rated'}] ${x.t}\n(${x.n || 'No name'}, ${key(new Date(x.at))})`).join('\n\n')}`;
+    const l = sugs.filter(x => !x.done), text = `${APP} suggestions, most urgent first\n\n${l.map(x => `[${x.u ? `${x.u}/5` : 'not rated'}] ${x.t}\n(${x.n || 'No name'}, ${key(new Date(x.at))})`).join('\n\n')}`;
     try { await navigator.clipboard.writeText(text); toast('Copied. Paste it to Claude.'); } catch { toast('Your phone did not allow copying'); } return;
   }
   const x = sugs?.find(x => x.id === id); if (k !== 'done' || !x) return; btn.disabled = true;

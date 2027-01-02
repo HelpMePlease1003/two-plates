@@ -219,6 +219,7 @@ const PLANS = [
   ['fb', 'Full Body', ['p0', '', 'p1', '', 'p12', '', '']]
 ];
 // Kept off the live app until the owner says so. Workouts from this position on belong only to these splits.
+const KILBO_READY = false; // the new name and logo show only in Test until this is true. Change it only when the owner says to release Kilbo
 const NOTLIVE = { plans: [], from: 13 }; // none right now
 // Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
 const SESSIONS = [
