@@ -1270,7 +1270,7 @@ function numberBoxes(boxes) { // saved at once. An empty box, or 0 calories, kee
 }
 function settings() {
   const s = S.set;
-  openSheet('Settings', `${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', cloudLine())}${split('about', 'About', "What's new, and where food data comes from")}
+  openSheet('Settings', `${split('menu', 'Menu and pages', 'Choose your tabs and what shows on them')}${split('lifting', 'Workouts', 'Time, rest timer, weight tips')}${shown('day') ? split('targets', 'Food targets', 'Calories, protein, carbs and fat') : ''}${split('social', 'Friends and sharing', 'What friends see, and PR updates')}${split('units', 'Units', `${s.unit === 'kg' ? 'Kilograms' : 'Pounds'} and ${s.miles ? 'miles' : 'kilometres'}`)}${split('backups', 'Backup', cloudLine())}${split('suggest', 'Suggestions', 'Say what to fix or add')}${split('about', 'About', "What's new, and where food data comes from")}
   ${TEST || friends?.tester() ? `<h3>Version</h3>${tabs('ver', TEST ? 'test' : 'live', [['live', 'Live'], ['test', 'Test']]).replaceAll('<button', '<button type="button"')}<p class="dim">${TEST ? 'You are trying changes on a copy of your logs. Nothing you log here is kept, and Friends is look-only.' : 'Only you see this. Test shows new changes first, on a copy of your logs.'}</p>${TEST ? '<button type="button" class="sec" data-a="example">Add example logs</button>' : ''}` : ''}`);
 }
 /* which tabs are in the menu, which one opens first, and what shows on each page */
@@ -1343,6 +1343,16 @@ function social() {
   $('#swt').onchange = e => { c.weights = e.target.checked; save(); }; // friends.js sends the shared workouts again, with or without weights
   $('#spr').onchange = e => { const on = e.target.checked; if (!on) for (const w of S.workouts) if (w.end >= c.prAt && w.id in c.sent) c.sent[w.id] = 0; c.pr = on; if (on) c.prAt = Date.now(); save(); }; // off: takes the news back
 }
+/* suggestions: anyone signed in can send one, only the owner can read them all. Sending and reading are in friends.js */
+const URGE = ['Not rated', 'Nice to have', 'Would help', 'Gets in my way', 'Hard to use the app', 'Needs fixing now'];
+let sug = { t: '', u: 0 }; // what is being written, kept if the page is closed before sending
+const paintUrge = () => { $('#sgu').innerHTML = `<div class="seg" role="group" aria-label="How urgent, from 1 to 5">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-a="urge" data-v="${n}" aria-pressed="${n === sug.u}">${n}</button>`).join('')}</div><p class="dim" role="status">${sug.u ? URGE[sug.u] : '1 is nice to have, 5 needs fixing now.'}</p>`; };
+const paintSuggest = () => { const b = $('#sgo'); if (b) b.innerHTML = friends ? friends.suggestHtml() : friendsErr ? '<p class="dim">This needs a connection.</p><button type="button" class="sec" data-a="sgload">Try again</button>' : '<p class="dim">Loading…</p>'; };
+function suggest(from) {
+  subpage('Suggestions', `<label>What should be fixed or added?<textarea id="sgt" rows="5" maxlength="1000">${esc(sug.t)}</textarea></label><h3>How urgent is it?</h3><div id="sgu" class="stack"></div><div id="sgo" class="stack"></div>`, undefined, from);
+  $('#sgt').oninput = e => { sug.t = e.target.value; }; paintUrge(); paintSuggest(); if (!friends) loadFriends().then(paintSuggest);
+  sheet.onsub = () => friends?.sendSuggestion();
+}
 function unsocial() { settings(); sheet.scrollTop = backY.unsocial || 0; slideIn('fromleft'); }
 const newBig3 = w => { // which of the three lifts were beaten in this workout. The first time doing one is not a record
   const was = records(S.workouts.filter(o => o.at < w.at)), now = records([w]);
@@ -1377,11 +1387,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02q', list: [
-  ['The bottom menu stays down', 'On iPhone, the menu no longer sits higher on short pages, such as Food early in the day.', 'Every page, when opened from the Home Screen'],
-  ['Smoother all over', 'Pages, sheets, charts, buttons and ticked sets now move gently. Less movement is used if your phone has Reduce Motion on.', 'Everywhere'],
-  ['Smoother exercise videos', 'The moves run at twice as many pictures a second, and cardio moves slow down and turn like real arms and legs.', 'Tap the picture of any exercise'],
-  ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting']
+const NEWS = { id: '2027-01-02r', list: [
+  ['Send a suggestion', 'Write what should be fixed or added, and rate how urgent it is from 1 to 5.', 'Settings, then Suggestions']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1395,7 +1402,7 @@ const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
   go: v => { if (view === 'train' && S.active && area === 'lift') workY = scrollY; view = v; prq = ''; tday = null; if (v === 'day') { date = key(); wide.delete('hours'); } if (v === 'friends') friends ? friends.peek() : loadFriends(); render(); toNow(); if (v === 'prs' && ranked()) friends?.best(); }, backto: () => { view = 'train'; area = S.active ? 'lift' : 'fit'; tday = null; render(); scrollTo(0, S.active ? workY : 0); }, rank: v => { rank = +v; paintPrs(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
-  close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => { menuPage('fromleft'); sheet.scrollTop = backY.menuback || 0; }, parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
+  close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, suggest: () => suggest(), sugback: () => { suggest('fromleft'); sheet.scrollTop = backY.sugback || 0; }, urge: v => { sug.u = sug.u === +v ? 0 : +v; paintUrge(); sheet.querySelector(`[data-a=urge][data-v="${v}"]`).focus(); }, sgload: () => { friendsErr = false; paintSuggest(); loadFriends().then(paintSuggest); }, sg: (v, b) => friends?.suggestAct(v, b), lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => { menuPage('fromleft'); sheet.scrollTop = backY.menuback || 0; }, parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
   setplan: v => { const [id, n, d] = [...PLANS, GO].find(p => p[0] === v); if (S.plan?.id !== id) S.plan = { id, n, days: [...d], done: {}, edit: S.plan?.edit || {} }; at7 = null; closeSheet(); changed(); }, planday: v => { at7 = at(v); render(); }, planweek: v => { at7 = [+v, 0]; render(); },
