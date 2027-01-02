@@ -1457,14 +1457,14 @@ function calcSheet() {
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-03b', list: [
   ['Two Plates is now called Kilbo', 'New name and a new K logo. Your logs, friends and settings stay the same. An icon already on your Home Screen may keep the old look. Leave it there, because deleting it can delete your logs.', 'Everywhere', 1],
-  ['Supersets', 'Pair two exercises and do them back to back. The rest timer waits until both are done, and the pair is remembered.', 'The three dots on an exercise, during a workout', 1],
-  ['New bests as they happen', 'A small pop-up when you tick a set that beats your record. It now follows the same rule as your PRs, and counts extra reps on lifts without weight.', 'During a workout', 1],
-  ['No more 0 kg by accident', 'An empty box takes the weight from your last set. If there is nothing to go on, the app asks.', 'During a workout', 1],
-  ['A rest timer that stays', 'It keeps counting if the app closes, and the sound at the end is longer.', 'During a workout', 1],
-  ['Search your workout logs', 'Find a workout by name, exercise or month. Every workout is listed now, not only the last 200.', 'Train, then Workout logs', 1],
-  ['Keep your logs safe', 'A small reminder if backup is off, or if the app is not on your Home Screen. You can close it for good.', 'Train', 1],
-  ['Opens faster on bad signal', 'The app no longer waits for the internet before it opens.', 'Everywhere', 1],
-  ['Back closes the pop-up', 'The Back button on your phone no longer leaves the app when something is open.', 'Android phones and browsers', 1]
+  ['Supersets', 'Pair two exercises and do them back to back. The rest timer waits until both are done, and the pair is remembered.', 'The three dots on an exercise, during a workout'],
+  ['New bests as they happen', 'A small pop-up when you tick a set that beats your record. It now follows the same rule as your PRs, and counts extra reps on lifts without weight.', 'During a workout'],
+  ['No more 0 kg by accident', 'An empty box takes the weight from your last set. If there is nothing to go on, the app asks.', 'During a workout'],
+  ['A rest timer that stays', 'It keeps counting if the app closes, and the sound at the end is longer.', 'During a workout'],
+  ['Search your workout logs', 'Find a workout by name, exercise or month. Every workout is listed now, not only the last 200.', 'Train, then Workout logs'],
+  ['Keep your logs safe', 'A small reminder if backup is off, or if the app is not on your Home Screen. You can close it for good.', 'Train'],
+  ['Opens faster on bad signal', 'The app no longer waits for the internet before it opens.', 'Everywhere'],
+  ['Back closes the pop-up', 'The Back button on your phone no longer leaves the app when something is open.', 'Android phones and browsers']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
