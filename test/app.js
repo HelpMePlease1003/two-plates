@@ -109,8 +109,8 @@ const cardioKeys = (n, sets = []) => { const l = [...(FORMS[n] ? MACHINES.find(m
 const setText = (n, s) => { const c = countOf(n), k = `${s.w ? `${out(s.w)} ${S.set.unit} × ` : ''}${s.r}${s.w && c === 'r' ? '' : ' ' + COUNT[c][1]}`; return k + (c === 'm' ? Object.keys(CF).filter(f => s[f]).map(f => ' · ' + CF[f][3](s[f], n)).join('') : ''); };
 const setsText = (n, l, f = s => setText(n, s)) => l.map(f).join(countOf(n) === 'm' ? ' | ' : ', ');
 const asPlan = x => [x.n, x.s.length, x.s[0].r, ...(isWarm(x) ? ['W'] : [])]; // [name, sets, reps, W for a warm-up]
-// How long the workout on screen has taken, in ms. rests: [start, end] of each time the rest timer ran
-const timing = () => S.set.timed !== false, restMs = a => (a.rests || []).reduce((t, [s, e]) => t + Math.max(0, Math.min(e, Date.now()) - s), 0);
+// How long the workout on screen has taken, in ms. rests: [start, end] of each rest, from ticking a set to starting the next one. No end: still resting
+const timing = () => S.set.timed !== false, restMs = a => (a.rests || []).reduce((t, [s, e]) => t + Math.max(0, Math.min(e ?? Infinity, Date.now()) - s), 0);
 const elapsed = a => Math.max(0, Date.now() - a.at - (S.set.restIn === false ? restMs(a) : 0));
 const minsText = w => w.end - w.at > 3e4 ? `${Math.max(1, Math.round((w.end - w.at) / 6e4))} min · ` : '';
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -966,14 +966,19 @@ let restEnd = 0, audio;
 function tick() {
   const el = $('#el'); if (el && S.active) { const s = elapsed(S.active) / 1000, m = $('#elm'); if (m) m.textContent = Math.max(1, Math.round(s / 60)); el.textContent = s > 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : clock(s); }
   if ($('#mt')) $('#mt').textContent = long(Math.floor(moveTime()));
-  const b = $('#rest'), left = Math.ceil((restEnd - Date.now()) / 1000);
+  const b = $('#rest'), left = Math.ceil((restEnd - Date.now()) / 1000), stop = timing() && S.set.restIn === false && !S.active?.d && openRest();
   if (restEnd && left <= 0) { restEnd = 0; toast('Rest over. Next set.'); navigator.vibrate?.([200, 100, 200]); try { const o = audio.createOscillator(); o.connect(audio.destination); o.start(); o.stop(audio.currentTime + .25); } catch {} }
-  b.hidden = !restEnd; if (restEnd) { if (!b.innerHTML) b.innerHTML = '<span>Rest</span><button data-a="rest" data-v="-15">−15</button><b class="num" id="rl"></b><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button>'; $('#rl').textContent = clock(left); }
+  const m = restEnd ? stop ? 'set' : 'skip' : stop && view === 'train' && area === 'lift' ? 'up' : ''; b.hidden = !m; if (!m) return; // up: the timer is over or off, but the next set has not started
+  if (b.dataset.m !== m) { b.dataset.m = m; b.innerHTML = `<span>${m === 'up' ? 'Resting' : 'Rest'}</span>${m === 'up' ? '' : '<button data-a="rest" data-v="-15">−15</button>'}<b class="num" id="rl"></b>${m === 'up' ? '' : '<button data-a="rest" data-v="15">+15</button>'}<button data-a="rest" data-v="0">${m === 'skip' ? 'Skip' : 'Start set'}</button>`; }
+  $('#rl').textContent = clock(restEnd ? left : (Date.now() - stop[0]) / 1000);
 }
 setInterval(tick, 500);
-// The rest timer also notes each rest in the workout, so its time can be left out of the total
-function restNow(ms) { const now = Date.now(), l = S.active.rests ||= [], o = l.at(-1); if (o && o[1] > now) o[1] = now; l.push([now, restEnd = now + ms]); }
-function restMove(ms) { restEnd = ms ? restEnd + ms : 0; const o = S.active?.rests?.at(-1); if (o) { o[1] = Math.max(o[0], restEnd || Math.min(o[1], Date.now())); save(); } } // 0 skips the rest
+// Every ticked set starts a rest, with or without the timer. It ends at Start set or Skip. If neither was tapped, the next tick ends it, less the time that set takes
+const openRest = () => { const o = S.active?.rests?.at(-1); return o && o[1] == null ? o : null; };
+const setMs = (x, s) => s.r * 1000 * { m: 60, s: 1, r: 4 }[countOf(x.n)]; // about 4 seconds a rep
+function restNow(ms, x, s, id) { const now = Date.now(), o = openRest(); if (o) o[1] = Math.max(o[0], now - setMs(x, s)); (S.active.rests ||= []).push([now, null, id]); if (ms) restEnd = now + ms; }
+function restMove(ms) { if (ms) { restEnd += ms; return; } restEnd = 0; const o = openRest(); if (o) { o[1] = Date.now(); save(); } } // 0 ends the rest
+function unrest(id) { if (openRest()?.[2] === id) { S.active.rests.pop(); restEnd = 0; } } // a set ticked by mistake
 function begin(n, x, p, src) { // p: the plan day it ticks off. src: the workout it came from, if that is in the split
   const kept = src && S.plan?.days.includes(src); area = 'lift';
   const past = tday && { d: tday, at: +toDate(tday) + 432e5 + loggedOn(tday).length * 1e3, mins: 0 };
@@ -1318,7 +1323,7 @@ function lifting() {
   <div class="list">${toggle('stips', s.tips !== false, false, 'Suggest my next weight', 'A tip on each exercise, from your last sessions.')}
   ${toggle('sawake', s.awake !== false, false, 'Keep the screen on', 'Your phone stays awake during a workout.')}
   ${toggle('stimed', on, false, 'Time my workouts', 'A clock runs from when you start until you finish. When off, you can still type the time in yourself.')}
-  ${toggle('srestin', s.restIn !== false, !on, 'Count rest between sets', 'When off, the clock stops while the rest timer is running.')}</div>
+  ${toggle('srestin', s.restIn !== false, !on, 'Count rest between sets', 'When off, the clock stops when you tick a set and goes on when you tap Start set. If you forget to tap, the app works it out from your reps.')}</div>
   <p class="dim">Changes are saved as you make them. You can change a workout's time when you finish it, or later with Edit in Workout logs.</p>`);
   numberBoxes({ sr: 'rest' });
   for (const [id, k] of [['stips', 'tips'], ['sawake', 'awake'], ['stimed', 'timed'], ['srestin', 'restIn']]) $('#' + id).onchange = e => { s[k] = e.target.checked; if (k === 'timed') $('#srestin').disabled = !s.timed; changed(); };
@@ -1368,7 +1373,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02n', list: [
+const NEWS = { id: '2027-01-02o', list: [
+  ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting', 1],
   ['Go as you go split', 'A split with no set days. Each time you train, pick the type of workout, like Push, Legs or Arms, or start a custom one.', 'Train, tap your split at the top, then Go as you go']
 ] };
 function newsSheet() {
@@ -1407,9 +1413,9 @@ const A = {
   delset: v => { const [i, j] = at(v), a = S.active, x = a.x[i]; if (x.s.length === 1) return A.rmex(i); const [s] = x.s.splice(j, 1); changed(); toast('Removed', () => x.s.splice(j, 0, s)); },
   settype: v => { const [i, j] = at(v), s = S.active.x[i].s[j]; s.t = { undefined: 'W', '': 'W', W: 'D', D: '' }[s.t]; changed(); },
   tick: v => {
-    const [i, j] = at(v), x = S.active.x[i], s = x.s[j]; if (s.ok) { s.ok = 0; return changed(); }
+    const [i, j] = at(v), x = S.active.x[i], s = x.s[j]; if (s.ok) { s.ok = 0; unrest(v); return changed(); }
     fillSet(x, s, j); if (!s.r) return toast(`Enter the ${COUNT[countOf(x.n)][0].toLowerCase()} first`); s.ok = 1;
-    if (restOf(x.n) && !S.active.d && s.t !== 'W' && countOf(x.n) !== 'm') { restNow(restOf(x.n) * 1000); try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
+    const ms = s.t !== 'W' && countOf(x.n) !== 'm' ? restOf(x.n) * 1000 : 0; if (!S.active.d) restNow(ms, x, s, v); if (ms && !S.active.d) { try { audio ||= new (window.AudioContext || webkitAudioContext); audio.resume(); } catch {} } changed();
   },
   ver: async v => {
     if (v === (TEST ? 'test' : 'live')) return; if (TEST) return location.assign('../');
