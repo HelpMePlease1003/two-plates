@@ -1377,7 +1377,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02p', list: [
+const NEWS = { id: '2027-01-02q', list: [
+  ['The bottom menu stays down', 'On iPhone, the menu no longer sits higher on short pages, such as Food early in the day.', 'Every page, when opened from the Home Screen', 1],
   ['Smoother all over', 'Pages, sheets, charts, buttons and ticked sets now move gently. Less movement is used if your phone has Reduce Motion on.', 'Everywhere'],
   ['Smoother exercise videos', 'The moves run at twice as many pictures a second, and cardio moves slow down and turn like real arms and legs.', 'Tap the picture of any exercise'],
   ['Rest stays out of your workout time', 'With Count rest between sets off, your whole rest is left out now, also when you rest longer than the timer or have no timer. Tap Start set to start the clock again.', 'Settings, then Weightlifting']
