@@ -205,22 +205,53 @@ const PROGRAMS = [
   ['Legs B', [['Hack squat', 4, 8], ['Stiff-leg deadlift', 3, 10], ['Hip thrust', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 3, 15], ['Seated calf raise', 4, 15], ['Hanging leg raise', 3, 10]]],
   ['Upper B', [['Incline dumbbell press', 4, 8], ['Pull-up', 3, 8], ['Chest-supported row', 3, 10], ['Pec deck', 3, 12], ['Cable lateral raise', 3, 15], ['Incline curl', 3, 10], ['Triceps pushdown', 3, 12]]],
   ['Lower B', [['Hack squat', 4, 8], ['Hip thrust', 3, 10], ['Bulgarian split squat', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 3, 15], ['Seated calf raise', 4, 15], ['Hanging leg raise', 3, 10]]],
-  ['Full body C', [['Hack squat', 3, 8], ['Incline dumbbell press', 3, 8], ['Seated cable row', 3, 10], ['Hip thrust', 3, 10], ['Cable lateral raise', 2, 15], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]]
-].map(([n, x], i) => ({ id: 'p' + i, n, x, built: 1 }));
+  ['Full body C', [['Hack squat', 3, 8], ['Incline dumbbell press', 3, 8], ['Seated cable row', 3, 10], ['Hip thrust', 3, 10], ['Cable lateral raise', 2, 15], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
+  // Beginner, from p13: machines and dumbbells, every muscle twice a week, 2 or 3 sets each.
+  ['Full body A', [['Leg press', 3, 10], ['Machine chest press', 3, 10], ['Seated cable row', 3, 10], ['Lying leg curl', 2, 12], ['Plank', 2, 20]]],
+  ['Full body B', [['Goblet squat', 3, 10], ['Lat pulldown', 3, 10], ['Dumbbell bench press', 3, 10], ['Dumbbell Romanian deadlift', 2, 10], ['Machine shoulder press', 2, 10]]],
+  ['Full body C', [['Leg press', 3, 10], ['Incline dumbbell press', 3, 10], ['Machine row', 3, 10], ['Seated leg curl', 2, 12], ['Dead bug', 2, 10]]],
+  ['Upper A', [['Machine chest press', 3, 10], ['Seated cable row', 3, 10], ['Machine shoulder press', 2, 10], ['Lat pulldown', 2, 10], ['Dumbbell curl', 2, 12], ['Triceps pushdown', 2, 12]]],
+  ['Lower A', [['Leg press', 3, 10], ['Dumbbell Romanian deadlift', 3, 10], ['Leg extension', 2, 12], ['Seated leg curl', 2, 12], ['Standing calf raise', 2, 12], ['Plank', 2, 20]]],
+  ['Upper B', [['Dumbbell bench press', 3, 10], ['Lat pulldown', 3, 10], ['Machine row', 2, 10], ['Lateral raise', 2, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
+  ['Lower B', [['Goblet squat', 3, 10], ['Glute bridge', 3, 12], ['Leg press', 2, 12], ['Lying leg curl', 2, 12], ['Seated calf raise', 2, 12], ['Dead bug', 2, 10]]],
+  // Intermediate, from p20: the big barbell lifts come in, with more sets than beginner and fewer than advanced.
+  ['Full body A', [['Back squat', 3, 8], ['Barbell bench press', 3, 8], ['Seated cable row', 3, 10], ['Lying leg curl', 2, 12], ['Lateral raise', 2, 12], ['Triceps pushdown', 2, 12]]],
+  ['Full body B', [['Romanian deadlift', 3, 8], ['Incline dumbbell press', 3, 10], ['Lat pulldown', 3, 10], ['Leg press', 3, 10], ['Dumbbell curl', 2, 12], ['Cable crunch', 2, 12]]],
+  ['Full body C', [['Hack squat', 3, 10], ['Seated dumbbell press', 3, 10], ['Dumbbell row', 3, 10], ['Hip thrust', 2, 10], ['Pec deck', 2, 12], ['Hammer curl', 2, 12]]],
+  ['Upper A', [['Barbell bench press', 4, 8], ['Barbell row', 3, 8], ['Seated dumbbell press', 3, 10], ['Lat pulldown', 2, 10], ['Barbell curl', 2, 10], ['Triceps pushdown', 2, 12]]],
+  ['Lower A', [['Back squat', 3, 8], ['Romanian deadlift', 3, 8], ['Leg extension', 2, 12], ['Lying leg curl', 2, 12], ['Standing calf raise', 3, 12], ['Cable crunch', 2, 12]]],
+  ['Upper B', [['Incline dumbbell press', 4, 10], ['Lat pulldown', 3, 10], ['Seated cable row', 3, 10], ['Lateral raise', 3, 12], ['Hammer curl', 2, 12], ['Overhead triceps extension', 2, 12]]],
+  ['Lower B', [['Leg press', 3, 10], ['Hip thrust', 3, 10], ['Seated leg curl', 3, 12], ['Leg extension', 2, 12], ['Seated calf raise', 3, 15], ['Hanging knee raise', 2, 10]]],
+  ['Push', [['Barbell bench press', 3, 8], ['Seated dumbbell press', 3, 10], ['Cable fly', 2, 12], ['Lateral raise', 3, 12], ['Triceps pushdown', 3, 12]]],
+  ['Pull', [['Barbell row', 3, 8], ['Lat pulldown', 3, 10], ['Face pull', 2, 15], ['Barbell curl', 3, 10], ['Hammer curl', 2, 12]]],
+  ['Legs', [['Back squat', 3, 8], ['Romanian deadlift', 3, 8], ['Leg press', 2, 10], ['Lying leg curl', 2, 12], ['Standing calf raise', 3, 12]]]
+].map(([n, x], i) => ({ id: 'p' + i, n, x, built: 1, level: i < 13 ? 3 : i < 20 ? 1 : 2 })); // level: 1 beginner, 2 intermediate, 3 advanced
 // Grams per ml, so liquids and powders can be measured by volume.
 const DENSITY = Object.fromEntries(`Olive oil:.913 Canola oil:.92 Vegetable oil:.92 Coconut oil:.92 Sesame oil:.92 Avocado oil:.92 Milk, whole:1.03 Milk, 2%:1.03 Milk, skim:1.035 Almond milk, unsweetened:1.01 Oat milk:1.01 Soy milk:1.03 Coconut milk, canned:.97 Cream, thickened:1 Sour cream:.97 Greek yogurt, nonfat:.96 Greek yogurt, whole:.96 Cottage cheese, 2%:.95 Ricotta:1.04 Butter:.95 Cream cheese:.98 Condensed milk, sweetened:1.29 Honey:1.42 Maple syrup:1.32 Golden syrup:1.42 Jam:1.35 Sugar:.85 Brown sugar:.93 Icing sugar:.5 Plain flour:.53 Self-raising flour:.53 Wholemeal flour:.51 Cornflour:.54 Almond meal:.45 Cocoa powder, unsweetened:.36 Baking powder:.93 Skim milk powder:.5 Breadcrumbs, dry:.46 White rice, dry:.78 White rice, cooked:.67 Brown rice, cooked:.82 Quinoa, cooked:.78 Oats, dry:.34 Peanut butter:1.08 Almond butter:1.06 Tahini:1.01 Mayonnaise:.93 Ketchup:1.15 Ranch dressing:1 Salsa:1.08 Hummus:1.01 Soy sauce:1.08 Fish sauce:1.2 Oyster sauce:1.22 Sweet chilli sauce:1.28 Barbecue sauce:1.15 Tomato paste:1.08 Tomatoes, canned:1.01 Pasta sauce, tomato:1.08 Pesto, basil:1.05 Mustard:1.01 Balsamic vinegar:1.06 Lemon juice:1.02 Chia seeds:.81 Cola:1.04 Orange juice:1.05 Coffee, black:1 Beer:1.01 Red wine:.99 White wine:.99 Sports drink:1.02 Latte, whole milk:1.02 Flat white, whole milk:1.02 Vodka, gin or rum, 40%:.94`.split(/(?<=:[\d.]+) /).map(x => [x.slice(0, x.lastIndexOf(':')), +x.slice(x.lastIndexOf(':') + 1)]));
 for (const f of FOODS) if (DENSITY[f.n]) f.d = DENSITY[f.n];
 // Other names for the same thing, so either spelling finds it.
 const ALIAS = { capsicum: 'pepper', coriander: 'cilantro', rocket: 'arugula', prawn: 'shrimp', prawns: 'shrimp', mince: 'ground', beetroot: 'beet', rockmelon: 'cantaloupe', cornflour: 'cornstarch', aubergine: 'eggplant', courgette: 'zucchini', yoghurt: 'yogurt', biscuit: 'cookie', biscuits: 'cookies', lollies: 'candies', wholemeal: 'whole wheat', chilli: 'chili', porridge: 'oatmeal', kiwifruit: 'kiwi', sultanas: 'raisins', skim: 'nonfat', wholegrain: 'whole-grain', mandarin: 'tangerine', chips: 'fries', ketchup: 'tomato sauce', yogurt: 'yoghurt' };
-// Weekly plans: each day is a ready-made workout from PROGRAMS, or '' for rest.
+// Weekly plans: each day is a ready-made workout from PROGRAMS, or '' for rest. Last is the level. Ids are saved on phones, and the first one is the fallback.
 const PLANS = [
-  ['ppl', 'Push, Pull, Legs', ['p4', 'p5', 'p6', '', 'p7', 'p8', 'p9']],
-  ['ul', 'Upper, Lower', ['p2', 'p3', '', 'p10', 'p11', '', '']],
-  ['fb', 'Full Body', ['p0', '', 'p1', '', 'p12', '', '']]
+  ['ppl', 'Push, Pull, Legs', ['p4', 'p5', 'p6', '', 'p7', 'p8', 'p9'], 3],
+  ['ul', 'Upper, Lower', ['p2', 'p3', '', 'p10', 'p11', '', ''], 3],
+  ['fb', 'Full Body', ['p0', '', 'p1', '', 'p12', '', ''], 3],
+  ['a2', 'Full Body, 2 days', ['p0', '', '', 'p1', '', '', ''], 3],
+  ['a5', '5 Day Split', ['p4', 'p5', 'p6', '', 'p10', 'p11', ''], 3],
+  ['b2', 'Full Body, 2 days', ['p13', '', '', 'p14', '', '', ''], 1],
+  ['b3', 'Full Body', ['p13', '', 'p14', '', 'p15', '', ''], 1],
+  ['b4', 'Upper, Lower', ['p16', 'p17', '', 'p18', 'p19', '', ''], 1],
+  ['i2', 'Full Body, 2 days', ['p20', '', '', 'p21', '', '', ''], 2],
+  ['i3', 'Full Body', ['p20', '', 'p21', '', 'p22', '', ''], 2],
+  ['i4', 'Upper, Lower', ['p23', 'p24', '', 'p25', 'p26', '', ''], 2],
+  ['i5', '5 Day Split', ['p27', 'p28', 'p29', '', 'p25', 'p26', ''], 2]
 ];
+const LEVELS = [[1, 'Beginner', 'New to lifting, or back after a long break'], [2, 'Intermediate', 'Lifting most weeks for 6 months or more'], [3, 'Advanced', 'Lifting steadily for 2 years or more']];
+// Which ready-made workouts each level gets when picking by type. Beginners have no push, pull and legs days of their own, so they get the intermediate ones.
+const PACKS = { 1: { ppl: [27, 28, 29], ul: [16, 18, 17, 19], fb: [13, 14, 15] }, 2: { ppl: [27, 28, 29], ul: [23, 25, 24, 26], fb: [20, 21, 22] }, 3: { ppl: [4, 7, 5, 8, 6, 9], ul: [2, 10, 3, 11], fb: [0, 1, 12] } };
 // Kept off the live app until the owner says so. Workouts from this position on belong only to these splits.
 const KILBO_READY = false; // the new name and logo show only in Test until this is true. Change it only when the owner says to release Kilbo
-const NOTLIVE = { plans: [], from: 13 }; // none right now
+const NOTLIVE = { plans: [], from: 30 }; // none right now
 // Short sessions to start any time: name, level 1 to 3, exercises as [name, sets, reps].
 const SESSIONS = [
   ['Short on time', [

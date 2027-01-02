@@ -7,6 +7,7 @@ A calorie and workout tracker for your phone. No account needed, no build step: 
 - Cardio machines with speed, incline, distance, level and calories
 - Runs and swims with a stopwatch, pace and weekly distance
 - Body weight, one-rep-max and weekly charts
+- Beginner, intermediate and advanced splits. New people answer up to three optional questions to get one, then see a short tour. Both are in Settings too
 - Works offline once opened; data stays on the phone, with a backup file and an optional automatic online backup in Settings
 
 ## Put it online
