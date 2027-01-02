@@ -1350,9 +1350,9 @@ function calcSheet() {
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
 const NEWS = { id: '2027-01-02m', list: [
-  ['Send things to friends', 'Send a workout, meal, split or exercise to a friend in the app. They can use it or save it in one tap. Your weights are not sent.', 'Friends, then tap a friend', 1],
-  ['Groups', 'Make a group with your friends. Everything you send each other stays in one list, like a chat.', 'Friends, then New group', 1],
-  ['Cheers', 'Tap the 💪 next to a friend\'s workout. They see it the next time they open the app.', 'Friends', 1]
+  ['Send things to friends', 'Send a workout, meal, split or exercise to a friend in the app. They can use it or save it in one tap. Your weights are not sent.', 'Friends, then tap a friend'],
+  ['Groups', 'Make a group with your friends. Everything you send each other stays in one list, like a chat.', 'Friends, then New group'],
+  ['Cheers', 'Tap the 💪 next to a friend\'s workout. They see it the next time they open the app.', 'Friends']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);

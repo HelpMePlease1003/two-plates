@@ -1,8 +1,8 @@
-// Google login, friends and the automatic backup. Friends get finished workouts and a display name. The backup is everything, for its owner only, and off until turned on.
+// Google login, friends, groups and the automatic backup. Friends get finished workouts, a display name, and what you send or cheer. The backup is everything, for its owner only, and off until turned on.
 // Uses S, save, render, toast, openSheet and friends from app.js.
 import { initializeApp } from './vendor/firebase/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, deleteUser } from './vendor/firebase/firebase-auth.js';
-import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, Bytes, query, where, orderBy, limit } from './vendor/firebase/firebase-firestore-lite.js';
+import { getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, Bytes, serverTimestamp, query, where, orderBy, limit } from './vendor/firebase/firebase-firestore-lite.js';
 
 // These identify the project and are meant to be public. firestore.rules protects the data.
 const app = initializeApp({
@@ -13,8 +13,8 @@ const app = initializeApp({
 const TESTERS = ['ZlebSuLrKcNYPoTETGZ6rOUwZFo1'];
 export const tester = () => !!st.user && TESTERS.includes(st.user.uid);
 const auth = getAuth(app), db = getFirestore(app);
-const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '', loaded: false, best: null, bestAt: 0 };
-const show = () => { if (view === 'friends') render(); else if (view === 'prs') paintPrs(); };
+const st = { state: 'loading', user: null, me: null, links: [], names: {}, feed: [], note: '', loaded: false, best: null, bestAt: 0, groups: [], last: {}, cheers: [], msgs: null, more: false };
+const show = () => { if (view === 'friends') render(); else if (view === 'prs') paintPrs(); if ($('#give')) paintGive(); };
 const mine = () => collection(db, 'users', st.user.uid, 'workouts');
 const other = l => l.users.find(u => u !== st.user.uid);
 const nameOf = u => st.names[u] || 'Someone';
@@ -34,13 +34,15 @@ export async function refresh() {
   if (!st.user || !st.me) return;
   st.note = '';
   try {
-    st.links = (await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', st.user.uid)))).docs.map(d => ({ id: d.id, ...d.data() }));
-    await Promise.all(st.links.map(async l => { const u = other(l), p = await getDoc(doc(db, 'people', u)).catch(() => null); if (p?.exists()) st.names[u] = String(p.data().name).slice(0, 40); }));
-    const ok = st.links.filter(l => l.status === 'accepted').map(other);
+    const links = (await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', st.user.uid)))).docs.map(d => ({ id: d.id, ...d.data() }));
+    st.links = TEST ? [...links, DEMO()] : links; if (TEST) st.names.demo = 'Sam (example)';
+    await Promise.all(st.links.map(async l => { const u = other(l); if (u === 'demo') return; const p = await getDoc(doc(db, 'people', u)).catch(() => null); if (p?.exists()) st.names[u] = String(p.data().name).slice(0, 40); }));
+    const ok = pals();
     const all = await Promise.all(ok.map(async u => (await getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(15))).catch(() => ({ docs: [] }))).docs.map(d => ({ u, w: tidy(d.id, d.data()) }))));
+    if (TEST) all.push([{ u: 'demo', w: DEMOW }]);
     st.feed = all.flat().sort((a, b) => b.w.at - a.w.at).slice(0, 60); st.loaded = true; st.bestAt = 0;
   } catch (e) { st.note = problem(e); }
-  show(); if (view === 'prs') best(); news();
+  show(); if (view === 'prs') best(); await peek(true);
 }
 /* a very small pop-up for each new squat, bench press or deadlift record of a friend, once, on the next open */
 function news() {
@@ -50,10 +52,10 @@ function news() {
   const f = l[0], [t, n] = f.l[0], b = records([f.w]).get(n), more = f.l.length - 1, rest = l.length - 1;
   popup(`${nameOf(f.u)}: ${t.toLowerCase()} PR${b?.w ? `, ${prBig(n, b)}` : ''}${more ? ` and ${more} more` : ''}${rest ? ` (+${rest} more workout${rest === 1 ? '' : 's'})` : ''}`, () => rest ? A.go('friends') : seeWorkout(f));
 }
-const seeWorkout = ({ u, w }) => openSheet(`${nameOf(u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${lifted(w)}</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s))}</small></span>${x.pr ? '<span class="tag">New PR</span>' : ''}</div>`).join('')}</div>`);
+const seeWorkout = ({ u, w }) => openSheet(`${nameOf(u)}: ${w.n}`, `<p class="dim">${short(w.d)} · ${minsText(w)}${lifted(w)}</p><div class="list">${w.x.map(x => `<div class="row"><span><b>${esc(x.n)}</b><small>${esc(setsText(x.n, x.s))}</small></span>${x.pr ? '<span class="tag">New PR</span>' : ''}</div>`).join('')}</div><button type="button" class="sec" data-a="fr" data-v="cheer.${esc(w.id)}" aria-pressed="${gave(w.id)}">${gave(w.id) ? '💪 Cheered' : '💪 Cheer'}</button>`);
 /* friends' heaviest lifts, worked out from the workouts they share. Only fetched when the PRs page is open. */
 let bestRun = 0;
-const pals = () => st.links.filter(l => l.status === 'accepted').map(other), haveAll = () => !!st.best && pals().every(u => st.best.has(u));
+const mates = () => st.links.filter(l => l.status === 'accepted'), pals = () => mates().map(other).filter(u => u !== 'demo'), haveAll = () => !!st.best && pals().every(u => st.best.has(u));
 export async function best() {
   if (!st.me || !st.loaded || !ranked() || (haveAll() && Date.now() - st.bestAt < 3e5)) return;
   const run = ++bestRun, l = await Promise.all(pals().map(u => getDocs(query(collection(db, 'users', u, 'workouts'), orderBy('at', 'desc'), limit(200))).then(r => { const l = r.docs.map(d => tidy(d.id, d.data())); return [u, Object.assign(records(l), { hid: l.some(hides) })]; }, () => [u, null])));
@@ -93,7 +95,7 @@ async function push() {
 }
 
 onAuthStateChanged(auth, async u => {
-  st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.note = ''; st.loaded = false; st.best = null; bestRun++;
+  st.user = u; st.me = null; st.links = []; st.feed = []; st.names = {}; st.last = {}; st.cheers = []; st.groups = []; st.msgs = null; st.note = ''; st.loaded = false; st.best = null; bestRun++;
   if (TEST && u && !tester()) return location.replace('../');
   if (!u) { st.state = 'out'; paintCloud(); return show(); }
   paintCloud(); cloudOpen();
@@ -108,7 +110,7 @@ onAuthStateChanged(auth, async u => {
 function setup() {
   openSheet('Set up friends', `${field('fnm', 'Name your friends will see', (st.user.displayName || '').split(' ')[0].slice(0, 40), 'maxlength="40"')}
   <label>Which workouts to share<select id="fpast"><option value="0">Only ones I finish from now on</option><option value="1">My earlier ones too</option></select></label>
-  <p class="dim">Friends you accept see your finished workouts: exercises, weights, reps and dates. They never see your food, calories or body weight.</p><button class="pri">Start</button>`);
+  <p class="dim">Friends you accept see your finished workouts: exercises, weights, reps and dates. They never see your food, calories or body weight, unless you send them a meal.</p><button class="pri">Start</button>`);
   sheet.onsub = async () => {
     const name = F('fnm').trim(); if (!name) return toast('Enter a name first');
     const since = F('fpast') === '1' ? 0 : Date.now(), uid = st.user.uid, code = newCode();
@@ -125,45 +127,59 @@ export function html() {
   if (st.state === 'loading') return top('') + '<div class="wrap"><p class="dim">Loading…</p></div>';
   if (st.state === 'broken') return top('') + `<div class="wrap">${note()}<button class="link" data-a="fr" data-v="out">Sign out</button></div>`;
   if (st.state === 'out') return top('<p>See what your friends lifted, and show them yours.</p>') + `<div class="wrap"><section class="card"><h2>Sign in to add friends</h2><p>You need this only for friends. Everything else works without an account.</p><button class="pri" data-a="fr" data-v="in">Continue with Google</button>
-    <p class="dim">Friends you accept see your finished workouts and the name you choose. They never see your food, calories or body weight.</p></section></div>`;
+    <p class="dim">Friends you accept see your finished workouts and the name you choose. They never see your food, calories or body weight, unless you send them a meal.</p></section></div>`;
   if (!st.me) return top('') + '<div class="wrap"><section class="card"><h2>One more step</h2><p>Choose the name your friends will see.</p><button class="pri" data-a="fr" data-v="setup">Set up friends</button><button class="link" data-a="fr" data-v="out">Sign out</button></section></div>';
-  const inc = st.links.filter(l => l.status === 'pending' && l.from !== st.user.uid), sent = st.links.filter(l => l.status === 'pending' && l.from === st.user.uid), ok = st.links.filter(l => l.status === 'accepted'), wk = shift(key(), -6);
+  const inc = st.links.filter(l => l.status === 'pending' && l.from !== st.user.uid), sent = st.links.filter(l => l.status === 'pending' && l.from === st.user.uid), ok = mates(), rows = threads().sort((a, b) => (st.last[b.id]?.at || 0) - (st.last[a.id]?.at || 0)), wk = shift(key(), -6);
   return top(`<p>Your friend code</p><div class="bar"><b class="num" style="font-size:34px;letter-spacing:.06em">${esc(st.me.code)}</b><button style="background:#fff;color:#141414;font-weight:600" data-a="fr" data-v="share">Share</button></div>`) + `<div class="wrap cols">${note()}
   ${inc.length ? `<section class="card span"><h2>Friend requests</h2><div class="list">${inc.map(l => `<div class="row"><span><b>${esc(nameOf(other(l)))}</b></span><button class="sec" data-a="fr" data-v="end.${esc(l.id)}">Decline</button><button class="pri" data-a="fr" data-v="yes.${esc(l.id)}">Accept</button></div>`).join('')}</div></section>` : ''}
   <section class="card"><h2>Add a friend</h2><p class="dim">Type their code. They have to accept before either of you sees anything.</p>${field('fcode', 'Friend code', '', 'maxlength="9" autocapitalize="characters" spellcheck="false"')}<button class="pri" data-a="fr" data-v="add">Send request</button></section>
-  <section class="card"><h2>My friends</h2>${ok.length || sent.length ? `<div class="list">${ok.map(l => { const u = other(l), n = st.feed.filter(f => f.u === u && f.w.d >= wk).length; return `<button class="row" data-a="fr" data-v="who.${esc(l.id)}"><span><b>${esc(nameOf(u))}</b><small>${n} workout${n === 1 ? '' : 's'} in the last 7 days</small></span></button>`; }).join('')}${sent.map(l => `<div class="row"><span><b>${esc(nameOf(other(l)))}</b><small>Waiting for them to accept</small></span><button class="link" data-a="fr" data-v="end.${esc(l.id)}">Cancel</button></div>`).join('')}</div>` : '<p class="dim">No friends added yet.</p>'}</section>
-  <section class="card span"><div class="bar"><h2>What they lifted</h2><button class="link" data-a="fr" data-v="refresh">Refresh</button></div>${list(st.feed) || '<p class="dim">Your friends\' finished workouts will show up here.</p>'}</section></div>`;
+  <section class="card"><div class="bar"><h2>Friends and groups</h2>${ok.length ? '<button class="link" data-a="fr" data-v="newgroup">New group</button>' : ''}</div>${ok.length || sent.length || st.groups.length ? `<div class="list">${rows.map(t => { const n = t.l && st.feed.filter(f => f.u === other(t.l) && f.w.d >= wk).length, m = st.last[t.id], fresh = isNew(t.id); return `<button class="row pal" data-a="fr" data-v="chat.${esc(t.id)}"><span><b>${esc(t.n)}</b><small ${fresh ? 'class="fresh"' : ''}>${m ? esc(`${m.from === st.user.uid ? 'You sent ' : t.g ? `${whoSent(m)}: ` : 'Sent you '}${gist(m)}`) : t.g ? `Group of ${t.g.users.length}` : `${n} workout${n === 1 ? '' : 's'} in the last 7 days`}</small></span>${fresh ? '<i class="new" role="img" aria-label="Something new"></i>' : ''}${I.right}</button>`; }).join('')}${sent.map(l => `<div class="row"><span><b>${esc(nameOf(other(l)))}</b><small>Waiting for them to accept</small></span><button class="link" data-a="fr" data-v="end.${esc(l.id)}">Cancel</button></div>`).join('')}</div>` : '<p class="dim">No friends added yet.</p>'}</section>
+  ${cheerCard()}<section class="card span"><div class="bar"><h2>What they lifted</h2><button class="link" data-a="fr" data-v="refresh">Refresh</button></div>${list(st.feed) || '<p class="dim">Your friends\' finished workouts will show up here.</p>'}</section></div>`;
 }
-const list = f => f.length ? `<div class="list">${f.map(({ u, w }) => `<button class="row" data-a="fr" data-v="see.${st.feed.findIndex(x => x.w.id === w.id && x.u === u)}"><span><b>${esc(nameOf(u))}: ${esc(w.n)}</b><small>${short(w.d)} · ${esc(w.x.map(x => x.n).join(', '))}</small></span>${hides(w) ? '' : `<b>${tot(volume(w))} ${totalUnit()}</b>`}</button>`).join('')}</div>` : '';
+const list = f => f.length ? `<div class="list">${f.map(({ u, w }) => `<div class="row feed"><button type="button" data-a="fr" data-v="see.${esc(w.id)}"><b>${esc(nameOf(u))}: ${esc(w.n)}</b><small>${short(w.d)}${hides(w) ? '' : ` · ${tot(volume(w))} ${totalUnit()}`} · ${esc(w.x.map(x => x.n).join(', '))}</small></button><button type="button" class="cheer" data-a="fr" data-v="cheer.${esc(w.id)}" aria-pressed="${gave(w.id)}" aria-label="Cheer">💪</button></div>`).join('')}</div>` : '';
 
 export async function act(v, btn) {
   const [k, id] = v.split('.'), l = st.links.find(l => l.id === id);
   if (k === 'in') { // must stay the first thing after the tap, or phones block the window
     try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { toast(problem(e)); } return;
   }
-  if (TEST && !['see', 'who', 'share', 'refresh'].includes(k)) return toast('Friends is look-only in Test');
+  if (TEST && !['see', 'who', 'share', 'refresh', 'chat', 'cheer', 'give', 'unsend', 'open', 'older', 'tab', 'pick', 'newgroup', 'grp'].includes(k)) return toast('Friends is look-only in Test');
   if (k === 'copyid') { try { await navigator.clipboard.writeText(st.user.uid); toast('Account ID copied'); } catch { toast('Press and hold the ID to copy it'); } return; }
   if (k === 'setup') return setup();
-  if (k === 'see') { const f = st.feed[+id]; return f && seeWorkout(f); }
-  if (k === 'who') return openSheet(nameOf(other(l)), `${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts.</p>`);
+  if (k === 'see') { const f = st.feed.find(f => f.w.id === id); return f && seeWorkout(f); }
+  if (k === 'chat') return thread(id) ? chat(id) : closeSheet();
+  if (k === 'newgroup') return newGroup();
+  if (k === 'grp') return groupSheet(id);
+  if (k === 'tab') return pickSheet(id);
+  if (k === 'open') { const m = st.msgs?.find(m => m.id === id), g = m && readGift(m.w); if (!m) return; const foot = `${m.from === st.user.uid || thread(chatId)?.g?.by === st.user.uid ? `<button type="button" class="link" data-a="fr" data-v="unsend.${esc(m.id)}">Delete for everyone</button>` : ''}<button type="button" class="link back" data-a="fr" data-v="chat.${esc(chatId)}">${I.left}Back to ${esc(thread(chatId)?.n || 'friends')}</button>`; return g ? giftSheet(g, foot) : openSheet('Could not be read', `<p>This may come from a newer version of the app. Close Two Plates and open it again.</p>${foot}`); }
+  if (k === 'cheer') return cheer(id);
+  if (k === 'who') return openSheet(nameOf(other(l)), `<button type="button" class="link back" data-a="fr" data-v="chat.${esc(l.id)}">${I.left}Back</button>${list(st.feed.filter(f => f.u === other(l))) || '<p>No finished workouts yet.</p>'}<button type="button" class="sec" data-a="fr" data-v="end.${esc(l.id)}">Remove friend</button><p class="dim">Removing stops both of you seeing each other's workouts, and deletes what you sent each other.</p>`);
   if (k === 'share') { const text = `Add me on Two Plates. My friend code is ${st.me.code}. Get the app: ${new URL(TEST ? '..' : '.', document.baseURI).href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Invite copied'); } } catch (e) { if (e.name !== 'AbortError') toast(`Your code is ${st.me.code}`); } return; }
   if (k === 'account') return account();
+  if (k === 'end' && l?.status === 'accepted' && !confirm(`Remove ${nameOf(other(l))}? This also deletes what you sent each other.`)) return;
   if (btn) btn.disabled = true;
   try {
+    if (k === 'give') { await post(id, giving.code); giving.done.push(id); paintGive(); toast(`Sent to ${thread(id).n}`); }
+    if (k === 'pick') { const g = enc(picks[+id][2]()); await sendHere(g); }
+    if (k === 'addto' || k === 'takeout') { const g = groupNow; await (k === 'addto' ? addTo(g, id) : changeGroup(g, { users: g.users.filter(u => u !== id) })); groupSheet(g.id); show(); }
+    if (k === 'leave') { const g = st.groups.find(g => g.id === id); if (!confirm(g.by === st.user.uid ? `Delete ${g.n}? Everything sent in it is deleted, for everyone.` : `Leave ${g.n}?`)) return; await leave(g); st.groups = st.groups.filter(x => x !== g); delete st.last[id]; closeSheet(); show(); }
+    if (k === 'unsend') { if (!TEST) await deleteDoc(doc(chats(chatId), id)); else DEMOS[chatId] = DEMOS[chatId].filter(m => m.id !== id); const now = st.msgs?.filter(m => m.id !== id), was = chatId; st.msgs = st.msgs?.filter(m => m.id !== id); if (st.last[was]?.id === id) st.last[was] = now?.at(-1) || null; show(); chat(was); toast('Deleted'); }
+    if (k === 'older') await loadChat(true);
     if (k === 'refresh') { if (st.state === 'broken') return location.reload(); await refresh(); }
     if (k === 'out') { await signOut(auth); if (sheet.open) closeSheet(); }
     if (k === 'yes') { await updateDoc(doc(db, 'friendships', id), { status: 'accepted' }); await refresh(); }
-    if (k === 'end') { await deleteDoc(doc(db, 'friendships', id)); if (sheet.open) closeSheet(); await refresh(); }
+    if (k === 'end') { await unlink(l); if (sheet.open) closeSheet(); await refresh(); }
     if (k === 'add') {
       const code = F('fcode').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 8) return toast('Friend codes have 8 letters and numbers');
       if (code === st.me.code) return toast('That is your own code');
       const c = await getDoc(doc(db, 'codes', code)); if (!c.exists()) return toast('No one has that code. Check it and try again.');
       const users = [st.user.uid, c.data().uid].sort(), had = st.links.find(x => x.id === users.join('_'));
       if (had) return toast(had.status === 'accepted' ? 'You are already friends' : had.from === st.user.uid ? 'You already sent them a request' : 'They already asked you. Accept their request above.');
+      await wipeChat(users.join('_')); // anything left from an earlier friendship
       await setDoc(doc(db, 'friendships', users.join('_')), { users, from: st.user.uid, status: 'pending', at: Date.now() }); toast('Request sent'); await refresh();
     }
     if (k === 'newcode') { const code = newCode(), b = writeBatch(db); b.delete(doc(db, 'codes', st.me.code)); b.set(doc(db, 'codes', code), { uid: st.user.uid }); b.set(doc(db, 'people', st.user.uid), { name: st.me.name, code }); await b.commit(); st.me.code = code; show(); account(); toast('New code made. The old one no longer works.'); }
-    if (k === 'erase' && confirm('Delete your friends account? This removes your name, code, friends and shared workouts from the internet. Everything on this phone stays, and so does your automatic backup.')) await erase();
+    if (k === 'erase' && confirm('Delete your friends account? This removes your name, code, friends, groups you made, what you sent and your shared workouts from the internet. Everything on this phone stays, and so does your automatic backup.')) await erase();
   } catch (e) { toast(problem(e)); } finally { if (btn) btn.disabled = false; }
 }
 function account() {
@@ -184,13 +200,147 @@ async function wipe() { for (;;) { const d = (await getDocs(query(mine(), limit(
 async function erase() {
   clearTimeout(timer); await wipe();
   const links = (await getDocs(query(collection(db, 'friendships'), where('users', 'array-contains', st.user.uid)))).docs, b = writeBatch(db);
-  links.slice(0, 400).forEach(d => b.delete(d.ref)); b.delete(doc(db, 'codes', st.me.code)); b.delete(doc(db, 'people', st.user.uid)); await b.commit();
+  for (const g of (await getDocs(query(collection(db, 'groups'), where('users', 'array-contains', st.user.uid))).catch(() => ({ docs: [] }))).docs) { await clear(() => query(collection(g.ref, 'sent'), where('from', '==', st.user.uid), limit(150))); await leave({ id: g.id, ...g.data() }); }
+  for (const d of links) await unlink({ id: d.id, ...d.data() });
+  await clear(() => query(collection(db, 'users', st.user.uid, 'cheers'), limit(150))).catch(() => {}); b.delete(doc(db, 'codes', st.me.code)); b.delete(doc(db, 'people', st.user.uid)); await b.commit();
   S.social = null; save(); closeSheet();
   if (await getDoc(part('info', '')).then(d => d.exists(), () => false)) { st.me = null; show(); return toast('Friends account deleted. Your backup is still on.'); } // the backup needs the login
   try { await deleteUser(st.user); } catch { await signOut(auth); } // the login itself needs a recent sign-in to delete
   toast('Friends account deleted');
 }
 export const signedIn = () => !!st.me;
+
+/* ---------- what friends send each other, groups and cheers ----------
+   friendships/{id}/sent and groups/{id}/sent: { from, at, n: name of who sent it, w: a workout, meal, split or exercise, packed by gift in app.js }. Never free text.
+   users/{uid}/cheers/{workout}_{from}: one cheer. What was seen and who was cheered is kept on this phone, in .chat.
+   There is no live connection: an open list asks for new things every few seconds, the rest of the app when it is opened. Test only pretends. */
+const mem = () => { try { return JSON.parse(localStorage.getItem(KEY + '.chat')) || {}; } catch { return {}; } }, setMem = o => { try { localStorage.setItem(KEY + '.chat', JSON.stringify({ ...mem(), ...o })); } catch {} };
+const threads = () => [...mates().map(l => ({ id: l.id, n: nameOf(other(l)), l })), ...st.groups.map(g => ({ id: g.id, n: g.n, g }))], thread = id => threads().find(t => t.id === id);
+const chats = (id, group = st.groups.some(g => g.id === id)) => collection(db, group ? 'groups' : 'friendships', id, 'sent'), gave = id => !!mem().gave?.includes(id);
+const DEMO = () => ({ id: 'demo', users: [st.user.uid, 'demo'], from: 'demo', status: 'accepted' }), DEMOW = { id: 'demow', n: 'Push day', d: key(), at: Date.now(), end: Date.now(), x: [{ n: 'Barbell bench press', s: [{ w: 60, r: 8 }, { w: 60, r: 8 }] }, { n: 'Overhead press', s: [{ w: 40, r: 8 }] }] };
+const DEMOS = TEST ? { demo: [{ id: 'd1', from: 'demo', at: Date.now() - 36e5, w: enc(gift.w(DEMOW)) }, { id: 'd2', from: 'demo', at: Date.now() - 35e5, w: enc(gift.m({ n: 'Overnight oats', x: [{ n: 'Rolled oats', d: '60 g', k: 228, p: 8, c: 36, f: 4 }, { n: 'Greek yoghurt', d: '150 g', k: 90, p: 15, c: 6, f: 1 }] })) }], demog: [{ id: 'd3', from: 'demo', at: Date.now() - 34e5, w: enc(gift.s({ n: 'Full Body', days: PLANS[2][2] })) }] } : {}, DEMOG = TEST ? [{ id: 'demog', n: 'Gym crew (example)', by: 'demo', users: ['me', 'demo'] }] : [];
+const tidyMsg = d => { const m = d.data(); return { id: d.id, from: String(m.from), n: String(m.n || '').slice(0, 40), ts: m.at, at: m.at?.toMillis?.() || 0, w: String(m.w) }; };
+const whoSent = m => st.names[m.from] || m.n || 'Someone', read = {}, giftIn = w => w in read ? read[w] : read[w] = readGift(w);
+const gist = m => { const g = giftIn(m.w); return g ? `${{ w: 'a workout', m: 'a meal', s: 'a split', e: 'an exercise' }[g.k]}: ${g.n}` : 'something new'; };
+const isNew = id => { const m = st.last[id]; return !!m && m.from !== st.user?.uid && m.at > (mem().seen?.[id] || 0); };
+export const unread = () => threads().some(t => isNew(t.id));
+const saw = id => { const at = st.last[id]?.at; if (at && at > (mem().seen?.[id] || 0)) { setMem({ seen: { ...mem().seen, [id]: at } }); paintNav(); } };
+let peeked = 0;
+export async function peek(now) { // your groups, the newest thing in each list, and new cheers
+  if (!st.me || !st.loaded || (!now && Date.now() - peeked < 2e4)) return; peeked = Date.now(); const u = st.user;
+  if (TEST) { st.groups = DEMOG; for (const t of threads()) st.last[t.id] = DEMOS[t.id]?.at(-1) || null; st.cheers = S.workouts[0] ? [{ u: 'demo', w: S.workouts[0].id, at: DEMOW.at }] : []; }
+  else try {
+    const [g, c] = await Promise.all([getDocs(query(collection(db, 'groups'), where('users', 'array-contains', u.uid))), getDocs(query(collection(db, 'users', u.uid, 'cheers'), orderBy('at', 'desc'), limit(30)))]); if (st.user !== u) return;
+    st.groups = g.docs.map(d => ({ id: d.id, n: String(d.data().n).slice(0, 40), by: d.data().by, users: d.data().users })); st.cheers = c.docs.map(d => ({ u: String(d.data().from), w: String(d.data().w), at: d.data().at?.toMillis?.() || 0 }));
+    await Promise.all(threads().map(async t => { const d = (await getDocs(query(chats(t.id), orderBy('at', 'desc'), limit(1)))).docs[0]; if (st.user === u) st.last[t.id] = d ? tidyMsg(d) : null; }));
+  } catch (e) { console.warn(e); } if (st.user !== u) return;
+  if (sheet.open && $('#msgs')) saw(chatId); paintNav(); if ($('#give')) paintGive(); repaint(); alerts();
+}
+const repaint = () => { if (view === 'friends' && !$('#fcode')?.value && document.activeElement?.id !== 'fcode') render(); }; // not while a code is being typed
+setInterval(() => { if (!document.hidden) peek(); }, 18e4);
+const myCheers = () => st.cheers.filter(c => mates().some(l => other(l) === c.u) && S.workouts.some(w => w.id === c.w));
+function alerts() { // one small pop-up at a time: something sent to you, else a cheer, else a friend's record
+  if (!shown('friends') || $('#msgs')) return; const k = mem(), t = threads().filter(t => isNew(t.id) && st.last[t.id].at > (k.pop || 0)).sort((a, b) => st.last[b.id].at - st.last[a.id].at)[0];
+  if (t) { const m = st.last[t.id]; setMem({ pop: m.at }); return popup(`${t.g ? whoSent(m) : t.n} sent ${gist(m)}`, () => chat(t.id), I.friends); }
+  const c = myCheers().filter(c => c.at > (k.cheer || 0)); if (!c.length) return news();
+  setMem({ cheer: c[0].at }); popup(`💪 ${nameOf(c[0].u)} cheered your ${S.workouts.find(w => w.id === c[0].w).n}${c.length > 1 ? ` (+${c.length - 1} more)` : ''}`, () => A.go('friends'), '');
+}
+const cheerers = id => [...new Set(myCheers().filter(c => c.w === id).map(c => nameOf(c.u)))].join(', ');
+export const cheersFor = id => { const n = cheerers(id); return n ? `<p>💪 ${esc(n)}</p>` : ''; };
+function cheerCard() {
+  const l = [...new Set(myCheers().filter(c => c.at > Date.now() - 12096e5).map(c => c.w))].slice(0, 5).map(id => S.workouts.find(w => w.id === id)); if (!l.length) return '';
+  return `<section class="card"><h2>Cheers for you</h2><div class="list">${l.map(w => `<button class="row" data-a="workout" data-v="${esc(w.id)}"><span><b>${esc(w.n)}</b><small>💪 ${esc(cheerers(w.id))}</small></span></button>`).join('')}</div></section>`;
+}
+async function cheer(id) {
+  const f = st.feed.find(f => f.w.id === id); if (!f) return; const on = !gave(id), set = on => { const l = (mem().gave || []).filter(x => x !== id); setMem({ gave: on ? [...l, id].slice(-300) : l }); document.querySelectorAll(`[data-v="cheer.${CSS.escape(id)}"]`).forEach(b => { b.setAttribute('aria-pressed', on); if (!b.matches('.cheer')) b.textContent = on ? '💪 Cheered' : '💪 Cheer'; }); };
+  set(on); if (TEST) return on && toast('Pretend cheer. Nothing is sent from Test.');
+  const r = doc(db, 'users', f.u, 'cheers', `${id}_${st.user.uid}`);
+  try { if (on) { await setDoc(r, { from: st.user.uid, w: id, at: serverTimestamp() }); toast(`${nameOf(f.u)} will see your cheer`); } else await deleteDoc(r); } catch (e) { set(!on); toast(chatProblem(e)); }
+}
+const chatProblem = e => e?.code === 'too-big' ? 'That is too long to send' : e?.code === 'permission-denied' ? 'This is not switched on yet. Try again later.' : problem(e);
+/* the list of what was sent, drawn like a chat */
+let chatId = '';
+function chat(id) {
+  const t = thread(id); chatId = id; st.msgs = null; st.more = false;
+  openSheet(t.n, `<button type="button" class="link back" data-a="fr" data-v="${t.g ? 'grp' : 'who'}.${esc(id)}">${t.g ? 'People in this group' : 'Their workouts'}${I.right}</button>${TEST ? '<p class="dim">Pretend. Nothing is sent from Test.</p>' : ''}
+  <div id="msgs" class="msgs" role="log" aria-label="What was sent"><p class="dim">Loading…</p></div><div class="foot"><button type="button" class="pri" data-a="fr" data-v="tab.w">Send something</button></div>`);
+  loadChat();
+}
+const post = async (id, w) => {
+  if (w.length > 2e4) throw { code: 'too-big' };
+  if (!TEST) return setDoc(doc(chats(id)), { from: st.user.uid, at: serverTimestamp(), n: String(st.me.name).slice(0, 40), w });
+  (DEMOS[id] ||= []).push({ id: uid(), from: st.user.uid, at: Date.now(), w }); st.last[id] = DEMOS[id].at(-1);
+};
+async function loadChat(older) { // the last 30, then only what is newer
+  const id = chatId, had = st.msgs, q = (...x) => getDocs(query(chats(id), ...x)).then(r => r.docs.map(tidyMsg)); if (!$('#msgs')) return;
+  const low = !had || sheet.scrollHeight - sheet.scrollTop - sheet.clientHeight < 80, tall = sheet.scrollHeight; let l;
+  try {
+    if (TEST) l = [...DEMOS[id] || []];
+    else if (older) { const o = (await q(where('at', '<', had[0].ts), orderBy('at', 'desc'), limit(30))).reverse(); st.more = o.length === 30; l = [...o, ...(st.msgs || [])]; }
+    else if (!had?.length) { l = (await q(orderBy('at', 'desc'), limit(30))).reverse(); if (chatId === id) st.more = l.length === 30; }
+    else { const n = await q(where('at', '>', had.at(-1).ts), orderBy('at'), limit(30)); if (!n.length) return; l = [...(st.msgs || []), ...n]; }
+  } catch (e) { if (chatId === id && !had && $('#msgs')) $('#msgs').innerHTML = `<p role="status">${esc(chatProblem(e))}</p>`; if (older) throw e; return; }
+  if (chatId !== id || !$('#msgs')) return;
+  st.msgs = l.filter((m, i) => l.findIndex(x => x.id === m.id) === i); st.last[id] = st.msgs.at(-1) || null; saw(id); paintChat();
+  if (older) sheet.scrollTop += sheet.scrollHeight - tall; else if (low) sheet.scrollTop = sheet.scrollHeight;
+  repaint();
+}
+setInterval(() => { if (!TEST && !document.hidden && sheet.open && $('#msgs') && st.user) loadChat(); }, 8000);
+function paintChat() {
+  const b = $('#msgs'); if (!b || !st.msgs) return; let day = '', from = ''; const group = !!thread(chatId)?.g;
+  b.innerHTML = (st.more ? '<button type="button" class="link" data-a="fr" data-v="older">Show earlier</button>' : '') + (st.msgs.map(m => {
+    const me = m.from === st.user.uid, d = key(new Date(m.at)), g = giftIn(m.w), head = (d === day ? '' : `<p class="when">${dayName(d)}</p>`) + (group && !me && (from !== m.from || d !== day) ? `<p class="by">${esc(whoSent(m))}</p>` : ''); day = d; from = m.from;
+    return `${head}<button type="button" class="msg${me ? ' me' : ''}" data-a="fr" data-v="open.${esc(m.id)}">${g ? `<small>${KINDS[g.k]}</small><b>${esc(g.n)}</b><small class="sub">${esc(giftSub(g))}</small>` : '<b>Something new</b>'}</button>`;
+  }).join('') || '<p class="dim">Nothing sent yet. Workouts, meals, splits and exercises you send each other show up here.</p>');
+}
+/* choose something to send in the open list */
+let picks = [];
+function pickSheet(k) {
+  const to = chatId, l = [['w', 'Workouts'], ...(shown('day') ? [['m', 'Meals']] : []), ['s', 'Splits'], ['e', 'Exercises']];
+  if (k === 'e') return exSheet(n => sendHere(enc(gift.e(n))).catch(e => toast(chatProblem(e))), `Send to ${thread(to)?.n || 'a friend'}`);
+  picks = giftList(k); openSheet(`Send to ${thread(to)?.n || 'a friend'}`, `<button type="button" class="link back" data-a="fr" data-v="chat.${esc(to)}">${I.left}Back</button><div class="seg tabs" role="group" aria-label="What to send">${l.map(([v, n]) => `<button type="button" data-a="fr" data-v="tab.${v}" aria-pressed="${v === k}">${n}</button>`).join('')}</div>
+  ${picks.length ? `<div class="list">${picks.map(([n, d], i) => `<button type="button" class="row" data-a="fr" data-v="pick.${i}"><span><b>${esc(n)}</b><small>${esc(d)}</small></span><span class="tag">Send</span></button>`).join('')}</div>` : `<p class="dim">${k === 'm' ? 'Log some food today or save a meal first, then you can send it.' : 'Finish a workout or build a routine first, then you can send it.'}</p>`}${k === 'w' ? '<p class="dim">Exercises, sets and reps are sent. Your weights are not.</p>' : ''}`);
+}
+async function sendHere(w) { const id = chatId; await post(id, w); toast('Sent'); chat(id); }
+/* send the workout or meal that is open: pick one or more friends */
+let giving = { done: [] };
+export function sendTo(g) { giving = { g, code: enc(g), done: [] }; openSheet('Send to a friend', '<div id="give" class="stack"></div>'); paintGive(); }
+function paintGive() {
+  const b = $('#give'); if (!b) return; const go = (t, l) => `<p>${t}</p><button type="button" class="pri" data-a="tofriends">${l}</button>`;
+  b.innerHTML = giving.code.length > 2e4 ? '<p>This is too long to send.</p>' : st.state === 'out' || (st.state === 'in' && !st.me) ? go('Set up Friends first, then you can send things in the app.', 'Go to Friends') : st.note ? `<p role="status">${esc(st.note)}</p>` : !st.loaded ? '<p class="dim">Loading…</p>' : !threads().length ? go('Once a friend accepts your request, you can send them things.', 'Add a friend')
+    : `<p class="dim">${esc(giving.g[1])}${giving.g[0] === 'w' ? ': exercises, sets and reps. Your weights are not sent.' : ''}</p><div class="list">${threads().map(t => `<div class="row"><span><b>${esc(t.n)}</b></span><button type="button" class="sec" data-a="fr" data-v="give.${esc(t.id)}" ${giving.done.includes(t.id) ? 'disabled' : ''}>${giving.done.includes(t.id) ? 'Sent' : 'Send'}</button></div>`).join('')}</div>`;
+}
+/* groups */
+let groupNow = null;
+const changeGroup = async (g, o) => { await updateDoc(doc(db, 'groups', g.id), o); g.users = o.users; }, addTo = (g, u) => changeGroup(g, { users: [...g.users, u], add: u });
+function newGroup() {
+  openSheet('New group', `${field('gn', 'Group name', '', 'maxlength="40" placeholder="Like: Gym crew"')}<h3>Who is in it</h3><div class="list">${mates().map((l, i) => toggle('gm' + i, false, false, esc(nameOf(other(l))), '')).join('')}</div><p class="dim">Everyone in the group sees what is sent, and the name of who sent it. Up to 12 people. You can add more later.</p><button class="pri">Make group</button>`);
+  const l = mates().map(other); let busy = false;
+  sheet.onsub = async () => {
+    const n = F('gn').trim(), who = l.filter((_, i) => $('#gm' + i).checked), me = st.user.uid; if (!n) return toast('Name the group first'); if (!who.length) return toast('Choose at least one friend'); if (who.length > 11) return toast('A group has up to 12 people'); if (busy) return; busy = true;
+    const g = { id: TEST ? uid() : doc(collection(db, 'groups')).id, n, by: me, users: [me] };
+    try {
+      if (TEST) g.users.push(...who); else { await setDoc(doc(db, 'groups', g.id), { n, by: me, users: [me], at: Date.now(), add: '' }); for (const u of who) await addTo(g, u); }
+      if (TEST) { DEMOG.push(g); st.groups = DEMOG; } else st.groups.push(g); show(); chat(g.id);
+    } catch (e) { busy = false; toast(chatProblem(e)); if (g.users.length > 1) { st.groups.push(g); show(); chat(g.id); } }
+  };
+}
+function groupSheet(id) {
+  const g = groupNow = st.groups.find(g => g.id === id); if (!g) return closeSheet(); const boss = g.by === st.user.uid, known = u => st.names[u] || st.msgs?.findLast(m => m.from === u)?.n, l = g.users.filter(u => u !== st.user.uid && u !== 'me'), no = l.filter(u => !known(u)).length, more = boss && g.users.length < 12 ? pals().filter(u => !g.users.includes(u)) : [];
+  openSheet(g.n, `<button type="button" class="link back" data-a="fr" data-v="chat.${esc(id)}">${I.left}Back</button><div class="list"><div class="row"><span><b>You</b></span></div>${l.filter(known).map(u => `<div class="row"><span><b>${esc(known(u))}</b></span>${boss ? `<button type="button" class="link" data-a="fr" data-v="takeout.${esc(u)}">Take out</button>` : ''}</div>`).join('')}</div>${no ? `<p class="dim">And ${no} ${no === 1 ? 'person' : 'people'} you are not friends with.</p>` : ''}
+  ${more.length ? `<h3>Add a friend</h3><div class="list">${more.map(u => `<div class="row"><span><b>${esc(nameOf(u))}</b></span><button type="button" class="sec" data-a="fr" data-v="addto.${esc(u)}">Add</button></div>`).join('')}</div><p class="dim">They will see everything already sent in this group.</p>` : ''}<button type="button" class="link" data-a="fr" data-v="leave.${esc(id)}">${boss ? 'Delete group' : 'Leave group'}</button>`);
+}
+async function leave(g) { // the group goes when the person who made it does
+  if (g.by !== st.user.uid) return updateDoc(doc(db, 'groups', g.id), { users: g.users.filter(u => u !== st.user.uid) });
+  await clear(() => query(chats(g.id, true), limit(150))); await deleteDoc(doc(db, 'groups', g.id));
+}
+/* deleting. In small groups, because the rules look something up for each message */
+async function clear(q) { for (;;) { const d = (await getDocs(q())).docs; if (!d.length) return; const l = []; for (let i = 0; i < d.length; i += 15) { const b = writeBatch(db); d.slice(i, i + 15).forEach(x => b.delete(x.ref)); l.push(b.commit()); } await Promise.all(l); } }
+const wipeChat = id => clear(() => query(chats(id, false), limit(150))).catch(e => console.warn(e));
+async function unlink(l) { // ends a friendship or request, with its chat and the cheers you gave them
+  await deleteDoc(doc(db, 'friendships', l.id)); delete st.last[l.id]; if (l.status !== 'accepted') return;
+  await wipeChat(l.id); await clear(() => query(collection(db, 'users', other(l), 'cheers'), where('from', '==', st.user.uid), limit(150))).catch(e => console.warn(e));
+}
 
 /* ---------- automatic backup ----------
    users/{uid}/backup holds one small 'info' document and the packed logs in parts 0 to 9. Test keeps its own copy, with a t in front.
