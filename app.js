@@ -179,11 +179,11 @@ function viewDay() {
   <button class="bars" data-a="daysheet" aria-label="Day summary">${bars.map(([n, v, g], i) => `<div><em>${n}</em><span><b>${Math.round(v)}</b>/${g}</span><span class="track"><i ${goalAttr('bar' + i, v, g, i === 1)}></i></span></div>`).join('')}</button></header>
   <div class="wrap">${today ? '' : `<p class="dim past">Logging food for ${fmt(date, { weekday: 'long' })}. <button class="link" data-a="pickday" data-v="${key()}">Back to today</button></p>`}${broken ? '<div class="card"><b>Your saved data could not be read.</b><p>A copy was kept on this phone. If you have a backup, restore it in Settings.</p></div>' : ''}
   ${today ? checkCard() : goals}
-  <div>${[...Array(24)].map((_, h) => {
-    const l = d.e.filter(x => hourOf(x) === h);
+  <div id="c-hours">${[...Array(24)].map((_, h) => {
+    const l = d.e.filter(x => hourOf(x) === h); if (!l.length && !(today && h === now) && !wide.has('hours')) return ''; // only hours with food, and the current one
     return `${today && h === now ? goals : ''}<div class="hour ${today && h === now ? 'now' : ''}"><b>${hourName(h)}</b><button class="ic" data-a="add" data-v="${h}" aria-label="Add food at ${hourName(h)}">${I.plus}</button>
     ${l.length ? `<div class="list">${l.map(x => `<button class="row" data-a="entry" data-v="${esc(x.id)}"><span><b>${esc(x.n)}</b><small>${esc(x.d)} · ${r0(x.p)}P ${r0(x.c)}C ${r0(x.f)}F</small></span><b>${r0(x.k)}</b></button>`).join('')}</div>` : ''}</div>`;
-  }).join('')}</div></div>
+  }).join('')}${!today && !d.e.length && !wide.has('hours') ? '<p class="dim nofood">No food logged this day.</p>' : ''}${moreBtn('hours', 'Show all hours')}</div></div>
   <div class="quick chips" style="margin-inline:auto"><button class="chip" data-a="add" data-v="now">${I.find}Search</button><button class="chip" data-a="scan" data-v="day">${I.scan}Scan</button><button class="chip" data-a="meals" data-v="now">${I.saved}Saved meals</button><button class="chip" data-a="quick" data-v="now">${I.bolt}Quick add</button>
   ${!d.e.length && day(shift(date, -1)).e.length ? `<button class="chip" data-a="copy">${I.copy}Copy day before</button>` : ''}${shown('water') ? `<button class="chip" data-a="water" data-v="1" aria-label="Add a glass of water, ${d.water || 0} so far">${I.drop}Water ${d.water || 0}</button>` : ''}${shown('kg') ? `<button class="chip" data-a="weigh">${I.scale}${d.kg ? out(d.kg) + ' ' + s.unit : 'Weight'}</button>` : ''}</div>`;
 }
@@ -1298,9 +1298,8 @@ function calcSheet() {
 
 /* ---------- what's new, opens by itself once after each update ---------- */
 // A new id opens the list once more. [title, what changed, where to find it, 1 if it is only in Test]
-const NEWS = { id: '2027-01-02f', list: [
-  ['A much shorter Progress page', 'Each card shows the main thing first. Tap the button at the bottom of a card for the rest. Nothing was removed.', 'Progress, Weightlifting'],
-  ['Kilograms, pounds and tonnes', 'You now choose these in one place, so the extra buttons on Progress are gone.', 'Settings, Units']
+const NEWS = { id: '2027-01-02h', list: [
+  ['A tidier Food page', 'You see the hours you have eaten, plus the current one. Tap Show all hours to add food at another time.', 'Food']
 ] };
 function newsSheet() {
   const held = NEWS.list.filter(n => n[3]), list = TEST && held.length ? held : NEWS.list.filter(n => !n[3]);
@@ -1313,7 +1312,7 @@ function newsSheet() {
 const at = v => v.split('.').map(Number);
 const changed = () => { save(); render(); };
 const A = {
-  go: v => { if (view === 'train' && S.active && area === 'lift') workY = scrollY; view = v; prq = ''; tday = null; if (v === 'day') date = key(); if (v === 'friends' && !friends) loadFriends(); render(); toNow(); if (v === 'prs' && ranked()) friends?.best(); }, backto: () => { view = 'train'; area = S.active ? 'lift' : 'fit'; tday = null; render(); scrollTo(0, S.active ? workY : 0); }, rank: v => { rank = +v; paintPrs(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
+  go: v => { if (view === 'train' && S.active && area === 'lift') workY = scrollY; view = v; prq = ''; tday = null; if (v === 'day') { date = key(); wide.delete('hours'); } if (v === 'friends' && !friends) loadFriends(); render(); toNow(); if (v === 'prs' && ranked()) friends?.best(); }, backto: () => { view = 'train'; area = S.active ? 'lift' : 'fit'; tday = null; render(); scrollTo(0, S.active ? workY : 0); }, rank: v => { rank = +v; paintPrs(); }, date: v => { const n = shift(date, +v); date = n > key() ? key() : n; render(); },
   close: () => mdraft && !$('#mn') ? mealEdit() : closeSheet(), settings, social, lifting, targets, units, backups, about, menu: () => menuPage(), menuback: () => menuPage('fromleft'), parts1: partsPage, first: v => { S.set.first = v; changed(); menuRest(); }, unsocial, tofriends: () => { closeSheet(); if (!shown('friends')) { S.set.hide = S.set.hide.filter(k => k !== 'friends'); save(); toast('Friends is back in your menu'); } A.go('friends'); }, prdemo: () => { closeSheet(); popup(`Sam: bench press PR, ${S.set.unit === 'lb' ? 225 : 100} ${S.set.unit}`); }, calc: calcSheet, backup, undo: () => { undoFn?.(); undoFn = null; $('#toast').hidden = true; changed(); },
   add: v => { hour = v === 'now' ? nowHour() : +v; addSheet(); }, quick: v => { if (v === 'now') hour = nowHour(); quick(); }, daysheet: daySheet, pickday: v => { date = v; render(); },
   plan: planSheet, custom: (v, b) => { const o = $('#own'), show = o.hidden; o.hidden = !show; b.setAttribute('aria-expanded', show); if (show) o.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); },
